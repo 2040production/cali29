@@ -1,4 +1,3 @@
-
 /* ==========================================
    ACCÈS BOUTIQUE - CALI29 V2
    CONTRÔLE D'ACCÈS TEMPORAIRE
@@ -37,7 +36,29 @@
     const erreur = document.getElementById("message-erreur");
 
     /* ==========================================
-       3. VÉRIFIER LA SESSION
+       3. RETOUR EN HAUT DE LA PAGE
+    ========================================== */
+
+    function revenirEnHaut() {
+        const html = document.documentElement;
+        const scrollBehaviorInitial = html.style.scrollBehavior;
+
+        // Désactive temporairement le défilement fluide
+        // pour revenir immédiatement en haut.
+        html.style.scrollBehavior = "auto";
+
+        window.scrollTo(0, 0);
+
+        // Deuxième vérification après le rendu du navigateur
+        // pour éviter qu'une ancienne position soit restaurée.
+        window.requestAnimationFrame(() => {
+            window.scrollTo(0, 0);
+            html.style.scrollBehavior = scrollBehaviorInitial;
+        });
+    }
+
+    /* ==========================================
+       4. VÉRIFIER LA SESSION
     ========================================== */
 
     function sessionAutorisee() {
@@ -54,7 +75,7 @@
     }
 
     /* ==========================================
-       4. ENREGISTRER LA SESSION
+       5. ENREGISTRER LA SESSION
     ========================================== */
 
     function enregistrerSession() {
@@ -73,7 +94,7 @@
     }
 
     /* ==========================================
-       5. GESTION DE L'ACCÈS AUX PAGES
+       6. GESTION DE L'ACCÈS AUX PAGES
     ========================================== */
 
     const autorise = sessionAutorisee();
@@ -94,10 +115,12 @@
 
         ecran.style.display = "none";
 
+        // Repositionne la page en haut.
+        revenirEnHaut();
     }
 
     /* ==========================================
-       6. VÉRIFICATION DU CODE
+       7. VÉRIFICATION DU CODE
     ========================================== */
 
     if (!ecran || !champ || !bouton || !erreur) {
@@ -128,6 +151,10 @@
 
             ecran.style.display = "none";
 
+            // Après validation du code, la page revient
+            // immédiatement tout en haut.
+            revenirEnHaut();
+
             return;
         }
 
@@ -138,7 +165,7 @@
     }
 
     /* ==========================================
-       7. ÉVÉNEMENTS
+       8. ÉVÉNEMENTS
     ========================================== */
 
     bouton.addEventListener("click", verifierCode);
