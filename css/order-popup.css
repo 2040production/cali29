@@ -1,16 +1,22 @@
+/* =========================================================
+   CALI29 - POPUP COMMANDE
+   Thème sombre / violet / rose
+   Compatible desktop et mobile
+========================================================= */
 
-/* ==========================================
-   ORDER POPUP - CALI29
-========================================== */
+/* ---------- POPUP PRINCIPALE ---------- */
 
 .order-popup {
     position: fixed;
     inset: 0;
     z-index: 10000;
+
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 20px;
+    justify-content: center;
+
+    padding: 14px;
+    box-sizing: border-box;
 
     opacity: 0;
     visibility: hidden;
@@ -28,8 +34,9 @@
 .order-popup-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0, 0, 0, .72);
-    backdrop-filter: blur(5px);
+
+    background: rgba(2, 1, 12, .86);
+    backdrop-filter: blur(8px);
 }
 
 .order-popup-content {
@@ -38,76 +45,136 @@
 
     width: 100%;
     max-width: 440px;
-    max-height: 90vh;
-    max-height: 90dvh;
 
+    max-height: 92vh;
+    max-height: 92dvh;
+
+    box-sizing: border-box;
     overflow-y: auto;
     overscroll-behavior: contain;
 
-    padding: 32px;
-    border-radius: 18px;
+    padding: 30px 26px 24px;
 
-    background: #fff;
-    color: #242424;
+    border: 1px solid rgba(166, 70, 255, .48);
+    border-radius: 20px;
 
-    box-shadow: 0 20px 70px rgba(0, 0, 0, .25);
+    background:
+        radial-gradient(
+            ellipse at top right,
+            rgba(145, 0, 255, .18),
+            transparent 42%
+        ),
+        linear-gradient(
+            155deg,
+            #100a25 0%,
+            #08051a 58%,
+            #0d061d 100%
+        );
+
+    color: #f7f0ff;
+
+    box-shadow:
+        0 0 0 1px rgba(255, 0, 157, .08),
+        0 18px 65px rgba(0, 0, 0, .62),
+        0 0 35px rgba(146, 0, 255, .14);
 
     transform: translateY(15px);
     transition: transform .25s ease;
+
+    scrollbar-width: thin;
+    scrollbar-color:
+        rgba(166, 70, 255, .55)
+        rgba(255, 255, 255, .04);
 }
 
 .order-popup.active .order-popup-content {
     transform: translateY(0);
 }
 
-/* ÉLÉMENTS MASQUÉS */
+.order-popup-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.order-popup-content::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, .03);
+    border-radius: 10px;
+}
+
+.order-popup-content::-webkit-scrollbar-thumb {
+    background: rgba(166, 70, 255, .55);
+    border-radius: 10px;
+}
+
+/* Masquer les éléments hidden */
 
 .order-popup [hidden] {
     display: none !important;
 }
 
-/* FERMETURE */
+/* ---------- FERMETURE ---------- */
 
 .order-popup-close {
     position: absolute;
-    top: 14px;
-    right: 18px;
+    top: 13px;
+    right: 14px;
 
-    width: 35px;
-    height: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 
-    border: none;
-    background: transparent;
+    width: 34px;
+    height: 34px;
 
-    font-size: 28px;
-    color: #777;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 50%;
+
+    background: rgba(255, 255, 255, .05);
+    color: #d8c7ed;
+
+    font-family: inherit;
+    font-size: 24px;
+    line-height: 1;
+
     cursor: pointer;
+
+    transition: background .2s ease, color .2s ease;
 }
 
-/* TITRE */
+.order-popup-close:hover {
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+}
+
+/* ---------- TITRES ---------- */
 
 .order-popup-label {
+    color: #c78aff;
+
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 2px;
-    color: #999;
+    letter-spacing: 2.2px;
 }
 
 .order-popup-content h2 {
-    font-size: 25px;
-    margin: 12px 0 8px;
+    margin: 12px 0 9px;
+
+    color: #fff;
+
+    font-size: clamp(22px, 5vw, 27px);
+    font-weight: 800;
+    line-height: 1.25;
 }
 
 .order-popup-description {
+    margin: 0 0 22px;
+
+    color: #bdb0d2;
+
     font-size: 13px;
-    line-height: 1.6;
-    color: #777;
-    margin-bottom: 22px;
+    line-height: 1.65;
 }
 
-/* ==========================================
-   FORMULAIRE DE LIVRAISON
-========================================== */
+/* ---------- FORMULAIRE LIVRAISON ---------- */
 
 .delivery-form {
     display: flex;
@@ -116,74 +183,88 @@
 }
 
 .delivery-form h3 {
-    font-size: 11px;
-    letter-spacing: 1px;
     margin: 5px 0 2px;
+
+    color: #d9c5f2;
+
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 
 .delivery-field {
     display: flex;
     flex-direction: column;
     gap: 7px;
+
     min-width: 0;
 }
 
 .delivery-field label {
+    color: #c9badb;
+
     font-size: 11px;
     font-weight: 700;
-    color: #555;
 }
 
 .delivery-field input {
     width: 100%;
     min-height: 45px;
-    box-sizing: border-box;
 
+    box-sizing: border-box;
     padding: 11px 13px;
 
-    border: 1px solid #dedede;
-    border-radius: 9px;
+    border: 1px solid rgba(190, 150, 230, .24);
+    border-radius: 10px;
 
-    background: #fafafa;
-    color: #242424;
+    background: rgba(255, 255, 255, .055);
+    color: #fff;
 
     font-family: inherit;
     font-size: 13px;
 
     outline: none;
-    transition: border-color .2s, box-shadow .2s;
-}
 
-.delivery-field input:focus {
-    border-color: #A000FF;
-    box-shadow: 0 0 0 3px rgba(160, 0, 255, .1);
+    transition:
+        border-color .2s ease,
+        box-shadow .2s ease;
 }
 
 .delivery-field input::placeholder {
-    color: #aaa;
+    color: #857596;
 }
 
-/* CODE POSTAL + VILLE */
+.delivery-field input:focus {
+    border-color: #b14cff;
+    box-shadow: 0 0 0 3px rgba(160, 0, 255, .16);
+}
 
 .delivery-fields-row {
     display: grid;
-    grid-template-columns: 1fr 1.4fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 12px;
 }
 
-/* BOUTON CONTINUER */
+/* ---------- BOUTON CONTINUER ---------- */
 
 .delivery-continue {
     width: 100%;
     min-height: 48px;
 
+    box-sizing: border-box;
     margin-top: 8px;
     padding: 13px 18px;
 
     border: none;
-    border-radius: 9px;
+    border-radius: 12px;
 
-    background: #A000FF;
+    background: linear-gradient(
+        100deg,
+        #8500ff,
+        #d000df,
+        #ff009d
+    );
+
     color: #fff;
 
     font-family: inherit;
@@ -192,72 +273,119 @@
     letter-spacing: 1px;
 
     cursor: pointer;
-    transition: background .2s, transform .2s;
+
+    box-shadow: 0 7px 22px rgba(170, 0, 255, .22);
+
+    transition:
+        background .2s ease,
+        transform .2s ease,
+        box-shadow .2s ease;
 }
 
 .delivery-continue:hover {
-    background: #8500d6;
+    background: linear-gradient(
+        100deg,
+        #9d22ff,
+        #e000e8,
+        #ff2eae
+    );
+
     transform: translateY(-1px);
 }
 
-/* RETOUR AUX COORDONNÉES */
+/* ---------- RETOUR ---------- */
 
 .delivery-back {
-    width: 100%;
+    width: auto;
+    align-self: flex-start;
 
-    margin-bottom: 8px;
-    padding: 10px;
+    margin: 0 0 7px;
+    padding: 8px 0;
 
     border: none;
     background: transparent;
 
-    color: #888;
+    color: #b6a4ca;
+
     font-family: inherit;
     font-size: 11px;
     font-weight: 600;
-
     text-align: left;
+
     cursor: pointer;
 }
 
 .delivery-back:hover {
-    color: #A000FF;
+    color: #d8a4ff;
 }
 
-/* ==========================================
-   RÉCAPITULATIF
-========================================== */
+/* =========================================================
+   RÉCAPITULATIF DE COMMANDE
+========================================================= */
 
 .order-popup-summary {
     padding: 18px;
-    border-radius: 12px;
-    background: #f6f6f4;
+
+    border: 1px solid rgba(188, 140, 230, .15);
+    border-radius: 15px;
+
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, .075),
+        rgba(255, 255, 255, .035)
+    );
+
+    color: #f6efff;
 }
 
 .order-popup-summary h3 {
+    margin: 0 0 15px;
+
+    color: #d9c5f2;
+
     font-size: 11px;
+    font-weight: 800;
     letter-spacing: 1px;
-    margin: 0 0 14px;
 }
 
 .order-popup-item {
     display: flex;
     justify-content: space-between;
+    align-items: flex-start;
+
     gap: 12px;
+
+    margin-bottom: 10px;
+
+    color: #e8def5;
 
     font-size: 12px;
     line-height: 1.5;
-
-    margin-bottom: 10px;
 }
 
 .order-popup-item-name {
-    color: #555;
+    min-width: 0;
+
+    color: #bfb0d2;
+
+    overflow-wrap: anywhere;
 }
 
 .order-popup-item-price {
+    color: #fff;
+
     font-weight: 700;
     white-space: nowrap;
+}
+
+.order-popup-delivery {
+    margin: 18px 0 10px;
+
+    color: #d7b2ff;
+
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .35px;
 }
 
 .order-popup-total {
@@ -265,128 +393,279 @@
     justify-content: space-between;
     align-items: center;
 
-    border-top: 1px solid #ddd;
+    border-top: 1px solid rgba(218, 190, 245, .2);
+
     padding-top: 14px;
     margin-top: 12px;
+
+    color: #fff;
 
     font-size: 12px;
     font-weight: 800;
 }
 
 .order-popup-total strong {
+    color: #fff;
     font-size: 19px;
 }
 
-/* ==========================================
-   MOYENS DE CONTACT
-========================================== */
+/* =========================================================
+   CHOIX DU MOYEN DE CONTACT
+========================================================= */
 
 .order-popup-choice {
+    margin: 23px 0 13px;
+
+    color: #c6a9e7;
+
     font-size: 10px;
     font-weight: 800;
-    letter-spacing: 1px;
-    color: #999;
-    margin: 24px 0 12px;
+    letter-spacing: 1.5px;
 }
 
 .order-popup-options {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 11px;
 }
 
+/* Boutons Telegram et Signal */
+
 .order-contact-btn {
+    position: relative;
+
     display: flex;
     align-items: center;
     gap: 13px;
 
     width: 100%;
-    min-height: 65px;
+    min-height: 66px;
 
-    padding: 12px 15px;
-    border: none;
-    border-radius: 11px;
+    box-sizing: border-box;
+    padding: 13px 15px;
 
-    color: white;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 13px;
+
+    color: #fff;
     text-align: left;
+
+    box-shadow: 0 7px 18px rgba(0, 0, 0, .16);
+
     cursor: pointer;
 
-    transition: transform .2s, opacity .2s;
+    transition:
+        transform .2s ease,
+        filter .2s ease,
+        opacity .2s ease;
+}
+
+.order-contact-btn.telegram {
+    background: linear-gradient(
+        115deg,
+        #2586cb,
+        #176db4
+    );
+}
+
+.order-contact-btn.signal {
+    background: linear-gradient(
+        115deg,
+        #405fa4,
+        #304b87
+    );
 }
 
 .order-contact-btn:hover {
     transform: translateY(-2px);
-    opacity: .9;
+    filter: brightness(1.08);
+    opacity: 1;
 }
 
-.order-contact-btn:focus-visible,
-.order-popup-close:focus-visible {
-    outline: 3px solid #b58a50;
-    outline-offset: 3px;
+.order-contact-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
 }
 
-.whatsapp {
-    background: #159D60;
-}
-
-.telegram {
-    background: #2586CB;
-}
-
-.signal {
-    background: #3A5998;
-}
+/* Icône */
 
 .contact-icon {
     display: flex;
     align-items: center;
     justify-content: center;
 
-    width: 36px;
-    height: 36px;
+    flex: 0 0 38px;
 
-    border: 1px solid rgba(255,255,255,.4);
+    width: 38px;
+    height: 38px;
+
+    border: 1px solid rgba(255, 255, 255, .42);
     border-radius: 50%;
+
+    background: rgba(255, 255, 255, .07);
+    color: #fff;
 
     font-size: 17px;
     font-weight: 800;
 }
 
+/* Texte contact */
+
 .contact-info {
     display: flex;
     flex-direction: column;
     gap: 4px;
+
     flex: 1;
+    min-width: 0;
 }
 
 .contact-info strong {
+    color: #fff;
+
     font-size: 14px;
+    font-weight: 800;
 }
 
 .contact-info small {
+    color: rgba(255, 255, 255, .88);
+
     font-size: 11px;
-    opacity: .85;
 }
 
 .contact-arrow {
-    font-size: 20px;
+    color: #fff;
+    font-size: 22px;
 }
 
-/* ==========================================
-   BAS DE POPUP
-========================================== */
+/* =========================================================
+   BOUTON COPIER LE RÉCAPITULATIF
+   Compact, centré, contour violet et fond transparent
+========================================================= */
+
+#copy-order-recap.order-copy-recap,
+.order-popup-options #copy-order-recap,
+button.order-copy-recap {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 9px !important;
+
+    width: fit-content !important;
+    max-width: 100% !important;
+    min-height: 42px !important;
+
+    box-sizing: border-box !important;
+    margin: 12px auto 0 !important;
+    padding: 10px 16px !important;
+
+    border: 1px solid rgba(190, 105, 255, .85) !important;
+    border-radius: 10px !important;
+
+    background: transparent !important;
+    color: #d9a8ff !important;
+
+    font-family: inherit !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: .7px !important;
+    line-height: 1.4 !important;
+    text-align: center !important;
+    text-transform: uppercase !important;
+
+    appearance: none !important;
+    -webkit-appearance: none !important;
+
+    box-shadow: none !important;
+    cursor: pointer !important;
+
+    transition:
+        color .18s ease,
+        border-color .18s ease,
+        background .18s ease,
+        transform .18s ease !important;
+}
+
+/* Icône copier */
+
+#copy-order-recap.order-copy-recap::before,
+button.order-copy-recap::before {
+    content: "";
+    display: inline-block;
+    flex: 0 0 15px;
+
+    width: 15px;
+    height: 15px;
+
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='8' width='12' height='12' rx='2'/%3E%3Cpath d='M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Survol */
+
+#copy-order-recap.order-copy-recap:hover,
+.order-popup-options #copy-order-recap:hover,
+button.order-copy-recap:hover {
+    border-color: #e4bdff !important;
+    background: rgba(160, 65, 255, .10) !important;
+    color: #f0d7ff !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 0 14px rgba(160, 65, 255, .12) !important;
+}
+
+/* Clic */
+
+#copy-order-recap.order-copy-recap:active,
+.order-popup-options #copy-order-recap:active,
+button.order-copy-recap:active {
+    transform: translateY(0) scale(.98) !important;
+}
+
+/* Focus clavier */
+
+#copy-order-recap.order-copy-recap:focus-visible,
+button.order-copy-recap:focus-visible {
+    outline: 2px solid #dbaaff !important;
+    outline-offset: 3px !important;
+}
+
+/* Message après copie */
+
+
+
+.order-copy-feedback {
+    margin: 0 !important;
+    padding: 3px 5px 0 !important;
+
+    color: #8fffc0 !important;
+
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    line-height: 1.6 !important;
+    text-align: center !important;
+}
+
+.order-copy-feedback:empty {
+    display: none !important;
+}
+
+/* ---------- BAS DE POPUP ---------- */
 
 .order-popup-footer {
+    margin: 20px 0 0;
+
+    color: #8f7fa5;
+
     font-size: 10px;
     line-height: 1.6;
-    color: #999;
     text-align: center;
-    margin: 20px 0 0;
 }
 
-/* ==========================================
+/* =========================================================
    ERREUR MINIMUM DE COMMANDE
-========================================== */
+========================================================= */
 
 .order-minimum-error {
     white-space: pre-line;
@@ -394,12 +673,12 @@
     padding: 16px;
     margin-top: 5px;
 
-    border: 1px solid #D8B2CE;
-    border-left: 4px solid #B77A9F;
+    border: 1px solid rgba(255, 105, 180, .35);
+    border-left: 4px solid #f05ab6;
     border-radius: 9px;
 
-    background: #F7EDF3;
-    color: #59364D;
+    background: rgba(240, 90, 182, .08);
+    color: #ffd1ec;
 
     font-size: 13px;
     font-weight: 700;
@@ -410,9 +689,9 @@
     display: none !important;
 }
 
-/* ==========================================
+/* =========================================================
    CONFIRMATION HORS POPUP
-========================================== */
+========================================================= */
 
 .cali-order-confirmation {
     position: fixed;
@@ -465,12 +744,14 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+
     flex: 1;
     min-width: 0;
 }
 
 .cali-order-confirmation-title {
     color: #e6b5ff;
+
     font-size: 15px;
     font-weight: 800;
     letter-spacing: .4px;
@@ -480,6 +761,7 @@
     margin: 0;
 
     color: #e4d9ee;
+
     font-size: 12px;
     line-height: 1.65;
 }
@@ -490,8 +772,10 @@
     margin-top: 4px;
 
     color: #ff9fe0;
+
     font-size: 11px;
     font-weight: 700;
+
     overflow-wrap: anywhere;
 }
 
@@ -523,57 +807,14 @@
     outline-offset: 3px;
 }
 
-/* ==========================================
-   MOBILE
-========================================== */
-
-@media (max-width: 480px) {
-
-    .order-popup {
-        padding: 12px;
-        align-items: center;
-    }
-
-    .order-popup-content {
-        padding: 25px 20px;
-        border-radius: 16px;
-        max-height: 88vh;
-        max-height: 88dvh;
-    }
-
-    .order-popup-content h2 {
-        font-size: 22px;
-    }
-
-    .order-contact-btn {
-        min-height: 62px;
-    }
-
-    .delivery-fields-row {
-        grid-template-columns: 1fr 1.2fr;
-        gap: 9px;
-    }
-
-    .delivery-field input {
-        font-size: 16px;
-    }
-
-    .cali-order-confirmation {
-        right: 12px;
-        bottom: 12px;
-
-        width: calc(100% - 24px);
-        padding: 17px 15px;
-    }
-}
-
-/* ==========================================
-   CONFIRMATION COMMANDE - CALI29
-========================================== */
+/* =========================================================
+   CONFIRMATION COMMANDE
+========================================================= */
 
 .order-popup-success {
     width: 100%;
     box-sizing: border-box;
+
     padding: 28px 20px;
 
     text-align: center;
@@ -581,27 +822,27 @@
     background:
         radial-gradient(
             circle at top,
-            rgba(146, 0, 255, 0.18),
+            rgba(146, 0, 255, .2),
             transparent 65%
         ),
-        #08051B;
+        #08051b;
 
-    border: 1px solid rgba(156, 0, 255, 0.65);
+    border: 1px solid rgba(156, 0, 255, .65);
     border-radius: 20px;
 
-    box-shadow:
-        0 0 25px rgba(146, 0, 255, 0.18),
-        inset 0 0 20px rgba(146, 0, 255, 0.05);
+    color: #fff;
 
-    animation: caliConfirmationApparition 0.3s ease-out;
+    box-shadow:
+        0 0 25px rgba(146, 0, 255, .18),
+        inset 0 0 20px rgba(146, 0, 255, .05);
+
+    animation: caliConfirmationApparition .3s ease-out;
 }
 
-/* Ne jamais afficher la confirmation lorsqu'elle est masquée */
 .order-popup-success[hidden] {
     display: none !important;
 }
 
-/* Icône de validation */
 .order-success-icon {
     display: flex;
     align-items: center;
@@ -609,65 +850,68 @@
 
     width: 64px;
     height: 64px;
+
     margin: 0 auto 20px;
 
     border-radius: 50%;
 
-    background: rgba(146, 0, 255, 0.12);
-    border: 2px solid #B000FF;
+    background: rgba(146, 0, 255, .12);
+    border: 2px solid #b000ff;
 
-    color: #FFFFFF;
+    color: #fff;
+
     font-size: 34px;
     font-weight: 800;
 
     box-shadow:
-        0 0 20px rgba(176, 0, 255, 0.35),
-        inset 0 0 15px rgba(176, 0, 255, 0.15);
+        0 0 20px rgba(176, 0, 255, .35),
+        inset 0 0 15px rgba(176, 0, 255, .15);
 }
 
-/* Logo / surtitre CALI29 */
 .order-popup-success .order-popup-label {
     display: block;
+
     margin-bottom: 12px;
 
-    color: #D900FF;
+    color: #d900ff;
+
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 3px;
     text-transform: uppercase;
 }
 
-/* Titre de confirmation */
 .order-popup-success h3 {
     margin: 0 0 16px;
 
-    color: #FFFFFF;
+    color: #fff;
+
     font-size: 21px;
     font-weight: 800;
     line-height: 1.4;
 }
 
-/* Référence éventuelle */
 .order-success-reference {
     margin: 0 0 12px;
 
-    color: #D9C8F5;
+    color: #d9c8f5;
+
     font-size: 12px;
     font-weight: 700;
+
     overflow-wrap: anywhere;
 }
 
-/* Texte de confirmation */
 #order-success-message {
     margin: 0 0 24px;
 
-    color: #BDB2D6;
+    color: #bdb2d6;
+
     font-size: 13px;
     font-weight: 500;
     line-height: 1.7;
 }
 
-/* Bouton terminer */
 #order-success-close {
     width: 100%;
     min-height: 48px;
@@ -677,12 +921,13 @@
 
     background: linear-gradient(
         90deg,
-        #9200FF,
-        #F000D9,
-        #FF009D
+        #9200ff,
+        #f000d9,
+        #ff009d
     );
 
-    color: #FFFFFF;
+    color: #fff;
+
     font-family: inherit;
     font-size: 12px;
     font-weight: 800;
@@ -690,24 +935,23 @@
 
     cursor: pointer;
 
-    box-shadow: 0 0 18px rgba(240, 0, 217, 0.3);
+    box-shadow: 0 0 18px rgba(240, 0, 217, .3);
 
     transition:
-        transform 0.2s ease,
-        box-shadow 0.2s ease,
-        opacity 0.2s ease;
+        transform .2s ease,
+        box-shadow .2s ease,
+        opacity .2s ease;
 }
 
 #order-success-close:hover {
     transform: translateY(-2px);
-    box-shadow: 0 0 25px rgba(240, 0, 217, 0.5);
+    box-shadow: 0 0 25px rgba(240, 0, 217, .5);
 }
 
 #order-success-close:active {
-    transform: scale(0.98);
+    transform: scale(.98);
 }
 
-/* Apparition */
 @keyframes caliConfirmationApparition {
     from {
         opacity: 0;
@@ -720,8 +964,104 @@
     }
 }
 
-/* Adaptation mobile */
+/* =========================================================
+   RESPONSIVE MOBILE
+========================================================= */
+
 @media (max-width: 480px) {
+
+    .order-popup {
+        padding: 8px;
+        align-items: center;
+    }
+
+    .order-popup-content {
+        width: 100%;
+        max-width: 100%;
+
+        max-height: 94vh;
+        max-height: 94dvh;
+
+        padding: 27px 18px 20px;
+        border-radius: 17px;
+    }
+
+    .order-popup-content h2 {
+        font-size: 22px;
+        padding-right: 22px;
+    }
+
+    .order-popup-description {
+        margin-bottom: 18px;
+        font-size: 12px;
+    }
+
+    .order-popup-summary {
+        padding: 15px;
+    }
+
+    .order-popup-item {
+        gap: 9px;
+        font-size: 11px;
+    }
+
+    .order-popup-item-name {
+        min-width: 0;
+    }
+
+    .order-popup-item-price {
+        font-size: 11px;
+    }
+
+    .order-popup-total strong {
+        font-size: 19px;
+    }
+
+    .order-popup-choice {
+        margin-top: 20px;
+        font-size: 9px;
+    }
+
+    .order-contact-btn {
+        min-height: 62px;
+        padding: 11px 13px;
+    }
+
+    #copy-order-recap.order-copy-recap,
+    .order-popup-options #copy-order-recap,
+    button.order-copy-recap {
+        min-height: 42px !important;
+        margin-top: 10px !important;
+        padding: 10px 12px !important;
+        font-size: 10px !important;
+        border-radius: 10px !important;
+    }
+
+    .delivery-fields-row {
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(0, 1.2fr);
+
+        gap: 9px;
+    }
+
+    .delivery-field input {
+        font-size: 16px;
+    }
+
+    .order-popup-footer {
+        margin-top: 15px;
+    }
+
+    .cali-order-confirmation {
+        right: 12px;
+        bottom: 12px;
+
+        width: calc(100% - 24px);
+
+        padding: 17px 15px;
+    }
+
     .order-popup-success {
         padding: 24px 16px;
         border-radius: 16px;
@@ -730,8 +1070,10 @@
     .order-success-icon {
         width: 56px;
         height: 56px;
-        font-size: 30px;
+
         margin-bottom: 16px;
+
+        font-size: 30px;
     }
 
     .order-popup-success h3 {
@@ -740,5 +1082,51 @@
 
     #order-success-message {
         font-size: 12px;
+    }
+}
+
+/* Très petits écrans */
+
+@media (max-width: 360px) {
+
+    .order-popup-content {
+        padding: 25px 14px 18px;
+    }
+
+    .order-popup-summary {
+        padding: 13px;
+    }
+
+    .order-contact-btn {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .contact-icon {
+        flex-basis: 34px;
+        width: 34px;
+        height: 34px;
+    }
+
+    .contact-info strong {
+        font-size: 13px;
+    }
+
+    .contact-info small {
+        font-size: 10px;
+    }
+}
+
+/* Accessibilité : limiter les animations si demandé par le système */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .order-popup,
+    .order-popup-content,
+    .order-contact-btn,
+    .order-copy-recap,
+    .delivery-continue {
+        transition: none !important;
+        animation: none !important;
     }
 }

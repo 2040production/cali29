@@ -275,6 +275,279 @@ function extraireGrammage(description) {
         : null;
 }
 
+
+/* ==========================================
+   CONFIRMATION CALI29 — REMPLACER LE PANIER
+   Remplace l'alerte native du navigateur
+========================================== */
+
+function confirmerRemplacementPanier() {
+    return new Promise(resolve => {
+        const id = "cali-confirm-remplacement-panier";
+
+        // Évite de créer plusieurs fenêtres si l'action est déclenchée deux fois.
+        const ancienneFenetre = document.getElementById(id);
+        if (ancienneFenetre) ancienneFenetre.remove();
+
+        if (!document.getElementById("cali-confirm-remplacement-style")) {
+            const style = document.createElement("style");
+            style.id = "cali-confirm-remplacement-style";
+            style.textContent = `
+                .cali-confirm-overlay {
+                    position: fixed;
+                    inset: 0;
+                    z-index: 10000;
+                    display: grid;
+                    place-items: center;
+                    padding: 20px;
+                    background: rgba(3, 2, 12, 0.78);
+                    backdrop-filter: blur(9px);
+                    -webkit-backdrop-filter: blur(9px);
+                    opacity: 0;
+                    transition: opacity 180ms ease;
+                }
+
+                .cali-confirm-overlay.is-visible {
+                    opacity: 1;
+                }
+
+                .cali-confirm-dialog {
+                    position: relative;
+                    width: min(100%, 420px);
+                    padding: 28px;
+                    border: 1px solid rgba(157, 98, 255, 0.34);
+                    border-radius: 22px;
+                    background:
+                        radial-gradient(ellipse at top right, rgba(123, 53, 211, 0.15), transparent 48%),
+                        #0b0719;
+                    color: #f7f2ff;
+                    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.58),
+                                0 0 32px rgba(123, 53, 211, 0.12);
+                    font-family: 'Manrope', sans-serif;
+                    transform: translateY(12px) scale(0.98);
+                    transition: transform 180ms ease;
+                }
+
+                .cali-confirm-overlay.is-visible .cali-confirm-dialog {
+                    transform: translateY(0) scale(1);
+                }
+
+                .cali-confirm-mark {
+                    display: grid;
+                    place-items: center;
+                    width: 44px;
+                    height: 44px;
+                    margin-bottom: 18px;
+                    border: 1px solid rgba(166, 104, 255, 0.25);
+                    border-radius: 14px;
+                    background: rgba(139, 76, 255, 0.13);
+                    color: #c49aff;
+                    font-size: 22px;
+                    line-height: 1;
+                }
+
+                .cali-confirm-eyebrow {
+                    display: block;
+                    margin-bottom: 8px;
+                    color: #a77aff;
+                    font-size: 10px;
+                    font-weight: 800;
+                    letter-spacing: 2px;
+                    text-transform: uppercase;
+                }
+
+                .cali-confirm-title {
+                    margin: 0 0 12px;
+                    color: #fff;
+                    font-size: 21px;
+                    font-weight: 800;
+                    line-height: 1.3;
+                }
+
+                .cali-confirm-message {
+                    margin: 0;
+                    color: #b9b1ca;
+                    font-size: 13px;
+                    font-weight: 400;
+                    line-height: 1.75;
+                }
+
+                .cali-confirm-actions {
+                    display: flex;
+                    justify-content: flex-end;
+                    gap: 10px;
+                    margin-top: 26px;
+                }
+
+                .cali-confirm-btn {
+                    min-height: 44px;
+                    padding: 0 19px;
+                    border-radius: 12px;
+                    font: 700 12px/1 'Manrope', sans-serif;
+                    cursor: pointer;
+                    transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+                }
+
+                .cali-confirm-btn:active {
+                    transform: scale(0.97);
+                }
+
+                .cali-confirm-cancel {
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    background: rgba(255, 255, 255, 0.04);
+                    color: #d4cde1;
+                }
+
+                .cali-confirm-cancel:hover {
+                    border-color: rgba(255, 255, 255, 0.24);
+                    background: rgba(255, 255, 255, 0.08);
+                }
+
+                .cali-confirm-accept {
+                    border: 1px solid rgba(177, 122, 255, 0.7);
+                    background: linear-gradient(135deg, #8b4cff 0%, #6426c9 100%);
+                    color: #fff;
+                    box-shadow: 0 6px 20px rgba(115, 55, 210, 0.25);
+                }
+
+                .cali-confirm-accept:hover {
+                    background: linear-gradient(135deg, #9b65ff 0%, #7435d9 100%);
+                }
+
+                .cali-confirm-btn:focus-visible {
+                    outline: 2px solid #c9a8ff;
+                    outline-offset: 3px;
+                }
+
+                @media (max-width: 480px) {
+                    .cali-confirm-dialog {
+                        padding: 23px 20px 20px;
+                        border-radius: 19px;
+                    }
+
+                    .cali-confirm-title {
+                        font-size: 19px;
+                    }
+
+                    .cali-confirm-actions {
+                        flex-direction: column-reverse;
+                    }
+
+                    .cali-confirm-btn {
+                        width: 100%;
+                        min-height: 46px;
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .cali-confirm-overlay,
+                    .cali-confirm-dialog,
+                    .cali-confirm-btn {
+                        transition: none;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        const overlay = document.createElement("div");
+        overlay.id = id;
+        overlay.className = "cali-confirm-overlay";
+        overlay.setAttribute("role", "presentation");
+
+        overlay.innerHTML = `
+            <section class="cali-confirm-dialog"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="cali-confirm-title"
+                aria-describedby="cali-confirm-message">
+                <div class="cali-confirm-mark" aria-hidden="true">↻</div>
+                <span class="cali-confirm-eyebrow">CALI29 · Espace client</span>
+                <h2 class="cali-confirm-title" id="cali-confirm-title">
+                    Remplacer le panier ?
+                </h2>
+                <p class="cali-confirm-message" id="cali-confirm-message">
+                    Votre panier actuel va être remplacé par les articles de cette ancienne commande. Continuer ?
+                </p>
+                <div class="cali-confirm-actions">
+                    <button type="button" class="cali-confirm-btn cali-confirm-cancel">
+                        Annuler
+                    </button>
+                    <button type="button" class="cali-confirm-btn cali-confirm-accept">
+                        Continuer
+                    </button>
+                </div>
+            </section>
+        `;
+
+        document.body.appendChild(overlay);
+
+        const cancelButton = overlay.querySelector(".cali-confirm-cancel");
+        const acceptButton = overlay.querySelector(".cali-confirm-accept");
+        const dialog = overlay.querySelector(".cali-confirm-dialog");
+
+        let resolved = false;
+        const previousFocus = document.activeElement;
+
+        function close(result) {
+            if (resolved) return;
+            resolved = true;
+
+            overlay.classList.remove("is-visible");
+            window.setTimeout(() => {
+                overlay.remove();
+                if (previousFocus && typeof previousFocus.focus === "function") {
+                    previousFocus.focus();
+                }
+                resolve(result);
+            }, 180);
+        }
+
+        cancelButton.addEventListener("click", () => close(false));
+        acceptButton.addEventListener("click", () => close(true));
+
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) close(false);
+        });
+
+        function handleKeydown(event) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                close(false);
+                document.removeEventListener("keydown", handleKeydown);
+            }
+
+            if (event.key === "Tab") {
+                const buttons = [cancelButton, acceptButton];
+                const first = buttons[0];
+                const last = buttons[buttons.length - 1];
+
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
+        }
+
+        document.addEventListener("keydown", handleKeydown);
+
+        // Nettoyage de l'écouteur clavier quelle que soit la réponse.
+        const originalClose = close;
+        close = function(result) {
+            document.removeEventListener("keydown", handleKeydown);
+            originalClose(result);
+        };
+
+        requestAnimationFrame(() => {
+            overlay.classList.add("is-visible");
+            acceptButton.focus();
+        });
+    });
+}
+
 async function recommanderCommande(anciensArticles) {
     if (!Array.isArray(anciensArticles) || anciensArticles.length === 0) {
         throw new Error("Cette commande ne contient aucun article.");
@@ -290,9 +563,7 @@ async function recommanderCommande(anciensArticles) {
 
     if (
         panier.length > 0 &&
-        !window.confirm(
-            "Votre panier actuel va être remplacé par les articles de cette ancienne commande. Continuer ?"
-        )
+        !(await confirmerRemplacementPanier())
     ) {
         return;
     }
@@ -709,7 +980,6 @@ function afficherArticlesPanier() {
         liste.appendChild(ligne);
     });
 }
-
 
 /* ==========================================
    ACTUALISER LES TOTAUX

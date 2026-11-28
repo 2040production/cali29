@@ -26,6 +26,8 @@ const deliveryBack = document.getElementById("delivery-back");
 const orderSummary = document.getElementById("order-popup-summary");
 const orderOptions = document.getElementById("order-popup-options");
 const orderDescription = document.getElementById("order-popup-description");
+const copyOrderRecapButton = document.getElementById("copy-order-recap");
+const orderCopyFeedback = document.getElementById("order-copy-feedback");
 
 const orderSuccess = document.getElementById("order-popup-success");
 const orderSuccessReference = document.getElementById("order-success-reference");
@@ -198,8 +200,7 @@ function afficherRecapitulatifPopup() {
     if (Number(details.montantReductionOffres) > 0) {
         ajouterLigneRecapitulatif(
             "Offres spéciales",
-
-                        "-" + formatOrderPrice(details.montantReductionOffres),
+            "-" + formatOrderPrice(details.montantReductionOffres),
             "order-popup-promo"
         );
     }
@@ -251,7 +252,6 @@ function afficherRecapitulatifPopup() {
 
     return true;
 }
-
 
 /* ==========================================
    CHARGER L'ADRESSE DU CLIENT CONNECTÉ
@@ -520,6 +520,170 @@ async function copierMessageCommande(message) {
     return true;
 }
 
+/* ==========================================
+   RETOUR AUX COORDONNÉES
+========================================== */
+
+function retournerLivraison() {
+    afficherEtapeLivraison();
+}
+
+
+/* ==========================================
+   COPIER LE MESSAGE POUR SIGNAL
+========================================== */
+
+async function copierMessageCommande(message) {
+    if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(message);
+        return true;
+    }
+
+    const textarea = document.createElement("textarea");
+
+    textarea.value = message;
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    const resultat = document.execCommand("copy");
+
+    textarea.remove();
+
+    if (!resultat) {
+        throw new Error("Copie impossible");
+    }
+
+    return true;
+}
+
+
+/* ==========================================
+   COPIER LE RÉCAPITULATIF EN SECOURS
+========================================== */
+
+
+/* ==========================================
+   ANIMATION APRÈS COPIE DU RÉCAPITULATIF
+========================================== */
+
+let orderCopyAnimationTimeout = null;
+
+function afficherAnimationCopieRecap() {
+    if (!copyOrderRecapButton) return;
+
+    if (!document.getElementById("order-copy-animation-style")) {
+        const style = document.createElement("style");
+        style.id = "order-copy-animation-style";
+        style.textContent = `
+            #copy-order-recap.order-copy-recap.is-copied {
+                border-color: rgba(104, 255, 190, .9) !important;
+                color: #aaffd6 !important;
+                background: rgba(37, 190, 125, .10) !important;
+                box-shadow: 0 0 0 3px rgba(76, 230, 157, .08),
+                            0 0 22px rgba(76, 230, 157, .18) !important;
+                animation: orderCopySuccess 420ms cubic-bezier(.2, .8, .2, 1);
+            }
+
+            #copy-order-recap.order-copy-recap.is-copied::before {
+                content: "✓";
+                display: inline-grid;
+                place-items: center;
+                width: 19px;
+                height: 19px;
+                flex: 0 0 19px;
+                border-radius: 50%;
+                background: rgba(76, 230, 157, .18);
+                color: #aaffd6;
+                font-size: 13px;
+                font-weight: 900;
+            }
+
+            #order-copy-feedback.order-copy-feedback.is-copied {
+                color: #aaffd6;
+                animation: orderCopyFeedbackIn 300ms ease both;
+            }
+
+            @keyframes orderCopySuccess {
+                0% { transform: scale(1); }
+                45% { transform: scale(1.045); }
+                100% { transform: scale(1); }
+            }
+
+            @keyframes orderCopyFeedbackIn {
+                from { opacity: 0; transform: translateY(5px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #copy-order-recap.order-copy-recap.is-copied,
+                #order-copy-feedback.order-copy-feedback.is-copied {
+                    animation: none;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    if (orderCopyAnimationTimeout) {
+        window.clearTimeout(orderCopyAnimationTimeout);
+    }
+
+    const texteInitial = copyOrderRecapButton.dataset.originalText ||
+        copyOrderRecapButton.textContent.trim();
+
+    copyOrderRecapButton.dataset.originalText = texteInitial;
+    copyOrderRecapButton.classList.remove("is-copied");
+    void copyOrderRecapButton.offsetWidth;
+
+    copyOrderRecapButton.textContent = "RÉCAPITULATIF COPIÉ";
+    copyOrderRecapButton.classList.add("is-copied");
+
+    if (orderCopyFeedback) {
+        orderCopyFeedback.textContent =
+            "Copié ! Revenez dans Telegram et collez le récapitulatif.";
+        orderCopyFeedback.classList.remove("is-copied");
+        void orderCopyFeedback.offsetWidth;
+        orderCopyFeedback.classList.add("is-copied");
+    }
+
+    orderCopyAnimationTimeout = window.setTimeout(() => {
+        copyOrderRecapButton.textContent = texteInitial;
+        copyOrderRecapButton.classList.remove("is-copied");
+
+        if (orderCopyFeedback) {
+            orderCopyFeedback.classList.remove("is-copied");
+        }
+
+        orderCopyAnimationTimeout = null;
+    }, 2400);
+}
+
+async function copierRecapitulatifPourTelegram() {
+    if (commandeEnCours) return;
+
+    const message = genererRecapitulatifCommande(
+        coordonneesLivraison
+    );
+
+    if (!message) return;
+
+    try {
+        await copierMessageCommande(message);
+
+        afficherAnimationCopieRecap();
+    } catch (error) {
+        console.error("CALI29 - Copie du récapitulatif :", error);
+
+        if (orderCopyFeedback) {
+            orderCopyFeedback.textContent =
+                "La copie a échoué. Essayez avec un autre navigateur.";
+        }
+    }
+}
+
 
 /* ==========================================
    RÉCUPÉRER LA SESSION CLIENT
@@ -592,7 +756,7 @@ async function enregistrerCommandeServeur(session) {
         throw new Error(message);
     }
 
-    if (!data?.success) {
+        if (!data?.success) {
         throw new Error(
             data?.error || "L'enregistrement de la commande a échoué."
         );
@@ -770,6 +934,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (deliveryBack) {
         deliveryBack.addEventListener("click", retournerLivraison);
+    }
+
+    if (copyOrderRecapButton) {
+        copyOrderRecapButton.addEventListener(
+            "click",
+            copierRecapitulatifPourTelegram
+        );
     }
 
     orderPopup.querySelectorAll("[data-close-popup]").forEach(element => {
