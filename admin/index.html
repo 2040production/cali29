@@ -8,14 +8,10 @@
 
     <title>Administration | CALI29</title>
 
-    <link rel="stylesheet" href="admin.css?v=20261119-1">
+    <link rel="stylesheet" href="admin.css?v=20261201-2">
 </head>
 
 <body>
-
-    <!-- =================================
-         ADMINISTRATION CALI29
-    ================================== -->
 
     <div class="admin-container">
 
@@ -30,9 +26,40 @@
 
             <nav class="admin-navigation">
 
-                <a href="#" class="admin-nav-link active">
+                <a
+                    href="#dashboard"
+                    class="admin-nav-link active"
+                    data-admin-tab="dashboard"
+                >
                     <span>▦</span>
-                    Produits
+                    Dashboard
+                </a>
+
+                <a
+                    href="#produits"
+                    class="admin-nav-link"
+                    data-admin-tab="produits"
+                >
+                    <span>▣</span>
+                    Catalogue
+                </a>
+
+                <a
+                    href="#commandes"
+                    class="admin-nav-link"
+                    data-admin-tab="commandes"
+                >
+                    <span>▤</span>
+                    Commandes
+                </a>
+
+                <a
+                    href="#promotions"
+                    class="admin-nav-link"
+                    data-admin-tab="promotions"
+                >
+                    <span>◇</span>
+                    Promotions
                 </a>
 
             </nav>
@@ -50,139 +77,633 @@
 
         <main class="admin-main">
 
-            <!-- HEADER -->
 
-            <header class="admin-header">
+            <!-- =================================
+                 DASHBOARD
+            ================================== -->
 
-                <div>
-                    <h2>Gestion des produits</h2>
-                    <p>Gérez votre catalogue CALI29</p>
-                </div>
+            <section
+                id="dashboard"
+                class="admin-page dashboard"
+                data-admin-page="dashboard"
+            >
 
-                <button id="bouton-ajouter" class="bouton-principal">
-                    + Ajouter un produit
-                </button>
+                <!-- HEADER -->
 
-            </header>
-
-
-            <!-- STATISTIQUES -->
-
-            <section class="admin-statistiques">
-
-                <div class="statistique-card">
-                    <span>Produits au catalogue</span>
-                    <strong id="nombre-produits">0</strong>
-                </div>
-
-                <div class="statistique-card">
-                    <span>Catégories</span>
-                    <strong id="nombre-categories">0</strong>
-                </div>
-
-            </section>
-
-
-            <!-- LISTE DES PRODUITS -->
-
-            <section class="admin-produits">
-
-                <div class="admin-section-header">
+                <header class="admin-header">
 
                     <div>
-                        <h3>Catalogue</h3>
-                        <p>Liste des produits enregistrés</p>
+                        <h2>Dashboard</h2>
+                        <p>Vue d'ensemble de votre activité CALI29</p>
                     </div>
 
-                    <input
-                        type="search"
-                        id="recherche-produit"
-                        placeholder="Rechercher un produit..."
-                    >
+                    <div class="dashboard-header-actions">
 
-                </div>
+                        <span class="dashboard-date">
+                            Tableau de bord
+                        </span>
 
-                <div class="table-responsive">
+                    </div>
 
-                    <table>
+                </header>
 
-                        <thead>
-                            <tr>
-                                <th>Produit</th>
-                                <th>Catégorie</th>
-                                <th>Prix de base</th>
-                                <th>Tarifs</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
 
-                        <tbody id="liste-produits">
+                <!-- STATISTIQUES -->
 
-                            <!-- Produits générés par JavaScript -->
+                <section class="dashboard-grid">
 
-                        </tbody>
 
-                    </table>
+                    <!-- CHIFFRE D'AFFAIRES -->
 
-                </div>
+                    <article class="dashboard-card">
+
+                        <div class="dashboard-card-header">
+                            <span>Chiffre d'affaires</span>
+                            <span class="dashboard-card-icon">€</span>
+                        </div>
+
+                        <strong
+                            id="dashboard-ca"
+                            class="dashboard-total"
+                        >
+                            —
+                        </strong>
+
+                        <p>Sur la période sélectionnée</p>
+
+                    </article>
+
+
+                    <!-- COMMANDES -->
+
+                    <article class="dashboard-card">
+
+                        <div class="dashboard-card-header">
+                            <span>Commandes</span>
+                            <span class="dashboard-card-icon">▤</span>
+                        </div>
+
+                        <strong
+                            id="dashboard-commandes"
+                            class="dashboard-total"
+                        >
+                            —
+                        </strong>
+
+                        <p>Commandes enregistrées</p>
+
+                    </article>
+
+
+                    <!-- PANIER MOYEN -->
+
+                    <article class="dashboard-card">
+
+                        <div class="dashboard-card-header">
+                            <span>Panier moyen</span>
+                            <span class="dashboard-card-icon">◈</span>
+                        </div>
+
+                        <strong
+                            id="dashboard-panier-moyen"
+                            class="dashboard-total"
+                        >
+                            —
+                        </strong>
+
+                        <p>Montant moyen par commande</p>
+
+                    </article>
+
+
+                    <!-- PRODUITS -->
+
+                    <article class="dashboard-card">
+
+                        <div class="dashboard-card-header">
+                            <span>Produits au catalogue</span>
+                            <span class="dashboard-card-icon">▣</span>
+                        </div>
+
+                        <strong
+                            id="dashboard-produits"
+                            class="dashboard-total"
+                        >
+                            —
+                        </strong>
+
+                        <p>Produits enregistrés</p>
+
+                    </article>
+
+                </section>
+
+
+                <!-- ZONE PRINCIPALE DU DASHBOARD -->
+
+                <section class="dashboard-layout">
+
+
+                    <!-- GRAPHIQUE DES VENTES -->
+
+                    <article class="dashboard-card graphique-ventes">
+
+                        <div class="dashboard-card-header">
+
+                            <div>
+                                <h3>Évolution des ventes</h3>
+                                <p>Suivi du chiffre d'affaires</p>
+                            </div>
+
+                            <div class="dashboard-filtres">
+
+                                <label for="periode-ventes">
+                                    Période
+                                </label>
+
+                                <select id="periode-ventes">
+                                    <option value="7">
+                                        7 jours
+                                    </option>
+
+                                    <option value="30" selected>
+                                        30 jours
+                                    </option>
+
+                                    <option value="90">
+                                        90 jours
+                                    </option>
+                                </select>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="graphique-conteneur">
+
+                            <canvas
+                                id="ventes-chart"
+                                role="img"
+                                aria-label="Graphique des ventes"
+                            ></canvas>
+
+                            <div
+                                id="graphique-ventes-vide"
+                                class="graphique-message"
+                            >
+
+                                <strong>
+                                    Aucune donnée de vente disponible
+                                </strong>
+
+                                <p>
+                                    Le graphique affichera les ventes
+                                    lorsque les commandes seront connectées.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </article>
+
+
+                    <!-- COLONNE DROITE -->
+
+                    <aside class="dashboard-colonne-droite">
+
+
+                        <!-- MEILLEURES VENTES -->
+
+                        <article class="dashboard-card produits-top">
+
+                            <div class="dashboard-card-header">
+
+                                <div>
+                                    <h3>Meilleures ventes</h3>
+                                    <p>Produits les plus commandés</p>
+                                </div>
+
+                            </div>
+
+                            <div id="dashboard-meilleures-ventes">
+
+                                <p class="dashboard-empty">
+                                    Les meilleures ventes apparaîtront ici.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+
+                        <!-- COMMANDES RECENTES -->
+
+                        <article class="dashboard-card commandes-recentes">
+
+                            <div class="dashboard-card-header">
+
+                                <div>
+                                    <h3>Commandes récentes</h3>
+                                    <p>Dernières commandes reçues</p>
+                                </div>
+
+                                <a
+                                    href="#commandes"
+                                    class="dashboard-link"
+                                    data-admin-tab="commandes"
+                                >
+                                    Voir tout
+                                </a>
+
+                            </div>
+
+                            <div id="dashboard-commandes-recentes">
+
+                                <p class="dashboard-empty">
+                                    Les commandes récentes apparaîtront ici.
+                                </p>
+
+                            </div>
+
+                        </article>
+
+
+                    </aside>
+
+                </section>
+
+
+                <!-- INFORMATIONS CATALOGUE -->
+
+                <section class="dashboard-card dashboard-catalogue">
+
+                    <div class="dashboard-card-header">
+
+                        <div>
+                            <h3>Votre catalogue</h3>
+                            <p>État de votre catalogue produits</p>
+                        </div>
+
+                        <a
+                            href="#produits"
+                            class="dashboard-link"
+                            data-admin-tab="produits"
+                        >
+                            Gérer le catalogue
+                        </a>
+
+                    </div>
+
+                    <div class="admin-statistiques">
+
+                        <div class="statistique-card">
+                            <span>Produits au catalogue</span>
+                            <strong id="dashboard-nombre-produits">0</strong>
+                        </div>
+
+                        <div class="statistique-card">
+                            <span>Catégories</span>
+                            <strong id="dashboard-nombre-categories">0</strong>
+                        </div>
+
+                    </div>
+
+                </section>
 
             </section>
 
 
-            <!-- FORMULAIRE PRODUIT -->
 
-            <section id="formulaire-produit" class="formulaire-produit" hidden>
+            <!-- =================================
+                 CATALOGUE PRODUITS
+            ================================== -->
+
+            <section
+                id="produits"
+                class="admin-page admin-produits"
+                data-admin-page="produits"
+                hidden
+            >
+
+                <!-- HEADER -->
+
+                <header class="admin-header">
+
+                    <div>
+                        <h2>Gestion des produits</h2>
+                        <p>Gérez votre catalogue CALI29</p>
+                    </div>
+
+                    <button
+                        id="bouton-ajouter"
+                        class="bouton-principal"
+                    >
+                        + Ajouter un produit
+                    </button>
+
+                </header>
+
+
+                <!-- STATISTIQUES -->
+
+                <section class="admin-statistiques">
+
+                    <div class="statistique-card">
+                        <span>Produits au catalogue</span>
+                        <strong id="nombre-produits">0</strong>
+                    </div>
+
+                    <div class="statistique-card">
+                        <span>Catégories</span>
+                        <strong id="nombre-categories">0</strong>
+                    </div>
+
+                </section>
+
+
+                <!-- LISTE DES PRODUITS -->
+
+                <section class="admin-produits-liste">
+
+                    <div class="admin-section-header">
+
+                        <div>
+                            <h3>Catalogue</h3>
+                            <p>Liste des produits enregistrés</p>
+                        </div>
+
+                        <input
+                            type="search"
+                            id="recherche-produit"
+                            placeholder="Rechercher un produit..."
+                        >
+
+                    </div>
+
+
+                    <div class="table-responsive">
+
+                        <table>
+
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Catégorie</th>
+                                    <th>Prix de base</th>
+                                    <th>Tarifs</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="liste-produits">
+
+                                <!-- Produits générés par admin.js -->
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+
+
+            <!-- =================================
+                 COMMANDES
+            ================================== -->
+
+            <section
+                id="commandes"
+                class="admin-page admin-commandes"
+                data-admin-page="commandes"
+                hidden
+            >
+
+                <header class="admin-header">
+
+                    <div>
+                        <h2>Commandes</h2>
+                        <p>Suivi des commandes CALI29</p>
+                    </div>
+
+                </header>
+
+                <section class="dashboard-card">
+
+                    <div class="dashboard-card-header">
+
+                        <div>
+                            <h3>Historique des commandes</h3>
+                            <p>Commandes clients</p>
+                        </div>
+
+                    </div>
+
+                    <div id="liste-commandes">
+
+                        <p class="dashboard-empty">
+                            La gestion des commandes sera ajoutée
+                            lorsque la source des commandes sera connectée.
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </section>
+
+
+
+            <!-- =================================
+                 PROMOTIONS
+            ================================== -->
+
+            <section
+                id="promotions"
+                class="admin-page admin-promotions"
+                data-admin-page="promotions"
+                hidden
+            >
+
+                <header class="admin-header">
+
+                    <div>
+                        <h2>Promotions</h2>
+                        <p>Gestion des offres CALI29</p>
+                    </div>
+
+                </header>
+
+                <section class="dashboard-card">
+
+                    <div class="dashboard-card-header">
+
+                        <div>
+                            <h3>Gestion des promotions</h3>
+                            <p>Vos offres commerciales</p>
+                        </div>
+
+                    </div>
+
+                    <p class="dashboard-empty">
+                        La gestion des promotions sera intégrée
+                        dans cette rubrique.
+                    </p>
+
+                </section>
+
+            </section>
+
+
+
+            <!-- =================================
+                 FORMULAIRE PRODUIT
+            ================================== -->
+
+            <section
+                id="formulaire-produit"
+                class="formulaire-produit"
+                hidden
+            >
 
                 <div class="formulaire-header">
 
                     <div>
-                        <h3 id="titre-formulaire">Ajouter un produit</h3>
-                        <p>Renseignez les informations du produit</p>
+                        <h3 id="titre-formulaire">
+                            Ajouter un produit
+                        </h3>
+
+                        <p>
+                            Renseignez les informations du produit
+                        </p>
                     </div>
 
-                    <button id="bouton-fermer" type="button">
+                    <button
+                        id="bouton-fermer"
+                        type="button"
+                    >
                         ✕
                     </button>
 
                 </div>
 
+
                 <form id="form-produit">
 
-                    <input type="hidden" id="produit-id">
+                    <input
+                        type="hidden"
+                        id="produit-id"
+                    >
+
 
                     <div class="form-grid">
 
+
+                        <!-- NOM -->
+
                         <div class="champ">
-                            <label for="nom-produit">Nom du produit</label>
-                            <input type="text" id="nom-produit" required>
+
+                            <label for="nom-produit">
+                                Nom du produit
+                            </label>
+
+                            <input
+                                type="text"
+                                id="nom-produit"
+                                required
+                            >
+
                         </div>
 
-                        <div class="champ">
-                            <label for="categorie-produit">Catégorie</label>
 
-                            <select id="categorie-produit" required>
-                                <option value="fleurs">Fleurs</option>
-                                <option value="resines">Résines</option>
-                                <option value="accessoires">Accessoires</option>
+                        <!-- CATEGORIE -->
+
+                        <div class="champ">
+
+                            <label for="categorie-produit">
+                                Catégorie
+                            </label>
+
+                            <select
+                                id="categorie-produit"
+                                required
+                            >
+
+                                <option value="fleurs">
+                                    Fleurs
+                                </option>
+
+                                <option value="resines">
+                                    Résines
+                                </option>
+
+                                <option value="accessoires">
+                                    Accessoires
+                                </option>
+
                             </select>
+
                         </div>
 
-                        <div class="champ">
-                            <label for="prix-produit">Prix de base (€)</label>
-                            <input type="number" id="prix-produit" min="0" step="0.01" required>
-                        </div>
+
+                        <!-- PRIX -->
 
                         <div class="champ">
-                            <label for="image-produit">Chemin de l'image</label>
-                            <input type="text" id="image-produit" placeholder="assets/images/image.jpg">
+
+                            <label for="prix-produit">
+                                Prix de base (€)
+                            </label>
+
+                            <input
+                                type="number"
+                                id="prix-produit"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+
                         </div>
+
+
+                        <!-- IMAGE -->
+
+                        <div class="champ">
+
+                            <label for="image-produit">
+                                Chemin de l'image
+                            </label>
+
+                            <input
+                                type="text"
+                                id="image-produit"
+                                placeholder="assets/images/image.jpg"
+                            >
+
+                        </div>
+
+
+                        <!-- DESCRIPTION -->
 
                         <div class="champ champ-complet">
-                            <label for="description-produit">Description</label>
-                            <textarea id="description-produit" rows="4"></textarea>
+
+                            <label for="description-produit">
+                                Description
+                            </label>
+
+                            <textarea
+                                id="description-produit"
+                                rows="4"
+                            ></textarea>
+
                         </div>
 
                     </div>
+
 
 
                     <!-- TARIFS DEGRESSIFS -->
@@ -190,15 +711,25 @@
                     <div class="bloc-tarifs">
 
                         <label class="label-checkbox">
-                            <input type="checkbox" id="activer-tarifs">
+
+                            <input
+                                type="checkbox"
+                                id="activer-tarifs"
+                            >
+
                             Activer les tarifs dégressifs
+
                         </label>
+
 
                         <div id="liste-tarifs" hidden>
 
                             <div id="lignes-tarifs"></div>
 
-                            <button type="button" id="ajouter-tarif">
+                            <button
+                                type="button"
+                                id="ajouter-tarif"
+                            >
                                 + Ajouter un grammage
                             </button>
 
@@ -207,13 +738,22 @@
                     </div>
 
 
+
+                    <!-- ACTIONS FORMULAIRE -->
+
                     <div class="formulaire-actions">
 
-                        <button type="button" id="annuler-formulaire">
+                        <button
+                            type="button"
+                            id="annuler-formulaire"
+                        >
                             Annuler
                         </button>
 
-                        <button type="submit" class="bouton-principal">
+                        <button
+                            type="submit"
+                            class="bouton-principal"
+                        >
                             Enregistrer le produit
                         </button>
 
@@ -228,8 +768,101 @@
     </div>
 
 
+
+    <!-- SCRIPTS -->
+
     <script src="../js/produits.js?v=20261119-2"></script>
-    <script src="admin.js?v=20261119-2"></script>
+
+    <!-- Client Supabase partagé : session authentifiée + requêtes protégées par RLS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase/client.js?v=20261201-1"></script>
+
+    <script src="admin.js?v=20261201-3"></script>
+
+
+    <!-- NAVIGATION ENTRE LES ONGLETS -->
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const liensNavigation = document.querySelectorAll(
+                "[data-admin-tab]"
+            );
+
+            const pagesAdministration = document.querySelectorAll(
+                "[data-admin-page]"
+            );
+
+            function afficherOnglet(nomOnglet) {
+
+                pagesAdministration.forEach(function (page) {
+
+                    const pageActive =
+                        page.dataset.adminPage === nomOnglet;
+
+                    page.hidden = !pageActive;
+
+                });
+
+
+                liensNavigation.forEach(function (lien) {
+
+                    const lienActif =
+                        lien.dataset.adminTab === nomOnglet;
+
+                    lien.classList.toggle(
+                        "active",
+                        lienActif
+                    );
+
+                });
+
+            }
+
+
+            liensNavigation.forEach(function (lien) {
+
+                lien.addEventListener("click", function (event) {
+
+                    event.preventDefault();
+
+                    const onglet = lien.dataset.adminTab;
+
+                    afficherOnglet(onglet);
+
+                    history.replaceState(
+                        null,
+                        "",
+                        "#" + onglet
+                    );
+
+                });
+
+            });
+
+
+            const ongletInitial =
+                window.location.hash.replace("#", "");
+
+            const ongletsDisponibles = [
+                "dashboard",
+                "produits",
+                "commandes",
+                "promotions"
+            ];
+
+            if (ongletsDisponibles.includes(ongletInitial)) {
+
+                afficherOnglet(ongletInitial);
+
+            } else {
+
+                afficherOnglet("dashboard");
+
+            }
+
+        });
+    </script>
 
 </body>
 

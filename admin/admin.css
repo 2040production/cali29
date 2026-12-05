@@ -1,19 +1,41 @@
 
-/* ==========================================
-   ADMIN CALI29
-========================================== */
+/* =========================================================
+   CALI29 ADMINISTRATION
+   Dashboard PC + Catalogue + Formulaires
+========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
 :root {
-    --fond: #070419;
-    --fond-secondaire: #100A25;
-    --carte: #15102E;
-    --violet: #C000FF;
-    --rose: #E900D5;
-    --blanc: #FFFFFF;
-    --texte-secondaire: #A9A2BD;
-    --bordure: #33204D;
-    --danger: #FF4567;
+    --fond: #080612;
+    --fond-secondaire: #100D1D;
+    --fond-tertiaire: #171326;
+
+    --carte: #151122;
+    --carte-hover: #1B1630;
+
+    --violet: #A855F7;
+    --violet-clair: #C084FC;
+    --rose: #E879F9;
+
+    --blanc: #F9F7FF;
+    --texte-secondaire: #9D96B3;
+
+    --bordure: rgba(192, 132, 252, 0.13);
+    --bordure-active: rgba(168, 85, 247, 0.55);
+
+    --danger: #FB7185;
+    --success: #34D399;
+    --warning: #FBBF24;
+
+    --ombre: 0 15px 45px rgba(0, 0, 0, 0.18);
+    --rayon: 16px;
 }
+
+
+/* =========================================================
+   RESET
+========================================================= */
 
 * {
     margin: 0;
@@ -21,11 +43,23 @@
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
-    background: var(--fond);
-    color: var(--blanc);
-    font-family: Arial, sans-serif;
     min-height: 100vh;
+    background:
+        radial-gradient(
+            circle at 75% 0%,
+            rgba(112, 50, 180, 0.08),
+            transparent 35%
+        ),
+        var(--fond);
+
+    color: var(--blanc);
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
 }
 
 button,
@@ -35,39 +69,74 @@ textarea {
     font: inherit;
 }
 
+button {
+    cursor: pointer;
+}
 
-/* ==========================================
+a {
+    color: inherit;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+
+/* =========================================================
    STRUCTURE GENERALE
-========================================== */
+========================================================= */
 
 .admin-container {
     display: flex;
     min-height: 100vh;
 }
 
+.admin-main {
+    flex: 1;
+    min-width: 0;
+    padding: 34px 38px;
+    overflow: hidden;
+}
 
-/* ==========================================
+.admin-page {
+    width: 100%;
+    max-width: 1800px;
+    margin: 0 auto;
+}
+
+
+/* =========================================================
    SIDEBAR
-========================================== */
+========================================================= */
 
 .admin-sidebar {
-    width: 250px;
-    min-width: 250px;
-    background: var(--fond-secondaire);
-    border-right: 1px solid var(--bordure);
+    position: sticky;
+    top: 0;
+
+    width: 245px;
+    min-width: 245px;
+    height: 100vh;
+
     display: flex;
     flex-direction: column;
-    padding: 30px 20px;
+
+    padding: 30px 18px;
+
+    background: rgba(16, 13, 29, 0.96);
+    border-right: 1px solid var(--bordure);
+
+    z-index: 20;
 }
 
 .admin-logo {
-    margin-bottom: 55px;
+    padding: 0 12px;
+    margin-bottom: 48px;
 }
 
 .admin-logo h1 {
-    font-size: 30px;
-    font-weight: 900;
-    letter-spacing: 2px;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1.5px;
 }
 
 .admin-logo h1 span {
@@ -75,47 +144,89 @@ textarea {
 }
 
 .admin-logo p {
-    color: var(--texte-secondaire);
-    font-size: 10px;
-    letter-spacing: 3px;
     margin-top: 5px;
+
+    color: var(--texte-secondaire);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 3px;
 }
+
+
+/* Navigation */
 
 .admin-navigation {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 7px;
 }
 
 .admin-nav-link {
+    position: relative;
+
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px;
-    border-radius: 10px;
+    gap: 13px;
+
+    padding: 14px 15px;
+
+    border: 1px solid transparent;
+    border-radius: 11px;
+
     color: var(--texte-secondaire);
     text-decoration: none;
-    transition: 0.2s ease;
+
+    font-size: 13px;
+    font-weight: 600;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
 }
 
-.admin-nav-link:hover,
-.admin-nav-link.active {
-    background: #25103A;
+.admin-nav-link span {
+    width: 20px;
+    text-align: center;
+    font-size: 17px;
+}
+
+.admin-nav-link:hover {
+    background: rgba(168, 85, 247, 0.08);
     color: var(--blanc);
 }
 
 .admin-nav-link.active {
-    border: 1px solid var(--violet);
+    background:
+        linear-gradient(
+            110deg,
+            rgba(168, 85, 247, 0.19),
+            rgba(232, 121, 249, 0.06)
+        );
+
+    border-color: var(--bordure-active);
+    color: var(--blanc);
 }
+
+.admin-nav-link.active span {
+    color: var(--violet-clair);
+}
+
+
+/* Footer sidebar */
 
 .admin-sidebar-footer {
     margin-top: auto;
+    padding: 15px 12px 0;
+    border-top: 1px solid var(--bordure);
 }
 
 .admin-sidebar-footer a {
     color: var(--texte-secondaire);
+    font-size: 12px;
+    font-weight: 600;
     text-decoration: none;
-    font-size: 13px;
+    transition: color 0.2s ease;
 }
 
 .admin-sidebar-footer a:hover {
@@ -123,102 +234,404 @@ textarea {
 }
 
 
-/* ==========================================
-   CONTENU PRINCIPAL
-========================================== */
-
-.admin-main {
-    flex: 1;
-    min-width: 0;
-    padding: 40px;
-}
+/* =========================================================
+   HEADER
+========================================================= */
 
 .admin-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 20px;
-    margin-bottom: 35px;
+    gap: 24px;
+
+    margin-bottom: 28px;
 }
 
 .admin-header h2 {
-    font-size: 26px;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
+
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
 }
 
-.admin-header p,
-.admin-section-header p,
-.formulaire-header p {
+.admin-header p {
     color: var(--texte-secondaire);
-    font-size: 13px;
+    font-size: 12px;
+}
+
+.dashboard-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.dashboard-date {
+    padding: 10px 14px;
+
+    background: var(--fond-secondaire);
+    border: 1px solid var(--bordure);
+    border-radius: 9px;
+
+    color: var(--texte-secondaire);
+    font-size: 11px;
+    font-weight: 600;
 }
 
 
-/* ==========================================
+/* =========================================================
    BOUTONS
-========================================== */
+========================================================= */
 
 .bouton-principal {
-    background: linear-gradient(135deg, var(--violet), var(--rose));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    padding: 12px 18px;
+
+    background: linear-gradient(
+        135deg,
+        var(--violet),
+        #9333EA
+    );
+
     color: white;
-    border: none;
-    border-radius: 9px;
-    padding: 13px 20px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.2s ease;
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    font-size: 12px;
+    font-weight: 800;
+
+    box-shadow: 0 5px 20px rgba(168, 85, 247, 0.15);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .bouton-principal:hover {
     transform: translateY(-2px);
-    box-shadow: 0 5px 20px #C000FF55;
-}
-
-button {
-    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(168, 85, 247, 0.28);
 }
 
 
-/* ==========================================
-   STATISTIQUES
-========================================== */
+/* =========================================================
+   DASHBOARD : STATISTIQUES
+========================================================= */
 
-.admin-statistiques {
+.dashboard-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 220px));
-    gap: 20px;
-    margin-bottom: 35px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+
+    margin-bottom: 20px;
 }
 
-.statistique-card {
-    background: linear-gradient(135deg, var(--carte), var(--fond-secondaire));
-    border: 1px solid var(--bordure);
-    border-radius: 13px;
+.dashboard-card {
+    min-width: 0;
+
     padding: 22px;
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(24, 19, 40, 0.98),
+            rgba(17, 13, 29, 0.98)
+        );
+
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+
+    box-shadow: var(--ombre);
 }
 
-.statistique-card span {
-    display: block;
+.dashboard-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 20px;
+}
+
+.dashboard-card-header h3 {
+    margin-bottom: 5px;
+
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.dashboard-card-header p {
     color: var(--texte-secondaire);
-    font-size: 13px;
-    margin-bottom: 12px;
+    font-size: 11px;
 }
 
-.statistique-card strong {
-    font-size: 30px;
+.dashboard-card-header > span:first-child {
+    color: var(--texte-secondaire);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.dashboard-card-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 35px;
+    height: 35px;
+
+    background: rgba(168, 85, 247, 0.12);
+    border: 1px solid rgba(168, 85, 247, 0.2);
+    border-radius: 10px;
+
+    color: var(--violet-clair);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.dashboard-total {
+    display: block;
+
+    margin-bottom: 8px;
+
+    color: var(--blanc);
+    font-size: clamp(24px, 2vw, 34px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.2;
+}
+
+.dashboard-card > p {
+    color: var(--texte-secondaire);
+    font-size: 10px;
+}
+
+
+/* =========================================================
+   DASHBOARD : LAYOUT PRINCIPAL
+========================================================= */
+
+.dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+    gap: 18px;
+
+    align-items: stretch;
+    margin-bottom: 20px;
+}
+
+
+/* =========================================================
+   GRAPHIQUE DES VENTES
+========================================================= */
+
+.graphique-ventes {
+    min-height: 390px;
+    display: flex;
+    flex-direction: column;
+}
+
+.graphique-ventes .dashboard-card-header {
+    margin-bottom: 18px;
+}
+
+.dashboard-filtres {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dashboard-filtres label {
+    color: var(--texte-secondaire);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.dashboard-filtres select {
+    max-width: 150px;
+
+    padding: 9px 11px;
+
+    background: var(--fond-secondaire);
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+
+    color: var(--blanc);
+    font-size: 10px;
+    font-weight: 700;
+
+    outline: none;
+}
+
+.dashboard-filtres select:focus {
+    border-color: var(--violet);
+}
+
+.graphique-conteneur {
+    position: relative;
+    flex: 1;
+    min-height: 260px;
+    width: 100%;
+}
+
+#ventes-chart {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 260px;
+}
+
+.graphique-message {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+    text-align: center;
+
+    color: var(--texte-secondaire);
+}
+
+.graphique-message strong {
+    margin-bottom: 8px;
+
+    color: var(--blanc);
+    font-size: 13px;
+}
+
+.graphique-message p {
+    max-width: 300px;
+
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+
+/* =========================================================
+   COLONNE DROITE DU DASHBOARD
+========================================================= */
+
+.dashboard-colonne-droite {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.dashboard-colonne-droite .dashboard-card {
+    flex: 1;
+}
+
+
+/* Meilleures ventes */
+
+.produits-top {
+    min-height: 180px;
+}
+
+.dashboard-empty {
+    padding: 18px 0;
+
+    color: var(--texte-secondaire);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+
+/* Commandes récentes */
+
+.commandes-recentes {
+    min-height: 180px;
+}
+
+.dashboard-link {
+    color: var(--violet-clair);
+    font-size: 10px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.dashboard-link:hover {
     color: var(--rose);
 }
 
 
-/* ==========================================
-   CATALOGUE
-========================================== */
+/* =========================================================
+   DASHBOARD : CATALOGUE
+========================================================= */
+
+.dashboard-catalogue {
+    margin-bottom: 20px;
+}
+
+.dashboard-catalogue .admin-statistiques {
+    margin-bottom: 0;
+}
+
+
+/* =========================================================
+   STATISTIQUES CATALOGUE
+========================================================= */
+
+.admin-statistiques {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+
+    margin-bottom: 25px;
+}
+
+.statistique-card {
+    padding: 20px;
+
+    background: var(--fond-secondaire);
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+}
+
+.statistique-card span {
+    display: block;
+
+    margin-bottom: 10px;
+
+    color: var(--texte-secondaire);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.statistique-card strong {
+    color: var(--violet-clair);
+    font-size: 27px;
+    font-weight: 800;
+}
+
+
+/* =========================================================
+   CATALOGUE PRODUITS
+========================================================= */
 
 .admin-produits {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+}
+
+.admin-produits-liste {
+    padding: 24px;
+
     background: var(--carte);
     border: 1px solid var(--bordure);
-    border-radius: 15px;
-    padding: 25px;
+    border-radius: var(--rayon);
+
+    box-shadow: var(--ombre);
 }
 
 .admin-section-header {
@@ -226,34 +639,50 @@ button {
     justify-content: space-between;
     align-items: center;
     gap: 20px;
-    margin-bottom: 25px;
+
+    margin-bottom: 22px;
 }
 
-.admin-section-header h3,
-.formulaire-header h3 {
-    font-size: 19px;
-    margin-bottom: 7px;
+.admin-section-header h3 {
+    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.admin-section-header p {
+    color: var(--texte-secondaire);
+    font-size: 11px;
 }
 
 #recherche-produit {
-    width: 260px;
+    width: 280px;
     max-width: 100%;
-    padding: 12px 15px;
+
+    padding: 12px 14px;
+
     background: var(--fond-secondaire);
     border: 1px solid var(--bordure);
     border-radius: 9px;
-    color: white;
+
+    color: var(--blanc);
+    font-size: 12px;
+
     outline: none;
+    transition: border-color 0.2s ease;
 }
 
 #recherche-produit:focus {
     border-color: var(--violet);
 }
 
+#recherche-produit::placeholder {
+    color: #77718C;
+}
 
-/* ==========================================
-   TABLEAU
-========================================== */
+
+/* =========================================================
+   TABLEAU PRODUITS
+========================================================= */
 
 .table-responsive {
     width: 100%;
@@ -267,63 +696,81 @@ table {
 }
 
 thead {
-    background: var(--fond-secondaire);
+    background: rgba(168, 85, 247, 0.06);
 }
 
 th {
     color: var(--texte-secondaire);
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 10px;
+    font-weight: 800;
     text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 th,
 td {
-    padding: 17px 14px;
+    padding: 16px 14px;
     border-bottom: 1px solid var(--bordure);
     white-space: nowrap;
 }
 
 td {
-    font-size: 13px;
+    color: #D8D2E8;
+    font-size: 12px;
 }
 
 td:first-child {
-    font-weight: 700;
+    color: var(--blanc);
+    font-weight: 800;
 }
 
-tr:hover td {
-    background: #FFFFFF05;
+tbody tr {
+    transition: background 0.2s ease;
+}
+
+tbody tr:hover {
+    background: rgba(168, 85, 247, 0.04);
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
 }
 
 
-/* ==========================================
-   ACTIONS DU TABLEAU CRUD
-========================================== */
+/* =========================================================
+   ACTIONS TABLEAU
+========================================================= */
 
 .btn-modifier,
 .btn-supprimer {
-    border-radius: 7px;
     padding: 8px 11px;
-    font-size: 12px;
-    font-weight: 600;
-    transition: 0.2s ease;
-    margin-right: 6px;
+
+    border-radius: 7px;
+
+    font-size: 10px;
+    font-weight: 800;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+
+    margin-right: 5px;
 }
 
 .btn-modifier {
-    background: #C000FF18;
-    border: 1px solid var(--violet);
-    color: white;
+    background: rgba(168, 85, 247, 0.08);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    color: var(--violet-clair);
 }
 
 .btn-modifier:hover {
     background: var(--violet);
+    color: white;
 }
 
 .btn-supprimer {
-    background: #FF456715;
-    border: 1px solid var(--danger);
+    background: rgba(251, 113, 133, 0.06);
+    border: 1px solid rgba(251, 113, 133, 0.35);
     color: var(--danger);
 }
 
@@ -333,46 +780,70 @@ tr:hover td {
 }
 
 
-/* ==========================================
+/* =========================================================
    FORMULAIRE PRODUIT
-========================================== */
+========================================================= */
 
 .formulaire-produit {
+    max-width: 1000px;
+
+    padding: 28px;
+
     background: var(--carte);
-    border: 1px solid var(--violet);
-    border-radius: 15px;
-    padding: 25px;
-    margin-top: 30px;
-    box-shadow: 0 0 20px #C000FF15;
+    border: 1px solid var(--bordure-active);
+    border-radius: var(--rayon);
+
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
 }
 
 .formulaire-produit[hidden],
 #liste-tarifs[hidden] {
-    display: none;
+    display: none !important;
 }
 
 .formulaire-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 30px;
+
+    margin-bottom: 28px;
+}
+
+.formulaire-header h3 {
+    margin-bottom: 6px;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.formulaire-header p {
+    color: var(--texte-secondaire);
+    font-size: 11px;
 }
 
 #bouton-fermer {
-    background: transparent;
-    border: none;
-    color: white;
-    font-size: 22px;
+    width: 36px;
+    height: 36px;
+
+    background: var(--fond-secondaire);
+    border: 1px solid var(--bordure);
+    border-radius: 9px;
+
+    color: var(--blanc);
+    font-size: 18px;
 }
 
 #bouton-fermer:hover {
     color: var(--rose);
+    border-color: var(--rose);
 }
+
+
+/* Grille formulaire */
 
 .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
+    gap: 20px;
 }
 
 .champ {
@@ -386,20 +857,28 @@ tr:hover td {
 }
 
 .champ label {
-    font-size: 13px;
-    font-weight: 700;
+    color: #DCD6EA;
+    font-size: 11px;
+    font-weight: 800;
 }
 
 .champ input,
 .champ select,
 .champ textarea {
     width: 100%;
-    padding: 13px;
-    border-radius: 8px;
-    border: 1px solid var(--bordure);
+    min-width: 0;
+
+    padding: 13px 14px;
+
     background: var(--fond-secondaire);
-    color: white;
+    border: 1px solid var(--bordure);
+    border-radius: 9px;
+
+    color: var(--blanc);
+    font-size: 12px;
+
     outline: none;
+    transition: border-color 0.2s ease;
 }
 
 .champ input:focus,
@@ -413,65 +892,74 @@ tr:hover td {
 }
 
 
-/* ==========================================
+/* =========================================================
    TARIFS DEGRESSIFS
-========================================== */
+========================================================= */
 
 .bloc-tarifs {
+    margin-top: 28px;
+    padding-top: 24px;
+
     border-top: 1px solid var(--bordure);
-    margin-top: 30px;
-    padding-top: 25px;
 }
 
 .label-checkbox {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 14px;
-    font-weight: 700;
+
     margin-bottom: 20px;
+
+    color: #DCD6EA;
+    font-size: 12px;
+    font-weight: 800;
+
     cursor: pointer;
 }
 
 .label-checkbox input {
-    accent-color: var(--violet);
     width: 17px;
     height: 17px;
+
+    accent-color: var(--violet);
     cursor: pointer;
 }
 
-/* Conteneur des lignes */
+
+/* Lignes de tarifs */
 
 #lignes-tarifs {
     display: flex;
     flex-direction: column;
     gap: 12px;
+
     margin-bottom: 15px;
 }
-
-/* Une ligne de tarif */
 
 .ligne-tarif {
     display: grid;
     grid-template-columns: 1fr 1fr auto;
     align-items: center;
     gap: 12px;
+
     padding: 12px;
+
     background: var(--fond-secondaire);
     border: 1px solid var(--bordure);
     border-radius: 9px;
 }
 
-/* Champs grammage et prix */
-
 .tarif-grammage,
 .tarif-prix {
     width: 100%;
     min-width: 0;
+
     padding: 12px;
+
     background: var(--fond);
     border: 1px solid var(--bordure);
     border-radius: 7px;
+
     color: white;
     outline: none;
 }
@@ -481,16 +969,20 @@ tr:hover td {
     border-color: var(--violet);
 }
 
-/* Bouton supprimer un tarif */
+
+/* Supprimer un tarif */
 
 .supprimer-tarif {
-    background: #FF456715;
-    border: 1px solid var(--danger);
-    color: var(--danger);
-    border-radius: 7px;
     padding: 11px 13px;
-    font-size: 12px;
-    font-weight: 600;
+
+    background: rgba(251, 113, 133, 0.06);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    border-radius: 7px;
+
+    color: var(--danger);
+    font-size: 10px;
+    font-weight: 800;
+
     transition: 0.2s ease;
 }
 
@@ -499,41 +991,54 @@ tr:hover td {
     color: white;
 }
 
-/* Bouton ajouter un grammage */
+
+/* Ajouter un tarif */
 
 #ajouter-tarif {
-    background: transparent;
-    border: 1px solid var(--violet);
-    color: white;
+    padding: 11px 15px;
+
+    background: rgba(168, 85, 247, 0.06);
+    border: 1px solid rgba(168, 85, 247, 0.4);
     border-radius: 8px;
-    padding: 10px 15px;
+
+    color: var(--violet-clair);
+    font-size: 11px;
+    font-weight: 800;
+
     transition: 0.2s ease;
 }
 
 #ajouter-tarif:hover {
-    background: #C000FF22;
+    background: rgba(168, 85, 247, 0.15);
 }
 
 
-/* ==========================================
+/* =========================================================
    ACTIONS FORMULAIRE
-========================================== */
+========================================================= */
 
 .formulaire-actions {
     display: flex;
     justify-content: flex-end;
     gap: 12px;
+
     margin-top: 30px;
     padding-top: 22px;
+
     border-top: 1px solid var(--bordure);
 }
 
 .formulaire-actions button:first-child {
+    padding: 12px 18px;
+
     background: transparent;
-    color: white;
     border: 1px solid var(--bordure);
     border-radius: 9px;
-    padding: 13px 20px;
+
+    color: var(--blanc);
+    font-size: 12px;
+    font-weight: 700;
+
     transition: 0.2s ease;
 }
 
@@ -543,70 +1048,227 @@ tr:hover td {
 }
 
 
-/* ==========================================
-   RESPONSIVE TABLETTE
-========================================== */
+/* =========================================================
+   COMMANDES ET PROMOTIONS
+========================================================= */
 
-@media (max-width: 900px) {
+.admin-commandes .dashboard-card,
+.admin-promotions .dashboard-card {
+    max-width: 100%;
+}
+
+
+/* =========================================================
+   RESPONSIVE : ECRANS PC MOYENS
+========================================================= */
+
+@media (max-width: 1400px) {
 
     .admin-sidebar {
-        width: 200px;
-        min-width: 200px;
+        width: 220px;
+        min-width: 220px;
     }
 
     .admin-main {
-        padding: 25px;
+        padding: 28px;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-layout {
+        grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr);
     }
 
 }
 
 
-/* ==========================================
-   RESPONSIVE MOBILE
-========================================== */
+/* =========================================================
+   RESPONSIVE : TABLETTE
+========================================================= */
 
-@media (max-width: 650px) {
+@media (max-width: 1050px) {
+
+    .admin-sidebar {
+        width: 200px;
+        min-width: 200px;
+        padding: 25px 14px;
+    }
+
+    .admin-main {
+        padding: 22px;
+    }
+
+    .dashboard-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-colonne-droite {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .graphique-ventes {
+        min-height: 350px;
+    }
+
+}
+
+
+/* =========================================================
+   RESPONSIVE : MOBILE
+========================================================= */
+
+@media (max-width: 700px) {
 
     .admin-container {
         flex-direction: column;
     }
 
     .admin-sidebar {
+        position: relative;
+
         width: 100%;
         min-width: 0;
+        height: auto;
+
         padding: 18px;
+
         border-right: none;
         border-bottom: 1px solid var(--bordure);
     }
 
     .admin-logo {
         margin-bottom: 18px;
+        padding: 0;
+    }
+
+    .admin-logo h1 {
+        font-size: 27px;
+    }
+
+    .admin-navigation {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .admin-nav-link {
+        padding: 11px;
+        font-size: 11px;
     }
 
     .admin-sidebar-footer {
         margin-top: 18px;
+        padding-top: 15px;
     }
 
     .admin-main {
-        padding: 20px 15px;
+        padding: 20px 14px;
     }
 
-    .admin-header,
-    .admin-section-header {
-        align-items: stretch;
+    .admin-header {
+        align-items: flex-start;
         flex-direction: column;
+        gap: 15px;
+
+        margin-bottom: 22px;
     }
 
     .admin-header h2 {
-        font-size: 22px;
+        font-size: 23px;
+    }
+
+    .dashboard-header-actions {
+        width: 100%;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .dashboard-card {
+        padding: 16px;
+        border-radius: 13px;
+    }
+
+    .dashboard-card-header {
+        margin-bottom: 15px;
+    }
+
+    .dashboard-card-header h3 {
+        font-size: 13px;
+    }
+
+    .dashboard-total {
+        font-size: 25px;
+    }
+
+    .dashboard-layout {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .dashboard-colonne-droite {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .graphique-ventes {
+        min-height: 330px;
+    }
+
+    .graphique-ventes .dashboard-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .dashboard-filtres {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .dashboard-filtres select {
+        flex: 1;
+        max-width: 180px;
     }
 
     .admin-statistiques {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
     }
 
-    .admin-produits {
+    .statistique-card {
+        padding: 16px;
+    }
+
+    .statistique-card strong {
+        font-size: 24px;
+    }
+
+    .admin-produits-liste {
         padding: 15px;
+    }
+
+    .admin-section-header {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    #recherche-produit {
+        width: 100%;
+    }
+
+    th,
+    td {
+        padding: 13px 11px;
+    }
+
+    .formulaire-produit {
+        padding: 18px;
     }
 
     .form-grid {
@@ -615,14 +1277,6 @@ tr:hover td {
 
     .champ-complet {
         grid-column: auto;
-    }
-
-    #recherche-produit {
-        width: 100%;
-    }
-
-    .formulaire-produit {
-        padding: 18px;
     }
 
     .ligne-tarif {
@@ -643,3 +1297,233 @@ tr:hover td {
     }
 
 }
+
+
+/* =========================================================
+   PETITS ECRANS
+========================================================= */
+
+@media (max-width: 380px) {
+
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-main {
+        padding: 16px 10px;
+    }
+
+    .dashboard-card {
+        padding: 14px;
+    }
+
+}
+
+/* =========================================================
+   CORRECTIONS DASHBOARD VENTES — 01/12/2026
+   Contient le contenu dans ses cartes et évite les étirements.
+========================================================= */
+
+/* Le dashboard ne doit pas étirer la colonne droite à la hauteur du graphique. */
+.dashboard-layout {
+    align-items: start;
+    grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+}
+
+/* Hauteur maîtrisée du graphique, sans grande zone vide. */
+.graphique-ventes {
+    min-height: 0;
+    height: 390px;
+}
+
+.graphique-conteneur {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 285px;
+}
+
+#ventes-chart {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Les cartes de droite gardent leur hauteur naturelle. */
+.dashboard-colonne-droite {
+    min-height: 0;
+    align-self: start;
+}
+
+.dashboard-colonne-droite .dashboard-card {
+    flex: 0 0 auto;
+    min-height: 0;
+    height: auto;
+}
+
+.produits-top,
+.commandes-recentes {
+    min-height: 0;
+}
+
+/* Listes injectées par admin.js. */
+#dashboard-meilleures-ventes,
+#dashboard-commandes-recentes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.admin-meilleure-vente {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--bordure);
+}
+
+.admin-meilleure-vente:last-child {
+    border-bottom: none;
+}
+
+.admin-meilleure-vente > span:first-child {
+    color: var(--violet-clair);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.admin-meilleure-vente strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--blanc);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.admin-meilleure-vente > span:last-child {
+    color: var(--texte-secondaire);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.admin-commande-recente {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--bordure);
+}
+
+.admin-commande-recente:last-child {
+    border-bottom: none;
+}
+
+.admin-commande-recente > div {
+    min-width: 0;
+}
+
+.admin-commande-recente > div strong {
+    display: block;
+    overflow-wrap: anywhere;
+    color: var(--blanc);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.admin-commande-recente p {
+    margin-top: 3px;
+    color: #D8D2E8;
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.admin-commande-recente small {
+    display: block;
+    margin-top: 4px;
+    color: var(--texte-secondaire);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+.admin-commande-recente > strong {
+    flex: 0 0 auto;
+    color: var(--violet-clair);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Table des commandes : scroll horizontal sans déborder de la page. */
+#liste-commandes {
+    width: 100%;
+    min-width: 0;
+}
+
+#liste-commandes .table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+#liste-commandes table {
+    min-width: 760px;
+}
+
+/* Adaptation écran intermédiaire. */
+@media (max-width: 1400px) {
+    .dashboard-layout {
+        grid-template-columns: minmax(0, 1.5fr) minmax(270px, 1fr);
+    }
+}
+
+@media (max-width: 1050px) {
+    .dashboard-layout {
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+    }
+
+    .graphique-ventes {
+        height: 350px;
+    }
+
+    .dashboard-colonne-droite {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+}
+
+@media (max-width: 700px) {
+    .dashboard-layout {
+        gap: 12px;
+    }
+
+    .graphique-ventes {
+        height: 330px;
+    }
+
+    .graphique-conteneur {
+        height: 250px;
+    }
+
+    .dashboard-colonne-droite {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .admin-meilleure-vente {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+
+    .admin-commande-recente {
+        gap: 10px;
+    }
+}
+

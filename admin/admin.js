@@ -1,13 +1,12 @@
-
-/* ==========================================
+/* =========================================================
    ADMIN CALI29
-   GESTION DU CATALOGUE - CRUD
-========================================== */
+   DASHBOARD + GESTION DU CATALOGUE
+========================================================= */
 
 
-/* ==========================================
+/* =========================================================
    1. RÉCUPÉRATION DES DONNÉES
-========================================== */
+========================================================= */
 
 const CLE_CATALOGUE = "catalogueCali29";
 const VERSION_CATALOGUE = 4;
@@ -27,7 +26,7 @@ function chargerCatalogue() {
 
             localStorage.setItem(
                 "catalogueCali29Version",
-                VERSION_CATALOGUE
+                String(VERSION_CATALOGUE)
             );
 
             return [...produits];
@@ -74,7 +73,7 @@ function chargerCatalogue() {
 
             localStorage.setItem(
                 "catalogueCali29Version",
-                VERSION_CATALOGUE
+                String(VERSION_CATALOGUE)
             );
 
             return nouveauCatalogue;
@@ -85,7 +84,7 @@ function chargerCatalogue() {
 
     } catch (erreur) {
 
-        console.error("Erreur de lecture :", erreur);
+        console.error("Erreur de lecture du catalogue :", erreur);
 
         return [...produits];
 
@@ -96,9 +95,9 @@ function chargerCatalogue() {
 let catalogue = chargerCatalogue();
 
 
-/* ==========================================
+/* =========================================================
    2. SAUVEGARDE DU CATALOGUE
-========================================== */
+========================================================= */
 
 function sauvegarderCatalogue() {
 
@@ -122,7 +121,10 @@ function sauvegarderCatalogue() {
 
     } catch (erreur) {
 
-        console.error("Erreur de sauvegarde du catalogue :", erreur);
+        console.error(
+            "Erreur de sauvegarde du catalogue :",
+            erreur
+        );
 
         alert(
             "Impossible d'enregistrer le catalogue. " +
@@ -136,9 +138,26 @@ function sauvegarderCatalogue() {
 }
 
 
-/* ==========================================
-   3. AFFICHAGE DES PRODUITS
-========================================== */
+/* =========================================================
+   3. NAVIGATION ADMINISTRATION
+========================================================= */
+
+function ouvrirOngletAdmin(nomOnglet) {
+
+    const lien = document.querySelector(
+        `[data-admin-tab="${nomOnglet}"]`
+    );
+
+    if (lien) {
+        lien.click();
+    }
+
+}
+
+
+/* =========================================================
+   4. AFFICHAGE DES PRODUITS
+========================================================= */
 
 function afficherProduits(listeProduits = catalogue) {
 
@@ -169,14 +188,15 @@ function afficherProduits(listeProduits = catalogue) {
 
         // Nom
         const celluleNom = document.createElement("td");
-        celluleNom.textContent = produit.nom;
+        celluleNom.textContent = produit.nom || "";
 
         // Catégorie
         const celluleCategorie = document.createElement("td");
-        celluleCategorie.textContent = produit.categorie;
+        celluleCategorie.textContent = produit.categorie || "";
 
         // Prix
         const cellulePrix = document.createElement("td");
+
         cellulePrix.textContent =
             Number(produit.prix).toFixed(2) + " €";
 
@@ -224,10 +244,9 @@ function afficherProduits(listeProduits = catalogue) {
 
 }
 
-
-/* ==========================================
-   4. STATISTIQUES
-========================================== */
+/* =========================================================
+   5. STATISTIQUES CATALOGUE
+========================================================= */
 
 function actualiserStatistiques() {
 
@@ -252,23 +271,733 @@ function actualiserStatistiques() {
 }
 
 
-/* ==========================================
-   5. RECHERCHE
-========================================== */
+/* =========================================================
+   6. STATISTIQUES DASHBOARD
+========================================================= */
+
+function actualiserDashboardCatalogue() {
+
+    const nombreProduits = catalogue.length;
+
+    const categories = new Set(
+        catalogue.map(produit => produit.categorie)
+    );
+
+    const elementsProduits = [
+        document.getElementById("dashboard-produits"),
+        document.getElementById("dashboard-nombre-produits")
+    ];
+
+    elementsProduits.forEach(element => {
+
+        if (element) {
+            element.textContent = nombreProduits;
+        }
+
+    });
+
+    const elementCategories = document.getElementById(
+        "dashboard-nombre-categories"
+    );
+
+    if (elementCategories) {
+        elementCategories.textContent = categories.size;
+    }
+
+}
+
+
+/* =========================================================
+   7. DASHBOARD VENTES — SUPABASE
+========================================================= */
+
+const CALI29_SHOP_ID = "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc";
+const CALI29_PERIODE_DEFAUT = 30;
+let commandesSupabase = [];
+let lignesCommandesSupabase = [];
+let chargementVentesEnCours = false;
+let ventesChargees = false;
+
+const formatEuroAdmin = montant =>
+    new Intl.NumberFormat("fr-FR", {
+        style: "currency",
+        currency: "EUR"
+    }).format(Number(montant) || 0);
+
+const formatDateAdmin = valeur => {
+    if (!valeur) return "—";
+    const date = new Date(valeur);
+    if (Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short"
+    }).format(date);
+};
+
+function afficherMessageAdmin(conteneur, message, classe = "dashboard-empty") {
+    if (!conteneur) return;
+    conteneur.innerHTML = "";
+    const paragraphe = document.createElement("p");
+    paragraphe.className = classe;
+    paragraphe.textContent = message;
+    conteneur.appendChild(paragraphe);
+}
+
+function obtenirPeriodeVentes() {
+    const select = document.getElementById("periode-ventes");
+    const valeur = Number(select?.value || CALI29_PERIODE_DEFAUT);
+    return [7, 30, 90].includes(valeur) ? valeur : CALI29_PERIODE_DEFAUT;
+}
+
+function commandesDansPeriode(nombreJours) {
+    const debut = new Date();
+    debut.setHours(0, 0, 0, 0);
+    debut.setDate(debut.getDate() - (nombreJours - 1));
+    return commandesSupabase.filter(commande => {
+        const date = new Date(commande.created_at);
+        return !Number.isNaN(date.getTime()) && date >= debut;
+    });
+}
+
+function actualiserDashboardVentes() {
+    const periode = obtenirPeriodeVentes();
+    const commandes = commandesDansPeriode(periode);
+    const ca = commandes.reduce((total, commande) => total + Number(commande.total || 0), 0);
+    const nombre = commandes.length;
+    const panier = nombre ? ca / nombre : 0;
+
+    const elementCA = document.getElementById("dashboard-ca");
+    const elementCommandes = document.getElementById("dashboard-commandes");
+    const elementPanier = document.getElementById("dashboard-panier-moyen");
+
+    if (elementCA) elementCA.textContent = formatEuroAdmin(ca);
+    if (elementCommandes) elementCommandes.textContent = String(nombre);
+    if (elementPanier) elementPanier.textContent = formatEuroAdmin(panier);
+
+    actualiserGraphiqueVentes();
+    afficherCommandesRecentes();
+    afficherMeilleuresVentes();
+    afficherListeCommandes();
+}
+
+function afficherGraphiqueVentesVide(message = "Aucune commande sur cette période.") {
+    const canvas = document.getElementById("ventes-chart");
+    const zoneMessage = document.getElementById("graphique-ventes-vide");
+
+    if (canvas) {
+        const contexte = canvas.getContext("2d");
+        if (contexte) contexte.clearRect(0, 0, canvas.width, canvas.height);
+        canvas.style.display = "none";
+    }
+    if (zoneMessage) {
+        zoneMessage.style.display = "flex";
+        const texte = zoneMessage.querySelector("strong");
+        if (texte) texte.textContent = message;
+        const description = zoneMessage.querySelector("p");
+        if (description) description.textContent = "";
+    }
+}
+
+function actualiserGraphiqueVentes() {
+    const canvas = document.getElementById("ventes-chart");
+    const zoneMessage = document.getElementById("graphique-ventes-vide");
+    if (!canvas) return;
+
+    const periode = obtenirPeriodeVentes();
+    const commandes = commandesDansPeriode(periode);
+    if (!commandes.length) {
+        afficherGraphiqueVentesVide();
+        return;
+    }
+
+    const buckets = [];
+    const maintenant = new Date();
+    for (let i = periode - 1; i >= 0; i--) {
+        const jour = new Date(maintenant);
+        jour.setHours(0, 0, 0, 0);
+        jour.setDate(jour.getDate() - i);
+        const cle = `${jour.getFullYear()}-${String(jour.getMonth() + 1).padStart(2, "0")}-${String(jour.getDate()).padStart(2, "0")}`;
+        buckets.push({ cle, date: jour, total: 0 });
+    }
+
+    const indexParJour = new Map(buckets.map((bucket, index) => [bucket.cle, index]));
+    commandes.forEach(commande => {
+        const date = new Date(commande.created_at);
+        const cle = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+        const index = indexParJour.get(cle);
+        if (index !== undefined) buckets[index].total += Number(commande.total || 0);
+    });
+
+    const contexte = canvas.getContext("2d");
+    if (!contexte) return;
+    const largeur = Math.max(canvas.clientWidth || 600, 300);
+    const hauteur = Math.max(canvas.clientHeight || 260, 200);
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = largeur * ratio;
+    canvas.height = hauteur * ratio;
+    canvas.style.width = "100%";
+    canvas.style.height = hauteur + "px";
+    canvas.style.display = "block";
+    contexte.scale(ratio, ratio);
+    contexte.clearRect(0, 0, largeur, hauteur);
+
+    if (zoneMessage) zoneMessage.style.display = "none";
+
+    const marge = { haut: 18, droite: 18, bas: 36, gauche: 58 };
+    const plotW = largeur - marge.gauche - marge.droite;
+    const plotH = hauteur - marge.haut - marge.bas;
+    const maximum = Math.max(...buckets.map(b => b.total), 1);
+    const plafond = maximum * 1.15;
+
+    contexte.font = "12px Manrope, Arial, sans-serif";
+    contexte.textAlign = "right";
+    contexte.textBaseline = "middle";
+    contexte.strokeStyle = "rgba(255,255,255,0.10)";
+    contexte.fillStyle = "rgba(220,220,235,0.75)";
+
+    for (let i = 0; i <= 4; i++) {
+        const y = marge.haut + plotH * i / 4;
+        contexte.beginPath();
+        contexte.moveTo(marge.gauche, y);
+        contexte.lineTo(largeur - marge.droite, y);
+        contexte.stroke();
+        contexte.fillText(formatEuroAdmin(plafond * (1 - i / 4)).replace(/\s?€/g, "€"), marge.gauche - 8, y);
+    }
+
+    const points = buckets.map((bucket, index) => ({
+        x: marge.gauche + (buckets.length === 1 ? plotW / 2 : plotW * index / (buckets.length - 1)),
+        y: marge.haut + plotH * (1 - bucket.total / plafond),
+        bucket
+    }));
+
+    contexte.strokeStyle = "#a855f7";
+    contexte.lineWidth = 2.5;
+    contexte.beginPath();
+    points.forEach((point, index) => {
+        if (index === 0) contexte.moveTo(point.x, point.y);
+        else contexte.lineTo(point.x, point.y);
+    });
+    contexte.stroke();
+
+    contexte.fillStyle = "#a855f7";
+    points.forEach(point => {
+        contexte.beginPath();
+        contexte.arc(point.x, point.y, 3, 0, Math.PI * 2);
+        contexte.fill();
+    });
+
+    contexte.textAlign = "center";
+    contexte.textBaseline = "top";
+    const pas = Math.max(1, Math.ceil(buckets.length / 6));
+    points.forEach((point, index) => {
+        if (index % pas !== 0 && index !== points.length - 1) return;
+        const label = periode <= 7
+            ? point.bucket.date.toLocaleDateString("fr-FR", { weekday: "short" })
+            : point.bucket.date.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+        contexte.fillText(label, point.x, hauteur - marge.bas + 12);
+    });
+}
+
+function afficherCommandesRecentes() {
+    const conteneur = document.getElementById("dashboard-commandes-recentes");
+    if (!conteneur) return;
+    conteneur.innerHTML = "";
+
+    const recentes = commandesSupabase.slice(0, 5);
+    if (!recentes.length) {
+        afficherMessageAdmin(conteneur, "Aucune commande enregistrée.");
+        return;
+    }
+
+    recentes.forEach(commande => {
+        const ligne = document.createElement("div");
+        ligne.className = "admin-commande-recente";
+
+        const infos = document.createElement("div");
+        const numero = document.createElement("strong");
+        numero.textContent = commande.order_number || String(commande.id).slice(0, 8);
+        const client = document.createElement("p");
+        client.textContent = commande.customer_name || "Client";
+        const date = document.createElement("small");
+        date.textContent = formatDateAdmin(commande.created_at);
+        infos.append(numero, client, date);
+
+        const montant = document.createElement("strong");
+        montant.textContent = formatEuroAdmin(commande.total);
+
+        ligne.append(infos, montant);
+        conteneur.appendChild(ligne);
+    });
+}
+
+function afficherMeilleuresVentes() {
+    const conteneur = document.getElementById("dashboard-meilleures-ventes");
+    if (!conteneur) return;
+    conteneur.innerHTML = "";
+
+    const ventes = new Map();
+    lignesCommandesSupabase.forEach(ligne => {
+        const nom = String(ligne.product_name || "Produit");
+        const quantite = Number(ligne.quantity || 0);
+        ventes.set(nom, (ventes.get(nom) || 0) + quantite);
+    });
+
+    const top = [...ventes.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+    if (!top.length) {
+        afficherMessageAdmin(conteneur, "Aucune vente de produit disponible.");
+        return;
+    }
+
+    top.forEach(([nom, quantite], index) => {
+        const ligne = document.createElement("div");
+        ligne.className = "admin-meilleure-vente";
+        const rang = document.createElement("span");
+        rang.textContent = String(index + 1).padStart(2, "0");
+        const nomProduit = document.createElement("strong");
+        nomProduit.textContent = nom;
+        const total = document.createElement("span");
+        total.textContent = `${quantite} vendu${quantite > 1 ? "s" : ""}`;
+        ligne.append(rang, nomProduit, total);
+        conteneur.appendChild(ligne);
+    });
+}
+
+function afficherListeCommandes() {
+    const conteneur = document.getElementById("liste-commandes");
+    if (!conteneur) return;
+
+    conteneur.innerHTML = "";
+
+    if (!commandesSupabase.length) {
+        afficherMessageAdmin(conteneur, "Aucune commande enregistrée.");
+        return;
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "table-responsive";
+
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const trHead = document.createElement("tr");
+
+    [
+        "N° commande",
+        "Client",
+        "Date",
+        "Statut",
+        "Paiement",
+        "Total",
+        "Action"
+    ].forEach(titre => {
+        const th = document.createElement("th");
+        th.textContent = titre;
+        trHead.appendChild(th);
+    });
+
+    thead.appendChild(trHead);
+
+    const tbody = document.createElement("tbody");
+
+    const statuts = [
+        { valeur: "pending", texte: "En attente" },
+        { valeur: "confirmed", texte: "Confirmée / prise en charge" },
+        { valeur: "preparing", texte: "En préparation" },
+        { valeur: "shipped", texte: "Expédiée" },
+        { valeur: "completed", texte: "Terminée" },
+        { valeur: "cancelled", texte: "Annulée" }
+    ];
+
+    commandesSupabase.forEach(commande => {
+        const tr = document.createElement("tr");
+
+        const tdNumero = document.createElement("td");
+        tdNumero.textContent =
+            commande.order_number || String(commande.id).slice(0, 8);
+
+        const tdClient = document.createElement("td");
+        tdClient.textContent = commande.customer_name || "Client";
+
+        const tdDate = document.createElement("td");
+        tdDate.textContent = formatDateAdmin(commande.created_at);
+
+        const tdStatut = document.createElement("td");
+        const selectStatut = document.createElement("select");
+        selectStatut.className = "admin-statut-select";
+
+        statuts.forEach(statut => {
+            const option = document.createElement("option");
+            option.value = statut.valeur;
+            option.textContent = statut.texte;
+            option.selected = statut.valeur === commande.status;
+            selectStatut.appendChild(option);
+        });
+
+        tdStatut.appendChild(selectStatut);
+
+        const tdPaiement = document.createElement("td");
+        tdPaiement.textContent = commande.payment_status || "—";
+
+        const tdTotal = document.createElement("td");
+        tdTotal.textContent = formatEuroAdmin(commande.total);
+
+        const tdAction = document.createElement("td");
+        const boutonEnregistrer = document.createElement("button");
+        boutonEnregistrer.type = "button";
+        boutonEnregistrer.textContent = "Enregistrer";
+        boutonEnregistrer.className = "admin-statut-save";
+
+        boutonEnregistrer.addEventListener("click", () => {
+            modifierStatutCommande(
+                commande.id,
+                selectStatut,
+                boutonEnregistrer
+            );
+        });
+
+        tdAction.appendChild(boutonEnregistrer);
+
+        tr.append(
+            tdNumero,
+            tdClient,
+            tdDate,
+            tdStatut,
+            tdPaiement,
+            tdTotal,
+            tdAction
+        );
+
+        tbody.appendChild(tr);
+    });
+
+    table.append(thead, tbody);
+    wrapper.appendChild(table);
+    conteneur.appendChild(wrapper);
+}
+
+async function modifierStatutCommande(
+    commandeId,
+    selectStatut,
+    bouton
+) {
+    const commande = commandesSupabase.find(
+        item => String(item.id) === String(commandeId)
+    );
+
+    if (!commande) {
+        alert("Commande introuvable.");
+        return;
+    }
+
+    const nouveauStatut = selectStatut.value;
+
+    const statutsAutorises = [
+        "pending",
+        "confirmed",
+        "preparing",
+        "shipped",
+        "completed",
+        "cancelled"
+    ];
+
+    if (!statutsAutorises.includes(nouveauStatut)) {
+        alert("Statut invalide.");
+        return;
+    }
+
+    if (nouveauStatut === commande.status) {
+        return;
+    }
+
+    if (nouveauStatut === "cancelled") {
+        const confirmation = confirm(
+            "Voulez-vous vraiment annuler cette commande ?"
+        );
+
+        if (!confirmation) {
+            selectStatut.value = commande.status;
+            return;
+        }
+    }
+
+    bouton.disabled = true;
+    bouton.textContent = "Enregistrement…";
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("orders")
+            .update({
+                status: nouveauStatut
+            })
+            .eq("id", commande.id)
+            .eq("shop_id", CALI29_SHOP_ID)
+            .select("id, status")
+            .maybeSingle();
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data) {
+            throw new Error(
+                "Aucune commande modifiée. Vérifie les droits Supabase et les règles RLS."
+            );
+        }
+
+        commande.status = data.status;
+
+        afficherListeCommandes();
+
+        alert("Statut de la commande mis à jour.");
+
+    } catch (erreur) {
+        console.error(
+            "Erreur modification statut commande :",
+            erreur
+        );
+
+        selectStatut.value = commande.status;
+
+        bouton.disabled = false;
+        bouton.textContent = "Enregistrer";
+
+        alert(
+            "Impossible de modifier le statut : " +
+            (erreur.message || "Erreur inconnue.")
+        );
+    }
+}
+
+/* =========================================================
+   CHARGEMENT DES COMMANDES SUPABASE
+========================================================= */
+
+async function chargerCommandesSupabase() {
+
+    if (chargementVentesEnCours) return;
+
+    chargementVentesEnCours = true;
+
+    const recentContainer = document.getElementById(
+        "dashboard-commandes-recentes"
+    );
+
+    afficherMessageAdmin(
+        recentContainer,
+        "Chargement des commandes…"
+    );
+
+    try {
+
+        if (
+            typeof supabaseClient === "undefined" ||
+            !supabaseClient?.auth
+        ) {
+            throw new Error(
+                "Le client Supabase n'est pas chargé. Vérifie les scripts dans admin/index.html."
+            );
+        }
+                // Vérifier qu'une session Supabase est active.
+        const {
+            data: sessionData,
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
+
+        if (sessionError) {
+            throw sessionError;
+        }
+
+        const session = sessionData?.session;
+
+        if (
+            !session?.access_token ||
+            !session.user?.id
+        ) {
+            throw new Error(
+                "Aucune session Supabase active. Connecte-toi avec le compte administrateur."
+            );
+        }
+
+        // Charger les commandes de la boutique CALI29.
+        const {
+            data: commandes,
+            error: commandesError
+        } = await supabaseClient
+            .from("orders")
+            .select(`
+                id,
+                shop_id,
+                customer_id,
+                order_number,
+                status,
+                payment_status,
+                customer_name,
+                customer_email,
+                customer_phone,
+                subtotal,
+                delivery_fee,
+                discount,
+                total,
+                created_at,
+                updated_at
+            `)
+            .eq("shop_id", CALI29_SHOP_ID)
+            .order("created_at", {
+                ascending: false
+            })
+            .limit(1000);
+
+        if (commandesError) {
+            throw commandesError;
+        }
+
+        commandesSupabase = Array.isArray(commandes)
+            ? commandes
+            : [];
+
+        lignesCommandesSupabase = [];
+
+        // Charger les lignes de commande pour les statistiques.
+        // Si cette table/lecture échoue, la liste des commandes
+        // reste utilisable et les statuts peuvent quand même être modifiés.
+        const ids = commandesSupabase
+            .map(commande => commande.id)
+            .filter(Boolean);
+
+        try {
+
+            for (let i = 0; i < ids.length; i += 75) {
+
+                const lot = ids.slice(i, i + 75);
+
+                const {
+                    data: lignes,
+                    error: lignesError
+                } = await supabaseClient
+                    .from("order_items")
+                    .select(`
+                        order_id,
+                        product_id,
+                        product_name,
+                        quantity,
+                        unit_price,
+                        total_price
+                    `)
+                    .in("order_id", lot);
+
+                if (lignesError) {
+                    throw lignesError;
+                }
+
+                if (Array.isArray(lignes)) {
+                    lignesCommandesSupabase.push(...lignes);
+                }
+
+            }
+
+        } catch (erreurLignes) {
+
+            console.warn(
+                "Les commandes sont chargées, mais les lignes de commande n'ont pas pu être récupérées :",
+                erreurLignes
+            );
+
+            lignesCommandesSupabase = [];
+
+        }
+
+        ventesChargees = true;
+
+        // Actualiser les chiffres, les commandes récentes,
+        // les meilleures ventes et la liste modifiable.
+        actualiserDashboardVentes();
+
+    } catch (erreur) {
+
+        console.error(
+            "Erreur chargement dashboard CALI29 :",
+            erreur
+        );
+
+        const message = erreur?.message ||
+            "Erreur inconnue lors du chargement des commandes.";
+
+        afficherMessageAdmin(
+            recentContainer,
+            message
+        );
+
+        afficherMessageAdmin(
+            document.getElementById(
+                "dashboard-meilleures-ventes"
+            ),
+            "Impossible de charger les ventes."
+        );
+
+        afficherMessageAdmin(
+            document.getElementById(
+                "liste-commandes"
+            ),
+            "Impossible de charger les commandes."
+        );
+
+                const ca = document.getElementById(
+            "dashboard-ca"
+        );
+
+        const nb = document.getElementById(
+            "dashboard-commandes"
+        );
+
+        const panier = document.getElementById(
+            "dashboard-panier-moyen"
+        );
+
+        if (ca) ca.textContent = "—";
+        if (nb) nb.textContent = "—";
+        if (panier) panier.textContent = "—";
+
+        afficherGraphiqueVentesVide(
+            "Impossible de charger les ventes."
+        );
+
+    } finally {
+
+        chargementVentesEnCours = false;
+
+    }
+
+}
+
+/* =========================================================
+   9. RECHERCHE PRODUITS
+========================================================= */
 
 function rechercherProduit() {
 
-    const recherche = document
-        .getElementById("recherche-produit")
-        .value
+    const champRecherche = document.getElementById(
+        "recherche-produit"
+    );
+
+    if (!champRecherche) return;
+
+    const recherche = champRecherche.value
         .toLowerCase()
         .trim();
 
     const resultats = catalogue.filter(produit => {
 
+        const nom = String(produit.nom || "").toLowerCase();
+
+        const categorie = String(
+            produit.categorie || ""
+        ).toLowerCase();
+
         return (
-            produit.nom.toLowerCase().includes(recherche) ||
-            produit.categorie.toLowerCase().includes(recherche)
+            nom.includes(recherche) ||
+            categorie.includes(recherche)
         );
 
     });
@@ -278,14 +1007,17 @@ function rechercherProduit() {
 }
 
 
-/* ==========================================
-   6. GESTION DU FORMULAIRE
-========================================== */
+/* =========================================================
+   10. GESTION DU FORMULAIRE
+========================================================= */
 
 function ouvrirFormulaire() {
 
-    const formulaire =
-        document.getElementById("formulaire-produit");
+    ouvrirOngletAdmin("produits");
+
+    const formulaire = document.getElementById(
+        "formulaire-produit"
+    );
 
     const form = document.getElementById("form-produit");
 
@@ -296,7 +1028,6 @@ function ouvrirFormulaire() {
     document.getElementById("titre-formulaire").textContent =
         "Ajouter un produit";
 
-    // Réinitialiser les tarifs
     document.getElementById("lignes-tarifs").innerHTML = "";
 
     document.getElementById("liste-tarifs").hidden = true;
@@ -313,8 +1044,9 @@ function ouvrirFormulaire() {
 
 function fermerFormulaire() {
 
-    const formulaire =
-        document.getElementById("formulaire-produit");
+    const formulaire = document.getElementById(
+        "formulaire-produit"
+    );
 
     formulaire.hidden = true;
 
@@ -329,16 +1061,15 @@ function fermerFormulaire() {
 }
 
 
-/* ==========================================
-   7. GESTION DES TARIFS DÉGRESSIFS
-========================================== */
-
-// Ajouter une ligne de tarif
+/* =========================================================
+   11. GESTION DES TARIFS DÉGRESSIFS
+========================================================= */
 
 function ajouterLigneTarif(grammage = "", prix = "") {
 
-    const conteneur =
-        document.getElementById("lignes-tarifs");
+    const conteneur = document.getElementById(
+        "lignes-tarifs"
+    );
 
     const ligne = document.createElement("div");
 
@@ -371,9 +1102,7 @@ function ajouterLigneTarif(grammage = "", prix = "") {
     boutonSupprimer.className = "supprimer-tarif";
 
     boutonSupprimer.addEventListener("click", () => {
-
         ligne.remove();
-
     });
 
     ligne.append(
@@ -387,33 +1116,37 @@ function ajouterLigneTarif(grammage = "", prix = "") {
 }
 
 
-// Afficher ou masquer les tarifs
+/* Afficher ou masquer les tarifs */
 
 function gererAffichageTarifs() {
 
-    const checkbox =
-        document.getElementById("activer-tarifs");
+    const checkbox = document.getElementById(
+        "activer-tarifs"
+    );
 
-    const liste =
-        document.getElementById("liste-tarifs");
+    const liste = document.getElementById(
+        "liste-tarifs"
+    );
 
     liste.hidden = !checkbox.checked;
 
 }
 
-
-// Récupérer les tarifs du formulaire
+/* Récupérer les tarifs */
 
 function recupererTarifs() {
 
-    const checkbox =
-        document.getElementById("activer-tarifs");
+    const checkbox = document.getElementById(
+        "activer-tarifs"
+    );
 
     if (!checkbox.checked) {
         return [];
     }
 
-    const lignes = document.querySelectorAll(".ligne-tarif");
+    const lignes = document.querySelectorAll(
+        ".ligne-tarif"
+    );
 
     if (lignes.length === 0) {
 
@@ -462,9 +1195,9 @@ function recupererTarifs() {
 }
 
 
-/* ==========================================
-   8. RÉCUPÉRATION DU FORMULAIRE
-========================================== */
+/* =========================================================
+   12. RÉCUPÉRATION DU FORMULAIRE
+========================================================= */
 
 function recupererDonneesFormulaire() {
 
@@ -500,9 +1233,9 @@ function recupererDonneesFormulaire() {
 }
 
 
-/* ==========================================
-   9. VALIDATION
-========================================== */
+/* =========================================================
+   13. VALIDATION
+========================================================= */
 
 function produitValide(produit) {
 
@@ -522,7 +1255,10 @@ function produitValide(produit) {
 
     }
 
-    if (!Number.isFinite(produit.prix) || produit.prix <= 0) {
+    if (
+        !Number.isFinite(produit.prix) ||
+        produit.prix <= 0
+    ) {
 
         alert("Le prix doit être supérieur à zéro.");
 
@@ -539,9 +1275,9 @@ function produitValide(produit) {
 }
 
 
-/* ==========================================
-   10. CRÉER UN PRODUIT
-========================================== */
+/* =========================================================
+   14. CRÉER UN PRODUIT
+========================================================= */
 
 function ajouterProduit() {
 
@@ -600,9 +1336,9 @@ function ajouterProduit() {
 }
 
 
-/* ==========================================
-   11. MODIFIER UN PRODUIT
-========================================== */
+/* =========================================================
+   15. MODIFIER UN PRODUIT
+========================================================= */
 
 function modifierProduit(id) {
 
@@ -618,23 +1354,26 @@ function modifierProduit(id) {
 
     }
 
-    const formulaire =
-        document.getElementById("formulaire-produit");
+    ouvrirOngletAdmin("produits");
+
+    const formulaire = document.getElementById(
+        "formulaire-produit"
+    );
 
     formulaire.hidden = false;
 
     document.getElementById("titre-formulaire").textContent =
         "Modifier un produit";
 
-    document.getElementById("produit-id").value = produit.id;
+    document.getElementById("produit-id").value =
+        produit.id;
 
     document.getElementById("nom-produit").value =
         produit.nom;
 
     document.getElementById("categorie-produit").value =
         produit.categorie;
-
-    document.getElementById("prix-produit").value =
+            document.getElementById("prix-produit").value =
         produit.prix;
 
     document.getElementById("image-produit").value =
@@ -643,17 +1382,19 @@ function modifierProduit(id) {
     document.getElementById("description-produit").value =
         produit.description || "";
 
-    // Restaurer les tarifs
     const tarifs = produit.tarifs || [];
 
-    const checkbox =
-        document.getElementById("activer-tarifs");
+    const checkbox = document.getElementById(
+        "activer-tarifs"
+    );
 
-    const liste =
-        document.getElementById("liste-tarifs");
+    const liste = document.getElementById(
+        "liste-tarifs"
+    );
 
-    const conteneur =
-        document.getElementById("lignes-tarifs");
+    const conteneur = document.getElementById(
+        "lignes-tarifs"
+    );
 
     conteneur.innerHTML = "";
 
@@ -678,9 +1419,9 @@ function modifierProduit(id) {
 }
 
 
-/* ==========================================
-   12. ENREGISTRER UNE MODIFICATION
-========================================== */
+/* =========================================================
+   16. ENREGISTRER UNE MODIFICATION
+========================================================= */
 
 function enregistrerModification(id) {
 
@@ -739,9 +1480,9 @@ function enregistrerModification(id) {
 }
 
 
-/* ==========================================
-   13. SUPPRIMER UN PRODUIT
-========================================== */
+/* =========================================================
+   17. SUPPRIMER UN PRODUIT
+========================================================= */
 
 function supprimerProduit(id) {
 
@@ -782,9 +1523,9 @@ function supprimerProduit(id) {
 }
 
 
-/* ==========================================
-   14. ACTUALISER L'AFFICHAGE
-========================================== */
+/* =========================================================
+   18. ACTUALISER L'AFFICHAGE
+========================================================= */
 
 function actualiserAffichage() {
 
@@ -792,97 +1533,201 @@ function actualiserAffichage() {
 
     actualiserStatistiques();
 
+    actualiserDashboardCatalogue();
+
+    actualiserDashboardVentes();
+
+    actualiserGraphiqueVentes();
+
 }
 
 
-/* ==========================================
-   15. INITIALISATION
-========================================== */
+/* =========================================================
+   19. INITIALISATION
+========================================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
 
     // Affichage initial
     actualiserAffichage();
 
+    // Chargement des commandes réelles depuis Supabase.
+    chargerCommandesSupabase();
+
+
     // Recherche
-    document
-        .getElementById("recherche-produit")
-        .addEventListener("input", rechercherProduit);
+    const recherche = document.getElementById(
+        "recherche-produit"
+    );
+
+    if (recherche) {
+
+        recherche.addEventListener(
+            "input",
+            rechercherProduit
+        );
+
+    }
+
 
     // Ouvrir le formulaire
-    document
-        .getElementById("bouton-ajouter")
-        .addEventListener("click", ouvrirFormulaire);
+    const boutonAjouter = document.getElementById(
+        "bouton-ajouter"
+    );
+
+    if (boutonAjouter) {
+
+        boutonAjouter.addEventListener(
+            "click",
+            ouvrirFormulaire
+        );
+
+    }
+
 
     // Fermer le formulaire
-    document
-        .getElementById("bouton-fermer")
-        .addEventListener("click", fermerFormulaire);
+    const boutonFermer = document.getElementById(
+        "bouton-fermer"
+    );
+
+    if (boutonFermer) {
+
+        boutonFermer.addEventListener(
+            "click",
+            fermerFormulaire
+        );
+
+    }
+
 
     // Annuler
-    document
-        .getElementById("annuler-formulaire")
-        .addEventListener("click", fermerFormulaire);
+    const boutonAnnuler = document.getElementById(
+        "annuler-formulaire"
+    );
+
+    if (boutonAnnuler) {
+
+        boutonAnnuler.addEventListener(
+            "click",
+            fermerFormulaire
+        );
+
+    }
+
 
     // Activer les tarifs
-    document
-        .getElementById("activer-tarifs")
-        .addEventListener("change", gererAffichageTarifs);
+    const checkboxTarifs = document.getElementById(
+        "activer-tarifs"
+    );
+
+    if (checkboxTarifs) {
+
+        checkboxTarifs.addEventListener(
+            "change",
+            gererAffichageTarifs
+        );
+
+    }
+
 
     // Ajouter un grammage
-    document
-        .getElementById("ajouter-tarif")
-        .addEventListener("click", () => {
+    const boutonAjouterTarif = document.getElementById(
+        "ajouter-tarif"
+    );
 
-            ajouterLigneTarif();
+    if (boutonAjouterTarif) {
 
-        });
+        boutonAjouterTarif.addEventListener(
+            "click",
+            () => ajouterLigneTarif()
+        );
+
+    }
+
+
+    // Changement de période du graphique
+    const periodeVentes = document.getElementById(
+        "periode-ventes"
+    );
+
+    if (periodeVentes) {
+
+        periodeVentes.addEventListener(
+            "change",
+            actualiserDashboardVentes
+        );
+
+    }
+
 
     // Soumission du formulaire
-    document
-        .getElementById("form-produit")
-        .addEventListener("submit", event => {
+    const formulaireProduit = document.getElementById(
+        "form-produit"
+    );
 
-            event.preventDefault();
+    if (formulaireProduit) {
 
-            const id =
-                document.getElementById("produit-id").value;
+        formulaireProduit.addEventListener(
+            "submit",
+            event => {
 
-            if (id) {
+                event.preventDefault();
 
-                enregistrerModification(id);
+                const id = document.getElementById(
+                    "produit-id"
+                ).value;
 
-            } else {
+                if (id) {
 
-                ajouterProduit();
+                    enregistrerModification(id);
 
-            }
+                } else {
 
-        });
+                    ajouterProduit();
 
-    // Actions sur les produits
-    document
-        .getElementById("liste-produits")
-        .addEventListener("click", event => {
-
-            const bouton = event.target.closest("button");
-
-            if (!bouton) return;
-
-            const id = bouton.dataset.id;
-
-            if (bouton.classList.contains("btn-modifier")) {
-
-                modifierProduit(id);
+                }
 
             }
+        );
 
-            if (bouton.classList.contains("btn-supprimer")) {
+    }
 
-                supprimerProduit(id);
+        // Actions sur les produits
+    const listeProduits = document.getElementById(
+        "liste-produits"
+    );
+
+    if (listeProduits) {
+
+        listeProduits.addEventListener(
+            "click",
+            event => {
+
+                const bouton = event.target.closest("button");
+
+                if (!bouton) return;
+
+                const id = bouton.dataset.id;
+
+                if (
+                    bouton.classList.contains("btn-modifier")
+                ) {
+
+                    modifierProduit(id);
+
+                }
+
+                if (
+                    bouton.classList.contains("btn-supprimer")
+                ) {
+
+                    supprimerProduit(id);
+
+                }
 
             }
+        );
 
-        });
+    }
 
 });
