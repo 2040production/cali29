@@ -12,11 +12,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/creamy" rel="stylesheet">
 
     <!-- CSS GÉNÉRAL -->
     <link rel="stylesheet" href="css/style.css?v=20261122-2">
     <link rel="stylesheet" href="css/header.css?v=20261125-2">
-    <link rel="stylesheet" href="css/accueil.css?v=20261126-4">
+    <link rel="stylesheet" href="css/accueil.css?v=20261205-1">
     <link rel="stylesheet" href="css/categories.css?v=20261122-2">
     <link rel="stylesheet" href="css/produits.css?v=20261122-2">
     <link rel="stylesheet" href="css/panier.css?v=20261122-3">
@@ -56,18 +57,18 @@
     <a href="promotions.html" class="bandeau-promo" aria-label="Découvrir les promotions CALI29 du 25 novembre au 1er décembre">
         <span class="bandeau-promo-piste">
             <span class="bandeau-promo-contenu">
-                <span class="bandeau-promo-label">PROMO DU 25 NOVEMBRE AU 1ER DÉCEMBRE</span>
-                <span>5 g de Lemon Mint à 50 €</span>
+                <span class="bandeau-promo-label">ARRIVAGE</span>
+                <span>iCE CREAM cAKE</span>
                 <span class="bandeau-promo-separateur" aria-hidden="true">✦</span>
-                <span>10 g de RMF à 50 €</span>
-                <span class="bandeau-promo-action">DÉCOUVRIR LES PROMOS →</span>
+                <span>Exclusivité FARM HASH</span>
+                <span class="bandeau-promo-action">DÉCOUVRIR LE ICE CREAM →</span>
             </span>
             <span class="bandeau-promo-contenu" aria-hidden="true">
-                <span class="bandeau-promo-label">PROMO DU 25 NOVEMBRE AU 1ER DÉCEMBRE</span>
-                <span>5 g de Lemon Mint à 50 €</span>
+                <span class="bandeau-promo-label">ARRIVAGE</span>
+                <span>iCE CREAM cAKE</span>
                 <span class="bandeau-promo-separateur" aria-hidden="true">✦</span>
-                <span>10 g de RMF à 50 €</span>
-                <span class="bandeau-promo-action">DÉCOUVRIR LES PROMOS →</span>
+                <span>Exclusivité FARM HASH</span>
+                <span class="bandeau-promo-action">DÉCOUVRIR LE ICE CREAM →</span>
             </span>
         </span>
     </a>
@@ -157,16 +158,16 @@
 
         <section id="hero" class="hero">
             <div class="hero-contenu">
-                <p class="hero-surtitre">OFFRE LIMITÉE</p>
+                <p class="hero-surtitre">NEWS</p>
 
-                <h1>PROMO DU 25 NOVEMBRE AU 1ER DÉCEMBRE</h1>
+                <h1 class="hero-titre-produit">ARRIVAGE : <span class="hero-titre-creamy">ICE CREAM CAKE</span><br><span class="hero-titre-reference">73-160u</span></h1>
 
                 <p class="hero-description">
-                    Profitez des offres spéciales CALI29 pendant une durée limitée.
+                    Une exclusivité de chez Farm Hash
                 </p>
 
-                <a href="promotions.html" class="bouton-principal">
-                    DÉCOUVRIR LES PROMOS →
+                <a href="fleur.html" id="bouton-decouvrir-produit" class="bouton-principal">
+                    DÉCOUVRIR LE PRODUIT →
                 </a>
             </div>
 
@@ -561,6 +562,31 @@
 
     <!-- ANIMATION NEIGE + BRILLANCE LOGO CALI29 -->
     <script src="js/neige-hero.js?v=20261126-1" defer></script>
+
+
+    <!-- Lien direct vers la fiche Ice Cream Cake depuis le catalogue Supabase -->
+    <script>
+        window.addEventListener("DOMContentLoaded", async () => {
+            const bouton = document.getElementById("bouton-decouvrir-produit");
+
+            if (!bouton || !window.cataloguePret) return;
+
+            try {
+                const catalogue = await window.cataloguePret;
+                const produit = catalogue.find(item =>
+                    String(item.nom || "").toLowerCase().includes("ice cream cake")
+                );
+
+                if (produit) {
+                    bouton.href = "produit.html?id=" + encodeURIComponent(produit.id);
+                } else {
+                    console.warn("Ice Cream Cake introuvable dans le catalogue Supabase.");
+                }
+            } catch (erreur) {
+                console.error("Impossible de créer le lien vers Ice Cream Cake :", erreur);
+            }
+        });
+    </script>
 
 </body>
 </html>
