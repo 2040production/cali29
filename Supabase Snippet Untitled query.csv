@@ -1,0 +1,177 @@
+type,name,definition
+FUNCTION,perform_delivery_action,"CREATE OR REPLACE FUNCTION public.perform_delivery_action(p_action text, p_route_id uuid, p_stop_id uuid DEFAULT NULL::uuid, p_note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_route public.delivery_routes%ROWTYPE;
+    v_stop public.delivery_stops%ROWTYPE;
+    v_user_id uuid := (SELECT auth.uid());
+    v_note text := nullif(btrim(p_note), '');
+    v_first_stop_id uuid;
+    v_event text;
+BEGIN
+    IF p_action NOT IN ('start', 'delivered', 'problem', 'finish') THEN
+        RAISE EXCEPTION 'Action de tournée non autorisée.';
+    END IF;
+
+    SELECT * INTO v_route
+    FROM public.delivery_routes
+    WHERE id = p_route_id
+    FOR UPDATE;
+
+    IF NOT FOUND
+       OR v_route.driver_id IS DISTINCT FROM v_user_id
+       OR NOT public.has_active_shop_role(v_route.shop_id, ARRAY['driver']) THEN
+        RAISE EXCEPTION 'Tournée indisponible pour ce compte.';
+    END IF;
+
+    IF p_action = 'start' THEN
+        IF v_route.status <> 'assigned' THEN
+            RAISE EXCEPTION 'Cette tournée ne peut pas démarrer.';
+        END IF;
+
+        SELECT id INTO v_first_stop_id
+        FROM public.delivery_stops
+        WHERE route_id = p_route_id
+          AND status = 'assigned'
+        ORDER BY stop_order
+        LIMIT 1
+        FOR UPDATE;
+
+        IF v_first_stop_id IS NULL THEN
+            RAISE EXCEPTION 'Cette tournée ne contient aucun arrêt à livrer.';
+        END IF;
+
+        UPDATE public.delivery_routes
+        SET status = 'in_progress', started_at = now(), updated_at = now()
+        WHERE id = p_route_id;
+
+        UPDATE public.delivery_stops
+        SET status = 'in_progress', updated_at = now()
+        WHERE id = v_first_stop_id;
+
+        INSERT INTO public.delivery_events (route_id, stop_id, actor_id, event_type)
+        VALUES (p_route_id, v_first_stop_id, v_user_id, 'route_started');
+
+        RETURN jsonb_build_object('success', true);
+    END IF;
+
+    IF p_action = 'finish' THEN
+        IF v_route.status <> 'in_progress' THEN
+            RAISE EXCEPTION 'Cette tournée n''est pas en cours.';
+        END IF;
+
+        IF EXISTS (
+            SELECT 1 FROM public.delivery_stops AS s
+            WHERE s.route_id = p_route_id
+              AND s.status NOT IN ('delivered', 'problem', 'removed')
+        ) THEN
+            RAISE EXCEPTION 'Traite chaque arrêt avant de terminer la tournée.';
+        END IF;
+
+        UPDATE public.delivery_routes
+        SET status = 'completed', completed_at = now(), updated_at = now()
+        WHERE id = p_route_id;
+
+        UPDATE public.driver_locations
+        SET sharing_enabled = false, updated_at = now()
+        WHERE shop_id = v_route.shop_id AND driver_id = v_user_id;
+
+        INSERT INTO public.delivery_events (route_id, actor_id, event_type)
+        VALUES (p_route_id, v_user_id, 'route_completed');
+
+        RETURN jsonb_build_object('success', true);
+    END IF;
+
+    IF v_route.status <> 'in_progress' OR p_stop_id IS NULL THEN
+        RAISE EXCEPTION 'Aucun arrêt actif à mettre à jour.';
+    END IF;
+
+    SELECT * INTO v_stop
+    FROM public.delivery_stops
+    WHERE id = p_stop_id AND route_id = p_route_id
+    FOR UPDATE;
+
+    IF NOT FOUND OR v_stop.status NOT IN ('assigned', 'in_progress') THEN
+        RAISE EXCEPTION 'Cet arrêt ne fait pas partie de ta tournée active.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.delivery_stops AS previous_stop
+        WHERE previous_stop.route_id = p_route_id
+          AND previous_stop.stop_order < v_stop.stop_order
+          AND previous_stop.status NOT IN ('delivered', 'problem', 'removed')
+    ) THEN
+        RAISE EXCEPTION 'Termine d''abord l''arrêt précédent.';
+    END IF;
+
+    IF p_action = 'problem' AND v_note IS NULL THEN
+        RAISE EXCEPTION 'Ajoute une explication pour signaler le problème.';
+    END IF;
+
+    v_event := CASE WHEN p_action = 'delivered' THEN 'stop_delivered' ELSE 'stop_problem' END;
+
+    UPDATE public.delivery_stops
+    SET status = p_action,
+        problem_note = CASE WHEN p_action = 'problem' THEN v_note ELSE NULL END,
+        delivered_at = CASE WHEN p_action = 'delivered' THEN now() ELSE NULL END,
+        updated_at = now()
+    WHERE id = p_stop_id;
+
+    INSERT INTO public.delivery_events (route_id, stop_id, actor_id, event_type, details)
+    VALUES (p_route_id, p_stop_id, v_user_id, v_event, jsonb_build_object('note', v_note));
+
+    RETURN jsonb_build_object('success', true);
+END;
+$function$
+"
+COLUMN,delivery_stops.id,uuid | nullable=NO
+COLUMN,delivery_stops.route_id,uuid | nullable=NO
+COLUMN,delivery_stops.order_id,uuid | nullable=NO
+COLUMN,delivery_stops.stop_order,integer | nullable=NO
+COLUMN,delivery_stops.status,text | nullable=NO
+COLUMN,delivery_stops.address_snapshot,jsonb | nullable=NO
+COLUMN,delivery_stops.delivery_note,text | nullable=YES
+COLUMN,delivery_stops.problem_note,text | nullable=YES
+COLUMN,delivery_stops.delivered_at,timestamp with time zone | nullable=YES
+COLUMN,delivery_stops.created_at,timestamp with time zone | nullable=NO
+COLUMN,delivery_stops.updated_at,timestamp with time zone | nullable=NO
+COLUMN,orders.id,uuid | nullable=NO
+COLUMN,orders.shop_id,uuid | nullable=NO
+COLUMN,orders.customer_id,uuid | nullable=YES
+COLUMN,orders.order_number,text | nullable=NO
+COLUMN,orders.status,text | nullable=NO
+COLUMN,orders.payment_status,text | nullable=NO
+COLUMN,orders.customer_name,text | nullable=NO
+COLUMN,orders.customer_email,text | nullable=YES
+COLUMN,orders.customer_phone,text | nullable=YES
+COLUMN,orders.delivery_address,jsonb | nullable=YES
+COLUMN,orders.delivery_method_id,uuid | nullable=YES
+COLUMN,orders.delivery_method_name,text | nullable=YES
+COLUMN,orders.subtotal,numeric | nullable=NO
+COLUMN,orders.delivery_fee,numeric | nullable=NO
+COLUMN,orders.discount,numeric | nullable=NO
+COLUMN,orders.total,numeric | nullable=NO
+COLUMN,orders.notes,text | nullable=YES
+COLUMN,orders.guest_access_token_hash,text | nullable=YES
+COLUMN,orders.created_at,timestamp with time zone | nullable=NO
+COLUMN,orders.updated_at,timestamp with time zone | nullable=NO
+COLUMN,products.id,uuid | nullable=NO
+COLUMN,products.shop_id,uuid | nullable=NO
+COLUMN,products.category_id,uuid | nullable=YES
+COLUMN,products.name,text | nullable=NO
+COLUMN,products.slug,text | nullable=NO
+COLUMN,products.description,text | nullable=YES
+COLUMN,products.image_url,text | nullable=YES
+COLUMN,products.price,numeric | nullable=NO
+COLUMN,products.status,text | nullable=NO
+COLUMN,products.track_stock,boolean | nullable=NO
+COLUMN,products.position,integer | nullable=NO
+COLUMN,products.created_at,timestamp with time zone | nullable=NO
+COLUMN,products.updated_at,timestamp with time zone | nullable=NO
+COLUMN,products.legacy_id,text | nullable=YES
+COLUMN,products.video_url,text | nullable=YES
+COLUMN,products.popularity,integer | nullable=YES
