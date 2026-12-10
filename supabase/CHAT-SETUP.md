@@ -5,13 +5,36 @@ Cette intégration utilise les comptes Cali 29 pour les clients et les comptes T
 ## Mise en service
 
 1. Appliquer `migrations/202612100001_order_chat.sql` au projet Supabase CALI29 `vexntpftkynijqssqwro`.
-2. Appliquer dans Supabase TOURNEO la migration `supabase/migrations/202612100008_link_manual_cali29_orders.sql`, après les migrations 003 et 006.
+2. Appliquer dans Supabase TOURNEO les migrations `202612100008_link_manual_cali29_orders.sql` puis `202612100009_use_linked_cali29_reference.sql`, après les migrations 003 et 006. La migration 009 retire la colonne redondante de `orders` et conserve l’association sur `cali29_confirmed_orders.linked_tourneo_order_id`.
 3. Définir les secrets de la fonction sur le projet CALI29 :
    - `TOURNEO_SUPABASE_URL=https://btrzviszmgqeirijyjaw.supabase.co`
    - `TOURNEO_SUPABASE_ANON_KEY=<clé publishable/anon publique du projet TOURNEO>`
    La clé `SUPABASE_SERVICE_ROLE_KEY` est fournie par Supabase à la fonction ; ne pas la copier dans le navigateur ou dans Git.
-4. Déployer `cali29-chat-bridge` avec la vérification JWT de la passerelle désactivée (`verify_jwt=false`, option CLI `--no-verify-jwt`). La fonction vérifie elle-même le jeton TOURNEO et le rôle actif de l’utilisateur.
+4. Déployer `cali29-chat-bridge` depuis le dossier CALI29 avec la vérification JWT de la passerelle désactivée (`verify_jwt=false`, option CLI `--no-verify-jwt`). La fonction vérifie elle-même le jeton TOURNEO et le rôle actif de l’utilisateur.
 5. Publier les dossiers TOURNEO et CALI29 concernés.
+
+## Commandes PowerShell
+
+Depuis un terminal PowerShell, après connexion au compte Supabase :
+
+```powershell
+Set-Location 'C:\Users\Memel\Desktop\TOURNEO'
+npx supabase link --project-ref btrzviszmgqeirijyjaw
+npx supabase migration list --project-ref btrzviszmgqeirijyjaw
+npx supabase db push --project-ref btrzviszmgqeirijyjaw
+
+Set-Location 'C:\Users\Memel\Desktop\SITE CALI29'
+npx supabase link --project-ref vexntpftkynijqssqwro
+npx supabase secrets set `
+  'TOURNEO_SUPABASE_URL=https://btrzviszmgqeirijyjaw.supabase.co' `
+  'TOURNEO_SUPABASE_ANON_KEY=COLLER_ICI_LA_CLE_PUBLISHABLE_TOURNEO' `
+  --project-ref vexntpftkynijqssqwro
+npx supabase secrets list --project-ref vexntpftkynijqssqwro
+npx supabase functions deploy cali29-chat-bridge `
+  --project-ref vexntpftkynijqssqwro --no-verify-jwt
+```
+
+`db push` applique uniquement les migrations TOURNEO encore absentes, dans l’ordre; vérifie la liste juste avant. Les variables `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` sont fournies par Supabase à la fonction Edge. Ne les ajoute pas aux secrets personnalisés, au navigateur ou au dépôt. La liste des secrets affiche leurs noms, jamais leurs valeurs.
 
 La configuration navigateur de TOURNEO contient seulement les URL et clés publishable, prévues pour être publiques. Les clients lisent leurs propres discussions via RLS et envoient les messages avec `send_order_chat_message`. L’Edge Function effectue les opérations du livreur et de l’admin après vérification de leur compte actif et de l’affectation de la commande.
 
