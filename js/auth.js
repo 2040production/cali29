@@ -524,6 +524,144 @@
         });
     }
 
+    const discussionsSuivies = new Set();
+    const discussionsMessagesSuivies = new Set();
+
+    async function chargerDiscussionCommande(commande, user, conteneur) {
+        if (!conteneur || !commande?.id) return;
+
+        const { data: chat, error: chatError } = await supabaseClient
+            .from("order_chats")
+            .select("id,status,opened_at,closed_at,close_reason")
+            .eq("order_id", commande.id)
+            .maybeSingle();
+
+        conteneur.replaceChildren();
+        const titre = document.createElement("h4");
+        titre.textContent = "Discussion avec le livreur";
+        conteneur.appendChild(titre);
+
+        if (chatError) {
+            const note = document.createElement("p");
+            note.className = "cali-chat-note";
+            note.textContent = "La discussion sera disponible après validation de la commande dans TOURNEO.";
+            conteneur.appendChild(note);
+            console.warn("CALI29 - Lecture du chat :", chatError.message);
+            return;
+        }
+
+        if (!discussionsSuivies.has(commande.id)) {
+            discussionsSuivies.add(commande.id);
+            supabaseClient.channel(`cali-order-chat-${commande.id}`)
+                .on("postgres_changes", {
+                    event: "*", schema: "public", table: "order_chats", filter: `order_id=eq.${commande.id}`
+                }, () => chargerDiscussionCommande(commande, user, conteneur))
+                .subscribe();
+        }
+
+        if (!chat) {
+            const note = document.createElement("p");
+            note.className = "cali-chat-note";
+            note.textContent = "La discussion s’ouvrira lorsque ta commande sera validée dans TOURNEO.";
+            conteneur.appendChild(note);
+            return;
+        }
+
+        const etat = document.createElement("p");
+        etat.className = "cali-chat-note";
+        etat.textContent = chat.status === "open"
+            ? "Discussion ouverte · échange avec ton livreur."
+            : chat.close_reason === "delivered"
+                ? "Discussion terminée car la commande a été livrée. L’historique reste disponible."
+                : "Discussion terminée car la commande a été annulée. L’historique reste disponible.";
+        conteneur.appendChild(etat);
+
+        const { data: messages, error: messagesError } = await supabaseClient
+            .from("order_chat_messages")
+            .select("id,sender_role,sender_id,sender_name,body,created_at")
+            .eq("chat_id", chat.id)
+            .order("created_at", { ascending: true })
+            .limit(500);
+
+        if (messagesError) {
+            const erreur = document.createElement("p");
+            erreur.className = "cali-chat-error";
+            erreur.textContent = "Impossible de charger les messages.";
+            conteneur.appendChild(erreur);
+            return;
+        }
+
+        const liste = document.createElement("div");
+        liste.className = "cali-chat-messages";
+        (messages || []).forEach((message) => {
+            const carte = document.createElement("article");
+            carte.className = "cali-chat-message";
+            carte.classList.toggle("is-own", message.sender_id === user.id);
+            const auteur = document.createElement("strong");
+            auteur.textContent = message.sender_id === user.id ? "Vous" : (message.sender_name || "Livreur");
+            const texte = document.createElement("p");
+            texte.textContent = message.body;
+            const horodatage = document.createElement("small");
+            horodatage.textContent = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(message.created_at));
+            carte.append(auteur, texte, horodatage);
+            liste.appendChild(carte);
+        });
+        if (!messages?.length) {
+            const vide = document.createElement("p");
+            vide.className = "cali-chat-note";
+            vide.textContent = "La discussion est ouverte. Tu peux envoyer ton premier message.";
+            liste.appendChild(vide);
+        }
+        conteneur.appendChild(liste);
+
+        if (!discussionsMessagesSuivies.has(chat.id)) {
+            discussionsMessagesSuivies.add(chat.id);
+            supabaseClient.channel(`cali-order-chat-messages-${chat.id}`)
+                .on("postgres_changes", {
+                    event: "*", schema: "public", table: "order_chat_messages", filter: `chat_id=eq.${chat.id}`
+                }, () => chargerDiscussionCommande(commande, user, conteneur))
+                .subscribe();
+        }
+
+        if (chat.status === "open") {
+            const formulaire = document.createElement("form");
+            formulaire.className = "cali-chat-form";
+            const saisie = document.createElement("textarea");
+            saisie.name = "message";
+            saisie.maxLength = 2000;
+            saisie.rows = 2;
+            saisie.placeholder = "Écris un message au livreur…";
+            saisie.required = true;
+            const envoyer = document.createElement("button");
+            envoyer.type = "submit";
+            envoyer.className = "historique-recommander";
+            envoyer.textContent = "Envoyer";
+            formulaire.append(saisie, envoyer);
+            formulaire.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const message = saisie.value.trim();
+                if (!message) return;
+                envoyer.disabled = true;
+                const { error } = await supabaseClient.rpc("send_order_chat_message", {
+                    p_chat_id: chat.id,
+                    p_body: message
+                });
+                if (error) {
+                    envoyer.disabled = false;
+                    const erreur = document.createElement("p");
+                    erreur.className = "cali-chat-error";
+                    erreur.textContent = "Le message n’a pas pu être envoyé. Réessaie.";
+                    conteneur.appendChild(erreur);
+                    return;
+                }
+                saisie.value = "";
+                envoyer.disabled = false;
+                await chargerDiscussionCommande(commande, user, conteneur);
+            });
+            conteneur.appendChild(formulaire);
+        }
+    }
+
     async function chargerHistorique(user) {
         const historique = preparerHistorique();
         const liste = historique.querySelector("#historique-liste");
@@ -570,6 +708,14 @@
         }
 
         afficherCommandes(data || []);
+        const commande = data?.[0];
+        const contenu = document.querySelector("#historique-liste .historique-commande-contenu");
+        if (commande && contenu) {
+            const discussion = document.createElement("section");
+            discussion.className = "cali-order-chat";
+            contenu.appendChild(discussion);
+            await chargerDiscussionCommande(commande, user, discussion);
+        }
     }
 
     /* ==========================================
