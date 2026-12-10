@@ -1582,3 +1582,103 @@ tbody tr:last-child td {
 .admin-recapitulatif-articles li + li {
     margin-top: 3px;
 }
+
+/* =========================================================
+   CALI29 — COMMANDES : PAGINATION + SELECTEUR DE STATUT
+   Mobile-first — surcharge ciblée, sans modifier le HTML/JS
+========================================================= */
+#liste-commandes .admin-pagination {
+    display:flex; flex-direction:column; align-items:stretch; gap:12px;
+    width:100%; margin-top:14px; padding:13px;
+    border:1px solid rgba(192,132,252,.16); border-radius:14px;
+    background:linear-gradient(145deg,rgba(28,19,47,.96),rgba(13,10,25,.98));
+    box-shadow:0 8px 24px rgba(0,0,0,.16);
+}
+#liste-commandes .admin-pagination-resume {
+    display:block; color:#bcb3d0; font-size:11px; font-weight:700;
+    line-height:1.4; text-align:center; letter-spacing:.15px;
+}
+#liste-commandes .admin-pagination-controles {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+    gap:6px; width:100%; min-width:0;
+}
+#liste-commandes .admin-pagination-btn {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:38px; min-height:40px; padding:0 10px;
+    border:1px solid rgba(192,132,252,.2); border-radius:10px;
+    background:rgba(255,255,255,.035); color:#d9d1e8;
+    font-size:11px; font-weight:800; line-height:1; white-space:nowrap;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+    -webkit-tap-highlight-color:transparent;
+}
+#liste-commandes .admin-pagination-btn:hover:not(:disabled) {
+    border-color:rgba(192,132,252,.55); background:rgba(168,85,247,.14); color:#fff;
+}
+#liste-commandes .admin-pagination-btn:active:not(:disabled) { transform:scale(.96); }
+#liste-commandes .admin-pagination-btn.active,
+#liste-commandes .admin-pagination-btn[aria-current="page"] {
+    border-color:transparent; background:linear-gradient(135deg,#a855f7,#7e22ce);
+    color:#fff; box-shadow:0 4px 14px rgba(168,85,247,.28);
+}
+#liste-commandes .admin-pagination-btn:disabled { opacity:.35; cursor:not-allowed; }
+
+#liste-commandes .admin-statut-select {
+    appearance:none; -webkit-appearance:none; display:block;
+    width:100%; min-width:150px; max-width:100%; min-height:44px;
+    padding:10px 38px 10px 13px;
+    border:1px solid rgba(192,132,252,.3); border-radius:11px;
+    background-color:#171126;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c084fc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 13px center;
+    color:#f9f7ff; font-family:'Manrope',sans-serif; font-size:12px;
+    font-weight:800; line-height:1.3; cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+    transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease;
+    -webkit-tap-highlight-color:transparent;
+}
+#liste-commandes .admin-statut-select:hover { border-color:rgba(192,132,252,.65); background-color:#211735; }
+#liste-commandes .admin-statut-select:focus {
+    outline:none; border-color:#c084fc; box-shadow:0 0 0 3px rgba(168,85,247,.17);
+}
+#liste-commandes .admin-statut-select option { background:#171126; color:#f9f7ff; font-family:'Manrope',sans-serif; }
+#liste-commandes .admin-statut-select.statut-pending { border-color:rgba(251,191,36,.55); background-color:rgba(120,78,13,.22); color:#f8d477; }
+#liste-commandes .admin-statut-select.statut-confirmed { border-color:rgba(167,139,250,.55); background-color:rgba(91,63,160,.22); color:#c7b8ff; }
+#liste-commandes .admin-statut-select.statut-preparing { border-color:rgba(192,132,252,.55); background-color:rgba(113,63,155,.22); color:#dfb5ff; }
+#liste-commandes .admin-statut-select.statut-shipped { border-color:rgba(56,189,248,.5); background-color:rgba(20,91,125,.22); color:#8bdcff; }
+#liste-commandes .admin-statut-select.statut-completed { border-color:rgba(52,211,153,.5); background-color:rgba(19,104,76,.2); color:#83e6bd; }
+#liste-commandes .admin-statut-select.statut-cancelled { border-color:rgba(251,113,133,.5); background-color:rgba(128,39,57,.2); color:#ff9baa; }
+
+#liste-commandes .admin-statut-save {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:42px; padding:9px 13px;
+    border:1px solid rgba(168,85,247,.45); border-radius:10px;
+    background:rgba(168,85,247,.13); color:#d9b8ff;
+    font-family:'Manrope',sans-serif; font-size:11px; font-weight:800;
+    white-space:nowrap; transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#liste-commandes .admin-statut-save:hover:not(:disabled) {
+    border-color:#c084fc; background:rgba(168,85,247,.25); color:#fff;
+}
+#liste-commandes .admin-statut-save:active:not(:disabled) { transform:scale(.97); }
+#liste-commandes .admin-statut-save:disabled { opacity:.55; cursor:wait; }
+
+#liste-commandes .admin-pagination-btn:focus-visible,
+#liste-commandes .admin-statut-select:focus-visible,
+#liste-commandes .admin-statut-save:focus-visible {
+    outline:2px solid #c084fc; outline-offset:3px;
+}
+
+@media (min-width:600px) {
+    #liste-commandes .admin-pagination {
+        flex-direction:row; align-items:center; justify-content:space-between; gap:16px; padding:12px 15px;
+    }
+    #liste-commandes .admin-pagination-resume { flex:0 0 auto; text-align:left; }
+    #liste-commandes .admin-pagination-controles { justify-content:flex-end; width:auto; gap:7px; }
+    #liste-commandes .admin-statut-select { min-width:175px; max-width:220px; }
+}
+@media (max-width:380px) {
+    #liste-commandes .admin-pagination { padding:10px; gap:10px; }
+    #liste-commandes .admin-pagination-controles { gap:4px; }
+    #liste-commandes .admin-pagination-btn { min-width:34px; min-height:38px; padding:0 7px; border-radius:9px; font-size:10px; }
+    #liste-commandes .admin-statut-select { min-width:138px; font-size:11px; }
+}
