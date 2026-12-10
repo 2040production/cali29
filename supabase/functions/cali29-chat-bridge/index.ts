@@ -57,11 +57,13 @@ Deno.serve(async (request) => {
       if (!id) throw new Error("tourneo_order_required");
       const { data, error } = await tourneo
         .from("orders")
-        .select("id,source_system,external_reference,assigned_driver_id,status,order_number")
+        .select("id,source_system,external_reference,cali29_order_reference,assigned_driver_id,status,order_number")
         .eq("id", id)
-        .eq("source_system", "cali29")
         .maybeSingle();
-      if (error || !data) throw new Error("order_not_available");
+      const hasCali29Reference = data && (data.source_system === "cali29"
+        ? Boolean(data.external_reference)
+        : data.source_system === "tourneo" && Boolean(data.cali29_order_reference));
+      if (error || !data || !hasCali29Reference) throw new Error("order_not_available");
       if (!isAdmin && data.assigned_driver_id !== user.id) throw new Error("order_not_assigned_to_driver");
       return data;
     };
@@ -83,14 +85,26 @@ Deno.serve(async (request) => {
     };
 
     if (action === "list") {
-      let ordersQuery = tourneo
+      let importedOrdersQuery = tourneo
         .from("orders")
         .select("id,external_reference,assigned_driver_id,status,order_number")
         .eq("source_system", "cali29")
         .not("external_reference", "is", null);
-      if (!isAdmin) ordersQuery = ordersQuery.eq("assigned_driver_id", user.id);
-      const { data: orders, error: ordersError } = await ordersQuery.limit(500);
-      if (ordersError) throw new Error("tourneo_orders_unavailable");
+      let linkedOrdersQuery = tourneo
+        .from("orders")
+        .select("id,external_reference,cali29_order_reference,assigned_driver_id,status,order_number")
+        .eq("source_system", "tourneo")
+        .not("cali29_order_reference", "is", null);
+      if (!isAdmin) {
+        importedOrdersQuery = importedOrdersQuery.eq("assigned_driver_id", user.id);
+        linkedOrdersQuery = linkedOrdersQuery.eq("assigned_driver_id", user.id);
+      }
+      const [importedResult, linkedResult] = await Promise.all([
+        importedOrdersQuery.limit(500),
+        linkedOrdersQuery.limit(500),
+      ]);
+      if (importedResult.error || linkedResult.error) throw new Error("tourneo_orders_unavailable");
+      const orders = [...(importedResult.data || []), ...(linkedResult.data || [])];
       const ids = (orders || []).map((order) => order.id);
       if (!ids.length) return json({ chats: [] });
 
@@ -113,12 +127,15 @@ Deno.serve(async (request) => {
       if (!isAdmin) return json({ error: "admin_required" }, 403);
       const order = await loadTourneoOrder(orderId);
       if (["delivered", "cancelled"].includes(order.status)) return json({ error: "order_already_closed" }, 409);
-      if (!order.external_reference) return json({ error: "external_order_reference_missing" }, 409);
+      const caliOrderReference = order.source_system === "cali29"
+        ? order.external_reference
+        : order.cali29_order_reference;
+      if (!caliOrderReference) return json({ error: "external_order_reference_missing" }, 409);
 
       const { data: caliOrder, error: caliOrderError } = await cali
         .from("orders")
         .select("id,customer_id,status")
-        .eq("id", order.external_reference)
+        .eq("id", caliOrderReference)
         .maybeSingle();
       if (caliOrderError || !caliOrder?.customer_id) return json({ error: "connected_customer_required" }, 409);
       if (caliOrder.status === "cancelled") return json({ error: "order_cancelled_in_cali29" }, 409);
