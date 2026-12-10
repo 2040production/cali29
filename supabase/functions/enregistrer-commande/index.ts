@@ -344,6 +344,12 @@ Deno.serve(async (req) => {
               unit_price: item.unit_price,
             })),
             total,
+            totals: {
+              subtotal: sousTotal,
+              discount: reduction,
+              delivery_fee: fraisLivraison,
+              total,
+            },
           }),
         });
         if (!syncResponse.ok) throw new Error(`TOURNEO HTTP ${syncResponse.status}`);

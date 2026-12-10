@@ -39,6 +39,11 @@ let coordonneesLivraison = null;
 let commandeEnCours = false;
 let commandeEnregistree = null;
 
+function avertissementSynchronisationTourneo(resultat) {
+    if (resultat?.tourneo_sync?.success === true) return "";
+    return "Attention : la commande est enregistrée sur CALI29, mais sa synchronisation avec TOURNEO est à vérifier.";
+}
+
 
 /* ==========================================
    FORMATAGE
@@ -521,46 +526,6 @@ async function copierMessageCommande(message) {
 }
 
 /* ==========================================
-   RETOUR AUX COORDONNÉES
-========================================== */
-
-function retournerLivraison() {
-    afficherEtapeLivraison();
-}
-
-
-/* ==========================================
-   COPIER LE MESSAGE POUR SIGNAL
-========================================== */
-
-async function copierMessageCommande(message) {
-    if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(message);
-        return true;
-    }
-
-    const textarea = document.createElement("textarea");
-
-    textarea.value = message;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-
-    document.body.appendChild(textarea);
-    textarea.select();
-
-    const resultat = document.execCommand("copy");
-
-    textarea.remove();
-
-    if (!resultat) {
-        throw new Error("Copie impossible");
-    }
-
-    return true;
-}
-
-
-/* ==========================================
    COPIER LE RÉCAPITULATIF EN SECOURS
 ========================================== */
 
@@ -679,10 +644,12 @@ async function copierRecapitulatifPourTelegram() {
         await copierMessageCommande(message);
         const resultat = await enregistrerCommandeServeur(session);
         const reference = resultat.order?.order_number || resultat.order?.reference || resultat.order?.id || "";
+        const avertissementSync = avertissementSynchronisationTourneo(resultat);
         afficherAnimationCopieRecap();
         if (orderSuccessReference) orderSuccessReference.textContent = reference ? "Commande n° " + reference : "Commande enregistrée";
-        if (orderSuccessMessage) orderSuccessMessage.textContent =
-            "Ta commande est enregistrée. Colle maintenant le récapitulatif copié dans Telegram pour nous la transmettre.";
+        if (orderSuccessMessage) orderSuccessMessage.textContent = avertissementSync
+            ? avertissementSync + " Colle quand même le récapitulatif copié dans Telegram pour nous la transmettre."
+            : "Ta commande est enregistrée. Colle maintenant le récapitulatif copié dans Telegram pour nous la transmettre.";
         if (deliveryForm) deliveryForm.hidden = true;
         if (orderSummary) orderSummary.hidden = true;
         if (orderOptions) orderOptions.hidden = true;
@@ -856,9 +823,11 @@ async function envoyerCommande(platform) {
         const session = await recupererSessionClient();
         let referenceCommande = null;
         let commandeEnregistreeDansCompte = false;
+        let avertissementSync = "";
 
         if (session?.user) {
             const resultat = await enregistrerCommandeServeur(session);
+            avertissementSync = avertissementSynchronisationTourneo(resultat);
 
             referenceCommande =
                 resultat.order?.order_number ||
@@ -910,6 +879,7 @@ async function envoyerCommande(platform) {
 
         // Fermer la popup de commande sans afficher de message.
         fermerOrderPopup();
+        if (avertissementSync) alert(avertissementSync + " Le message Telegram reste disponible pour transmettre la commande.");
 
     } catch (error) {
         if (fenetreContact && !fenetreContact.closed && !telegramOuvert) {
