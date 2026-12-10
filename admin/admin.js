@@ -651,36 +651,16 @@ function afficherListeCommandes() {
 
     conteneur.innerHTML = "";
 
-    if (!commandesSupabase.length) {
-        afficherMessageAdmin(conteneur, "Aucune commande enregistrée.");
-        return;
-    }
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "table-responsive";
-
-    const table = document.createElement("table");
-    const thead = document.createElement("thead");
-    const trHead = document.createElement("tr");
-
-    [
-        "N° commande",
-        "Client",
-        "Date",
-        "Statut",
-        "Paiement",
-        "Total",
-        "Récapitulatif",
-        "Action"
-    ].forEach(titre => {
-        const th = document.createElement("th");
-        th.textContent = titre;
-        trHead.appendChild(th);
+    const seuil30Jours = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const commandes30Jours = commandesSupabase.filter(commande => {
+        const dateCommande = Date.parse(commande.created_at);
+        return Number.isFinite(dateCommande) && dateCommande >= seuil30Jours;
     });
 
-    thead.appendChild(trHead);
-
-    const tbody = document.createElement("tbody");
+    if (!commandes30Jours.length) {
+        afficherMessageAdmin(conteneur, "Aucune commande enregistrée sur les 30 derniers jours.");
+        return;
+    }
 
     const statuts = [
         { valeur: "pending", texte: "En attente" },
@@ -691,92 +671,117 @@ function afficherListeCommandes() {
         { valeur: "cancelled", texte: "Annulée" }
     ];
 
-    commandesSupabase.forEach(commande => {
-        const tr = document.createElement("tr");
+    function creerTableCommandes(commandes) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "table-responsive";
 
-        const tdNumero = document.createElement("td");
-        tdNumero.textContent =
-            commande.order_number || String(commande.id).slice(0, 8);
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const trHead = document.createElement("tr");
 
-        const tdClient = document.createElement("td");
-        tdClient.textContent = commande.customer_name || "Client";
-
-        const tdDate = document.createElement("td");
-        tdDate.textContent = formatDateAdmin(commande.created_at);
-
-        const tdStatut = document.createElement("td");
-        const selectStatut = document.createElement("select");
-        selectStatut.className = "admin-statut-select";
-
-        statuts.forEach(statut => {
-            const option = document.createElement("option");
-            option.value = statut.valeur;
-            option.textContent = statut.texte;
-            option.selected = statut.valeur === commande.status;
-            selectStatut.appendChild(option);
+        [
+            "N° commande",
+            "Client",
+            "Date",
+            "Statut",
+            "Paiement",
+            "Total",
+            "Récapitulatif",
+            "Action"
+        ].forEach(titre => {
+            const th = document.createElement("th");
+            th.textContent = titre;
+            trHead.appendChild(th);
         });
 
-        tdStatut.appendChild(selectStatut);
+        thead.appendChild(trHead);
+        const tbody = document.createElement("tbody");
 
-        const tdPaiement = document.createElement("td");
-        tdPaiement.textContent = commande.payment_status || "—";
+        commandes.forEach(commande => {
+            const tr = document.createElement("tr");
 
-        const tdTotal = document.createElement("td");
-        tdTotal.textContent = formatEuroAdmin(commande.total);
+            const tdNumero = document.createElement("td");
+            tdNumero.textContent =
+                commande.order_number || String(commande.id).slice(0, 8);
 
-        const tdRecap = document.createElement("td");
-        const articlesCommande = lignesCommandesSupabase.filter(ligne =>
-            String(ligne.order_id) === String(commande.id)
-        );
-        if (articlesCommande.length) {
-            const listeArticles = document.createElement("ul");
-            listeArticles.className = "admin-recapitulatif-articles";
-            articlesCommande.forEach(article => {
-                const item = document.createElement("li");
-                const nom = article.product_name || "Article";
-                const variation = article.product_description &&
-                    article.product_description !== nom ? " · " + article.product_description : "";
-                item.textContent = `${nom}${variation} × ${article.quantity} — ${formatEuroAdmin(article.total_price)}`;
-                listeArticles.appendChild(item);
+            const tdClient = document.createElement("td");
+            tdClient.textContent = commande.customer_name || "Client";
+
+            const tdDate = document.createElement("td");
+            tdDate.textContent = formatDateAdmin(commande.created_at);
+
+            const tdStatut = document.createElement("td");
+            const selectStatut = document.createElement("select");
+            selectStatut.className = "admin-statut-select";
+
+            statuts.forEach(statut => {
+                const option = document.createElement("option");
+                option.value = statut.valeur;
+                option.textContent = statut.texte;
+                option.selected = statut.valeur === commande.status;
+                selectStatut.appendChild(option);
             });
-            tdRecap.appendChild(listeArticles);
-        } else {
-            tdRecap.textContent = "Détail indisponible";
-        }
+            tdStatut.appendChild(selectStatut);
 
-        const tdAction = document.createElement("td");
-        const boutonEnregistrer = document.createElement("button");
-        boutonEnregistrer.type = "button";
-        boutonEnregistrer.textContent = "Enregistrer";
-        boutonEnregistrer.className = "admin-statut-save";
+            const tdPaiement = document.createElement("td");
+            tdPaiement.textContent = commande.payment_status || "—";
 
-        boutonEnregistrer.addEventListener("click", () => {
-            modifierStatutCommande(
-                commande.id,
-                selectStatut,
-                boutonEnregistrer
+            const tdTotal = document.createElement("td");
+            tdTotal.textContent = formatEuroAdmin(commande.total);
+
+            const tdRecap = document.createElement("td");
+            const articlesCommande = lignesCommandesSupabase.filter(ligne =>
+                String(ligne.order_id) === String(commande.id)
             );
+            if (articlesCommande.length) {
+                const listeArticles = document.createElement("ul");
+                listeArticles.className = "admin-recapitulatif-articles";
+                articlesCommande.forEach(article => {
+                    const item = document.createElement("li");
+                    const nom = article.product_name || "Article";
+                    const variation = article.product_description &&
+                        article.product_description !== nom ? " · " + article.product_description : "";
+                    item.textContent = `${nom}${variation} × ${article.quantity} — ${formatEuroAdmin(article.total_price)}`;
+                    listeArticles.appendChild(item);
+                });
+                tdRecap.appendChild(listeArticles);
+            } else {
+                tdRecap.textContent = "Détail indisponible";
+            }
+
+            const tdAction = document.createElement("td");
+            const boutonEnregistrer = document.createElement("button");
+            boutonEnregistrer.type = "button";
+            boutonEnregistrer.textContent = "Enregistrer";
+            boutonEnregistrer.className = "admin-statut-save";
+            boutonEnregistrer.addEventListener("click", () => {
+                modifierStatutCommande(commande.id, selectStatut, boutonEnregistrer);
+            });
+            tdAction.appendChild(boutonEnregistrer);
+
+            tr.append(tdNumero, tdClient, tdDate, tdStatut, tdPaiement, tdTotal, tdRecap, tdAction);
+            tbody.appendChild(tr);
         });
 
-        tdAction.appendChild(boutonEnregistrer);
+        table.append(thead, tbody);
+        wrapper.appendChild(table);
+        return wrapper;
+    }
 
-        tr.append(
-            tdNumero,
-            tdClient,
-            tdDate,
-            tdStatut,
-            tdPaiement,
-            tdTotal,
-            tdRecap,
-            tdAction
-        );
+    const commandesRecentes = commandes30Jours.slice(0, 5);
+    const commandesPlusAnciennes = commandes30Jours.slice(5);
+    conteneur.appendChild(creerTableCommandes(commandesRecentes));
 
-        tbody.appendChild(tr);
-    });
+    if (commandesPlusAnciennes.length) {
+        const historique = document.createElement("details");
+        historique.className = "admin-commandes-30-jours";
 
-    table.append(thead, tbody);
-    wrapper.appendChild(table);
-    conteneur.appendChild(wrapper);
+        const resume = document.createElement("summary");
+        resume.textContent = `Voir les ${commandesPlusAnciennes.length} autres commandes des 30 derniers jours`;
+        historique.appendChild(resume);
+        historique.appendChild(creerTableCommandes(commandesPlusAnciennes));
+        conteneur.appendChild(historique);
+    }
 }
 
 async function modifierStatutCommande(
