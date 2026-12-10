@@ -279,7 +279,7 @@
 
     /* ==========================================
        HISTORIQUE DES COMMANDES
-       Affichage de la dernière commande uniquement
+       Cinq commandes récentes et historique sur 30 jours
     ========================================== */
 
     function preparerHistorique() {
@@ -295,8 +295,8 @@
             <div class="historique-entete">
                 <div>
                     <span class="historique-surtitre">VOTRE ACTIVITÉ</span>
-                    <h3>Dernière commande</h3>
-                    <p>Retrouvez votre dernière commande.</p>
+                    <h3>Commandes récentes</h3>
+                    <p>Vos 5 dernières commandes · historique disponible sur 30 jours.</p>
                 </div>
                 <span id="historique-compteur">0</span>
             </div>
@@ -369,10 +369,9 @@
 
         if (!liste || !compteur) return;
 
-        // Sécurité d'affichage : une seule commande, la plus récente.
-        commandes = Array.isArray(commandes) ? commandes.slice(0, 1) : [];
+        commandes = Array.isArray(commandes) ? commandes : [];
 
-        compteur.textContent = commandes.length ? "1" : "0";
+        compteur.textContent = String(commandes.length);
 
         if (!commandes.length) {
             liste.innerHTML = `
@@ -386,10 +385,29 @@
         }
 
         liste.innerHTML = "";
+        const commandesRecentes = document.createElement("div");
+        commandesRecentes.id = "historique-commandes-recentes";
+        const anciennesCommandes = commandes.slice(5);
+        let listeAnciennesCommandes = null;
+        let detailsHistorique = null;
+
+        if (anciennesCommandes.length) {
+            detailsHistorique = document.createElement("details");
+            detailsHistorique.className = "historique-30-jours";
+            detailsHistorique.id = "historique-commandes-30-jours";
+
+            const resumeHistorique = document.createElement("summary");
+            resumeHistorique.textContent = `Voir les ${anciennesCommandes.length} autres commandes des 30 derniers jours`;
+            detailsHistorique.appendChild(resumeHistorique);
+
+            listeAnciennesCommandes = document.createElement("div");
+            listeAnciennesCommandes.className = "historique-30-jours-liste";
+        }
 
         commandes.forEach((commande, index) => {
             const carte = document.createElement("article");
             carte.className = "historique-carte";
+            carte.dataset.orderId = commande.id;
 
             const details = document.createElement("details");
             details.className = "historique-commande-details";
@@ -518,10 +536,24 @@
             });
 
             contenu.appendChild(boutonRecommander);
+            const discussion = document.createElement("section");
+            discussion.className = "cali-order-chat";
+            discussion.dataset.orderId = commande.id;
+            contenu.appendChild(discussion);
             details.append(resume, contenu);
             carte.appendChild(details);
-            liste.appendChild(carte);
+            if (index < 5) {
+                commandesRecentes.appendChild(carte);
+            } else {
+                listeAnciennesCommandes.appendChild(carte);
+            }
         });
+
+        liste.appendChild(commandesRecentes);
+        if (detailsHistorique && listeAnciennesCommandes) {
+            detailsHistorique.appendChild(listeAnciennesCommandes);
+            liste.appendChild(detailsHistorique);
+        }
     }
 
     const discussionsSuivies = new Set();
@@ -693,8 +725,8 @@
                 )
             `)
             .eq("customer_id", user.id)
+            .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
             .order("created_at", { ascending: false })
-            .limit(1);
 
         if (error) {
             console.error("CALI29 - Erreur historique :", error);
@@ -707,15 +739,23 @@
             return;
         }
 
-        afficherCommandes(data || []);
-        const commande = data?.[0];
-        const contenu = document.querySelector("#historique-liste .historique-commande-contenu");
-        if (commande && contenu) {
-            const discussion = document.createElement("section");
-            discussion.className = "cali-order-chat";
-            contenu.appendChild(discussion);
-            await chargerDiscussionCommande(commande, user, discussion);
-        }
+        const commandes = data || [];
+        afficherCommandes(commandes);
+        const listeCommandes = historique.querySelector("#historique-liste");
+        const chargerDiscussions = liste => Promise.all(liste.map(commande => {
+            const conteneur = listeCommandes.querySelector(
+                `.cali-order-chat[data-order-id="${CSS.escape(commande.id)}"]`
+            );
+            return chargerDiscussionCommande(commande, user, conteneur);
+        }));
+
+        await chargerDiscussions(commandes.slice(0, 5));
+        const detailsHistorique = listeCommandes.querySelector("#historique-commandes-30-jours");
+        detailsHistorique?.addEventListener("toggle", () => {
+            if (!detailsHistorique.open || detailsHistorique.dataset.chatsLoaded === "true") return;
+            detailsHistorique.dataset.chatsLoaded = "true";
+            void chargerDiscussions(commandes.slice(5));
+        });
     }
 
     /* ==========================================

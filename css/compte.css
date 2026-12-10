@@ -617,6 +617,48 @@
     text-decoration: underline;
 }
 
+.historique-30-jours {
+    margin-top: 14px;
+    overflow: hidden;
+    background: rgba(7, 4, 18, .38);
+    border: 1px solid rgba(177, 72, 255, .24);
+    border-radius: 14px;
+}
+
+.historique-30-jours > summary {
+    padding: 14px 16px;
+    color: #d9a7ff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    list-style: none;
+}
+
+.historique-30-jours > summary::-webkit-details-marker {
+    display: none;
+}
+
+.historique-30-jours > summary::before {
+    content: "+";
+    display: inline-grid;
+    width: 20px;
+    height: 20px;
+    margin-right: 9px;
+    place-items: center;
+    color: #fff;
+    background: rgba(160, 0, 255, .3);
+    border-radius: 50%;
+}
+
+.historique-30-jours[open] > summary::before {
+    content: "−";
+}
+
+.historique-30-jours-liste {
+    padding: 14px 14px 2px;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
 .historique-erreur {
     color: #ff8d8d;
 }
