@@ -324,15 +324,41 @@ Deno.serve(async (req) => {
       );
     }
 
+    let tourneoSync: { success: boolean; error?: string } = { success: false, error: "Synchronisation non configurée." };
+    const tourneoUrl = Deno.env.get("TOURNEO_ORDER_WEBHOOK_URL");
+    const tourneoToken = Deno.env.get("TOURNEO_WEBHOOK_TOKEN");
+    if (tourneoUrl && tourneoToken) {
+      try {
+        const syncResponse = await fetch(tourneoUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-cali29-token": tourneoToken },
+          body: JSON.stringify({
+            reference: String(resultat?.id || resultat?.order_id || resultat),
+            customer_name: nomClient,
+            customer_phone: profil.phone || "",
+            delivery: { ...adresseLivraison, instructions: String(livraison.instructions || "") },
+            items: lignesCommande.map((item: any) => ({
+              name: item.product_name,
+              unit: item.product_description || "unité",
+              quantity: item.quantity,
+              unit_price: item.unit_price,
+            })),
+            total,
+          }),
+        });
+        if (!syncResponse.ok) throw new Error(`TOURNEO HTTP ${syncResponse.status}`);
+        tourneoSync = { success: true };
+      } catch (syncError) {
+        console.error("Synchronisation TOURNEO échouée :", syncError);
+        tourneoSync = { success: false, error: "Commande CALI29 enregistrée, synchronisation TOURNEO à vérifier." };
+      }
+    }
+
     return response({
       success: true,
       order: resultat,
-      totals: {
-        subtotal: sousTotal,
-        discount: reduction,
-        delivery_fee: fraisLivraison,
-        total,
-      },
+      tourneo_sync: tourneoSync,
+      totals: { subtotal: sousTotal, discount: reduction, delivery_fee: fraisLivraison, total },
     });
 
   } catch (error) {

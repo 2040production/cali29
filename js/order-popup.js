@@ -670,17 +670,33 @@ async function copierRecapitulatifPourTelegram() {
 
     if (!message) return;
 
+    commandeEnCours = true;
+    verrouillerBoutonsContact(true);
+    if (copyOrderRecapButton) copyOrderRecapButton.disabled = true;
     try {
+        const session = await recupererSessionClient();
+        if (!session?.user) throw new Error("Connecte-toi à ton compte avant de valider la commande.");
         await copierMessageCommande(message);
-
+        const resultat = await enregistrerCommandeServeur(session);
+        const reference = resultat.order?.order_number || resultat.order?.reference || resultat.order?.id || "";
         afficherAnimationCopieRecap();
+        if (orderSuccessReference) orderSuccessReference.textContent = reference ? "Commande n° " + reference : "Commande enregistrée";
+        if (orderSuccessMessage) orderSuccessMessage.textContent =
+            "Ta commande est enregistrée. Colle maintenant le récapitulatif copié dans Telegram pour nous la transmettre.";
+        if (deliveryForm) deliveryForm.hidden = true;
+        if (orderSummary) orderSummary.hidden = true;
+        if (orderOptions) orderOptions.hidden = true;
+        if (orderSuccess) orderSuccess.hidden = false;
+        if (orderFooter) orderFooter.hidden = true;
+        if (typeof viderPanier === "function") viderPanier();
     } catch (error) {
-        console.error("CALI29 - Copie du récapitulatif :", error);
-
-        if (orderCopyFeedback) {
-            orderCopyFeedback.textContent =
-                "La copie a échoué. Essayez avec un autre navigateur.";
-        }
+        console.error("CALI29 - Validation de la commande :", error);
+        if (orderCopyFeedback) orderCopyFeedback.textContent = error.message || "Impossible d’enregistrer la commande.";
+        else alert(error.message || "Impossible d’enregistrer la commande.");
+    } finally {
+        commandeEnCours = false;
+        verrouillerBoutonsContact(false);
+        if (copyOrderRecapButton) copyOrderRecapButton.disabled = false;
     }
 }
 
@@ -934,6 +950,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (deliveryBack) {
         deliveryBack.addEventListener("click", retournerLivraison);
+    }
+
+    if (orderSuccessClose) {
+        orderSuccessClose.addEventListener("click", fermerOrderPopup);
     }
 
     if (copyOrderRecapButton) {

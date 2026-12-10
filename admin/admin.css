@@ -1527,3 +1527,16 @@ tbody tr:last-child td {
     }
 }
 
+
+
+.admin-recapitulatif-articles {
+    margin: 0;
+    padding-left: 18px;
+    min-width: 190px;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.admin-recapitulatif-articles li + li {
+    margin-top: 3px;
+}

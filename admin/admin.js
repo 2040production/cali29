@@ -95,6 +95,86 @@ function chargerCatalogue() {
 let catalogue = chargerCatalogue();
 
 
+function creerSlugProduit(nom) {
+    return String(nom || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function afficherEtatCatalogueAdmin(message) {
+    const liste = document.getElementById("liste-produits");
+    if (!liste) return;
+    liste.innerHTML = "";
+    const ligne = document.createElement("tr");
+    const cellule = document.createElement("td");
+    cellule.colSpan = 5;
+    cellule.textContent = message;
+    ligne.appendChild(cellule);
+    liste.appendChild(ligne);
+}
+
+async function chargerCatalogueSupabaseAdmin() {
+    if (typeof supabaseClient === "undefined") throw new Error("Supabase n'est pas initialisé.");
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData?.session?.user) throw new Error("Connecte-toi avec le compte administrateur pour gérer le catalogue.");
+    const { data, error } = await supabaseClient.from("products")
+        .select(`id, legacy_id, name, slug, description, image_url, video_url, price, popularity, position, status, categories(name, slug), product_prices(quantity_min, quantity_max, total_price, city)`)
+        .eq("shop_id", CALI29_SHOP_ID).neq("status", "archived").order("position", { ascending: true });
+    if (error) throw error;
+    catalogue = (data || []).map(p => ({
+        id: p.legacy_id || p.id, uuid: p.id, nom: p.name, categorie: p.categories?.slug || "",
+        prix: Number(p.price) || 0,
+        tarifs: (p.product_prices || []).filter(t => t.city === null)
+            .map(t => ({ grammage: Number(t.quantity_min), prix: Number(t.total_price) }))
+            .sort((a, b) => a.grammage - b.grammage),
+        image: p.image_url || "", video: p.video_url || "", description: p.description || "",
+        popularite: Number(p.popularity) || 0, status: p.status
+    }));
+    actualiserAffichage();
+    return catalogue;
+}
+
+async function enregistrerTarifsSupabase(productId, tarifs) {
+    const { error: deleteError } = await supabaseClient.from("product_prices").delete()
+        .eq("product_id", productId).is("city", null);
+    if (deleteError) throw deleteError;
+    if (!tarifs.length) return;
+    const { error } = await supabaseClient.from("product_prices").insert(tarifs.map(t => ({
+        product_id: productId, quantity_min: t.grammage, quantity_max: t.grammage,
+        total_price: t.prix, city: null
+    })));
+    if (error) throw error;
+}
+
+async function sauvegarderProduitSupabase(donnees, produitExistant = null) {
+    const { data: categorie, error: categorieError } = await supabaseClient.from("categories")
+        .select("id").eq("slug", donnees.categorie).maybeSingle();
+    if (categorieError) throw categorieError;
+    if (!categorie?.id) throw new Error("Catégorie introuvable dans Supabase : " + donnees.categorie);
+    const payload = {
+        shop_id: CALI29_SHOP_ID, category_id: categorie.id, name: donnees.nom,
+        slug: creerSlugProduit(donnees.nom) + (produitExistant ? "" : "-" + Date.now().toString(36)),
+        description: donnees.description, image_url: donnees.image || null, price: donnees.prix,
+        status: produitExistant?.status || "published", popularity: produitExistant?.popularite || 0,
+        position: produitExistant ? catalogue.findIndex(p => p.id === produitExistant.id) : catalogue.length
+    };
+    let produitDb;
+    if (produitExistant?.uuid) {
+        const { data, error } = await supabaseClient.from("products").update(payload)
+            .eq("id", produitExistant.uuid).select("id").single();
+        if (error) throw error;
+        produitDb = data;
+    } else {
+        payload.legacy_id = "cali29-" + creerSlugProduit(donnees.nom) + "-" + Date.now();
+        const { data, error } = await supabaseClient.from("products").insert(payload).select("id").single();
+        if (error) throw error;
+        produitDb = data;
+    }
+    await enregistrerTarifsSupabase(produitDb.id, donnees.tarifs);
+    await chargerCatalogueSupabaseAdmin();
+}
+
+
 /* =========================================================
    2. SAUVEGARDE DU CATALOGUE
 ========================================================= */
@@ -590,6 +670,7 @@ function afficherListeCommandes() {
         "Statut",
         "Paiement",
         "Total",
+        "Récapitulatif",
         "Action"
     ].forEach(titre => {
         const th = document.createElement("th");
@@ -643,6 +724,26 @@ function afficherListeCommandes() {
         const tdTotal = document.createElement("td");
         tdTotal.textContent = formatEuroAdmin(commande.total);
 
+        const tdRecap = document.createElement("td");
+        const articlesCommande = lignesCommandesSupabase.filter(ligne =>
+            String(ligne.order_id) === String(commande.id)
+        );
+        if (articlesCommande.length) {
+            const listeArticles = document.createElement("ul");
+            listeArticles.className = "admin-recapitulatif-articles";
+            articlesCommande.forEach(article => {
+                const item = document.createElement("li");
+                const nom = article.product_name || "Article";
+                const variation = article.product_description &&
+                    article.product_description !== nom ? " · " + article.product_description : "";
+                item.textContent = `${nom}${variation} × ${article.quantity} — ${formatEuroAdmin(article.total_price)}`;
+                listeArticles.appendChild(item);
+            });
+            tdRecap.appendChild(listeArticles);
+        } else {
+            tdRecap.textContent = "Détail indisponible";
+        }
+
         const tdAction = document.createElement("td");
         const boutonEnregistrer = document.createElement("button");
         boutonEnregistrer.type = "button";
@@ -666,6 +767,7 @@ function afficherListeCommandes() {
             tdStatut,
             tdPaiement,
             tdTotal,
+            tdRecap,
             tdAction
         );
 
@@ -881,6 +983,7 @@ async function chargerCommandesSupabase() {
                         order_id,
                         product_id,
                         product_name,
+                        product_description,
                         quantity,
                         unit_price,
                         total_price
@@ -1279,62 +1382,22 @@ function produitValide(produit) {
    14. CRÉER UN PRODUIT
 ========================================================= */
 
-function ajouterProduit() {
-
+async function ajouterProduit() {
     const donnees = recupererDonneesFormulaire();
-
     if (!produitValide(donnees)) return;
-
-    const prefixes = {
-        fleurs: "fleur",
-        resines: "resine",
-        accessoires: "accessoire"
-    };
-
-    const prefixe = prefixes[donnees.categorie] || "produit";
-
-    const id = prefixe + "-" + Date.now();
-
-    const nouveauProduit = {
-
-        id: id,
-
-        nom: donnees.nom,
-
-        categorie: donnees.categorie,
-
-        prix: donnees.prix,
-
-        tarifs: donnees.tarifs,
-
-        image: donnees.image,
-
-        video: "",
-
-        description: donnees.description,
-
-        popularite: 0
-
-    };
-
-    catalogue.push(nouveauProduit);
-
-    if (!sauvegarderCatalogue()) {
-
-        catalogue.pop();
-
-        return;
-
+    const bouton = document.querySelector('#form-produit [type="submit"]');
+    if (bouton) { bouton.disabled = true; bouton.textContent = "Enregistrement…"; }
+    try {
+        await sauvegarderProduitSupabase(donnees);
+        fermerFormulaire();
+        alert("Produit ajouté au catalogue partagé.");
+    } catch (erreur) {
+        console.error("Enregistrement produit CALI29 :", erreur);
+        alert("Le produit n'a pas pu être enregistré dans Supabase : " + (erreur.message || "Erreur inconnue."));
+    } finally {
+        if (bouton) { bouton.disabled = false; bouton.textContent = "Enregistrer le produit"; }
     }
-
-    actualiserAffichage();
-
-    fermerFormulaire();
-
-    alert("Produit ajouté au catalogue.");
-
 }
-
 
 /* =========================================================
    15. MODIFIER UN PRODUIT
@@ -1423,105 +1486,45 @@ function modifierProduit(id) {
    16. ENREGISTRER UNE MODIFICATION
 ========================================================= */
 
-function enregistrerModification(id) {
-
-    const index = catalogue.findIndex(
-        produit => produit.id === id
-    );
-
-    if (index === -1) {
-
-        alert("Produit introuvable.");
-
-        return;
-
-    }
-
+async function enregistrerModification(id) {
+    const produit = catalogue.find(p => String(p.id) === String(id));
+    if (!produit) { alert("Produit introuvable."); return; }
     const donnees = recupererDonneesFormulaire();
-
     if (!produitValide(donnees)) return;
-
-    const ancienProduit = catalogue[index];
-
-    const produitModifie = {
-
-        ...ancienProduit,
-
-        nom: donnees.nom,
-
-        categorie: donnees.categorie,
-
-        prix: donnees.prix,
-
-        tarifs: donnees.tarifs,
-
-        image: donnees.image,
-
-        description: donnees.description
-
-    };
-
-    catalogue[index] = produitModifie;
-
-    if (!sauvegarderCatalogue()) {
-
-        catalogue[index] = ancienProduit;
-
-        return;
-
+    const bouton = document.querySelector('#form-produit [type="submit"]');
+    if (bouton) { bouton.disabled = true; bouton.textContent = "Enregistrement…"; }
+    try {
+        await sauvegarderProduitSupabase(donnees, produit);
+        fermerFormulaire();
+        alert("Produit modifié dans le catalogue partagé.");
+    } catch (erreur) {
+        console.error("Modification produit CALI29 :", erreur);
+        alert("La modification n'a pas pu être enregistrée dans Supabase : " + (erreur.message || "Erreur inconnue."));
+    } finally {
+        if (bouton) { bouton.disabled = false; bouton.textContent = "Enregistrer le produit"; }
     }
-
-    actualiserAffichage();
-
-    fermerFormulaire();
-
-    alert("Produit modifié avec succès.");
-
 }
-
 
 /* =========================================================
    17. SUPPRIMER UN PRODUIT
 ========================================================= */
 
-function supprimerProduit(id) {
-
-    const index = catalogue.findIndex(
-        produit => produit.id === id
-    );
-
-    if (index === -1) {
-
-        alert("Produit introuvable.");
-
-        return;
-
+async function supprimerProduit(id) {
+    const produit = catalogue.find(p => String(p.id) === String(id));
+    if (!produit) { alert("Produit introuvable."); return; }
+    if (!confirm(`Voulez-vous vraiment retirer "${produit.nom}" du catalogue ?`)) return;
+    if (!produit.uuid) { alert("Identifiant Supabase manquant pour ce produit."); return; }
+    try {
+        const { error } = await supabaseClient.from("products").update({ status: "archived" })
+            .eq("id", produit.uuid).eq("shop_id", CALI29_SHOP_ID);
+        if (error) throw error;
+        await chargerCatalogueSupabaseAdmin();
+        alert("Produit retiré du catalogue.");
+    } catch (erreur) {
+        console.error("Archivage produit CALI29 :", erreur);
+        alert("Impossible de retirer le produit : " + (erreur.message || "Erreur inconnue."));
     }
-
-    const produit = catalogue[index];
-
-    const confirmation = confirm(
-        `Voulez-vous vraiment supprimer "${produit.nom}" ?`
-    );
-
-    if (!confirmation) return;
-
-    catalogue.splice(index, 1);
-
-    if (!sauvegarderCatalogue()) {
-
-        catalogue.splice(index, 0, produit);
-
-        return;
-
-    }
-
-    actualiserAffichage();
-
-    alert("Produit supprimé.");
-
 }
-
 
 /* =========================================================
    18. ACTUALISER L'AFFICHAGE
@@ -1548,12 +1551,19 @@ function actualiserAffichage() {
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // Affichage initial
-    actualiserAffichage();
+    // Le catalogue partagé Supabase est la source de vérité de l’admin.
+    afficherEtatCatalogueAdmin("Chargement du catalogue partagé…");
+    chargerCatalogueSupabaseAdmin().catch(erreur => {
+        console.error("Chargement catalogue admin CALI29 :", erreur);
+        afficherEtatCatalogueAdmin("Catalogue Supabase indisponible : " + (erreur.message || "vérifie ta connexion et les droits administrateur."));
+    });
 
     // Chargement des commandes réelles depuis Supabase.
     chargerCommandesSupabase();
-
+    // Garder le tableau à jour lorsqu'il reste ouvert pendant l'arrivée d'une commande.
+    window.setInterval(() => {
+        if (!document.hidden) chargerCommandesSupabase();
+    }, 20000);
 
     // Recherche
     const recherche = document.getElementById(
