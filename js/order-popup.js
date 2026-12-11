@@ -4,11 +4,6 @@
    ENREGISTREMENT SUPABASE
 ========================================== */
 
-const ORDER_CONTACTS = {
-    telegram: "brestdrive",
-    signal: "https://signal.me/#eu/dpNJ7xgqOCOTjJOCXEovuih4RfIbpdbn7ZjRtp_UrMw7yRYkV0xP8I5YRehpa5_E"
-};
-
 const ORDER_FUNCTION = "enregistrer-commande";
 
 /* ==========================================
@@ -27,7 +22,10 @@ const orderSummary = document.getElementById("order-popup-summary");
 const orderOptions = document.getElementById("order-popup-options");
 const orderDescription = document.getElementById("order-popup-description");
 const copyOrderRecapButton = document.getElementById("copy-order-recap");
+const submitOrderButton = document.getElementById("submit-cali-order");
 const orderCopyFeedback = document.getElementById("order-copy-feedback");
+const orderSuccessCopyFeedback = document.getElementById("order-success-copy-feedback");
+const orderRecapFallback = document.getElementById("order-recap-fallback");
 
 const orderSuccess = document.getElementById("order-popup-success");
 const orderSuccessReference = document.getElementById("order-success-reference");
@@ -38,11 +36,8 @@ const orderFooter = document.getElementById("order-popup-footer");
 let coordonneesLivraison = null;
 let commandeEnCours = false;
 let commandeEnregistree = null;
-
-function avertissementSynchronisationTourneo(resultat) {
-    if (resultat?.tourneo_sync?.success === true) return "";
-    return "Attention : la commande est enregistrée sur CALI29, mais sa synchronisation avec TOURNEO est à vérifier.";
-}
+let cleIdempotenceCheckout = sessionStorage.getItem("cali29CheckoutKey") || "";
+let recapitulatifEnregistre = "";
 
 
 /* ==========================================
@@ -304,6 +299,11 @@ async function chargerAdresseClientConnecte() {
         champAdresse.value = profil.delivery_address || "";
         champCodePostal.value = profil.postal_code || "";
         champVille.value = profil.city || "";
+    const nom = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim();
+    const champNom = document.getElementById("delivery-name");
+    const champTelephone = document.getElementById("delivery-phone");
+    if (champNom && nom) champNom.value = nom;
+    if (champTelephone && profil.phone) champTelephone.value = profil.phone;
 
     } catch (error) {
         console.warn("CALI29 - Préremplissage adresse :", error);
@@ -319,7 +319,7 @@ async function ouvrirOrderPopup() {
     if (!orderPopup) return;
 
     if (!Array.isArray(panier) || panier.length === 0) {
-        alert("Ton panier est vide.");
+        window.caliToast("Ton panier est vide.");
         return;
     }
 
@@ -379,6 +379,8 @@ function recupererCoordonneesLivraison() {
     const ville = document.getElementById("delivery-city");
 
     return {
+        nom: document.getElementById("delivery-name")?.value.trim() || "",
+        telephone: document.getElementById("delivery-phone")?.value.trim() || "",
         adresse: adresse?.value.trim() || "",
         codePostal: codePostal?.value.trim() || "",
         ville: ville?.value.trim() || ""
@@ -478,7 +480,7 @@ function validerLivraison(event) {
     }
 
     if (!afficherRecapitulatifPopup()) {
-        alert("Impossible de récupérer le panier. Vérifie son contenu.");
+        window.caliToast("Impossible de récupérer le panier. Vérifie son contenu.");
         return;
     }
 
@@ -534,140 +536,6 @@ async function copierMessageCommande(message) {
    ANIMATION APRÈS COPIE DU RÉCAPITULATIF
 ========================================== */
 
-let orderCopyAnimationTimeout = null;
-
-function afficherAnimationCopieRecap() {
-    if (!copyOrderRecapButton) return;
-
-    if (!document.getElementById("order-copy-animation-style")) {
-        const style = document.createElement("style");
-        style.id = "order-copy-animation-style";
-        style.textContent = `
-            #copy-order-recap.order-copy-recap.is-copied {
-                border-color: rgba(104, 255, 190, .9) !important;
-                color: #aaffd6 !important;
-                background: rgba(37, 190, 125, .10) !important;
-                box-shadow: 0 0 0 3px rgba(76, 230, 157, .08),
-                            0 0 22px rgba(76, 230, 157, .18) !important;
-                animation: orderCopySuccess 420ms cubic-bezier(.2, .8, .2, 1);
-            }
-
-            #copy-order-recap.order-copy-recap.is-copied::before {
-                content: "✓";
-                display: inline-grid;
-                place-items: center;
-                width: 19px;
-                height: 19px;
-                flex: 0 0 19px;
-                border-radius: 50%;
-                background: rgba(76, 230, 157, .18);
-                color: #aaffd6;
-                font-size: 13px;
-                font-weight: 900;
-            }
-
-            #order-copy-feedback.order-copy-feedback.is-copied {
-                color: #aaffd6;
-                animation: orderCopyFeedbackIn 300ms ease both;
-            }
-
-            @keyframes orderCopySuccess {
-                0% { transform: scale(1); }
-                45% { transform: scale(1.045); }
-                100% { transform: scale(1); }
-            }
-
-            @keyframes orderCopyFeedbackIn {
-                from { opacity: 0; transform: translateY(5px); }
-                to { opacity: 1; transform: translateY(0); }
-            }
-
-            @media (prefers-reduced-motion: reduce) {
-                #copy-order-recap.order-copy-recap.is-copied,
-                #order-copy-feedback.order-copy-feedback.is-copied {
-                    animation: none;
-                }
-            }
-        `;
-        document.head.appendChild(style);
-    }
-
-    if (orderCopyAnimationTimeout) {
-        window.clearTimeout(orderCopyAnimationTimeout);
-    }
-
-    const texteInitial = copyOrderRecapButton.dataset.originalText ||
-        copyOrderRecapButton.textContent.trim();
-
-    copyOrderRecapButton.dataset.originalText = texteInitial;
-    copyOrderRecapButton.classList.remove("is-copied");
-    void copyOrderRecapButton.offsetWidth;
-
-    copyOrderRecapButton.textContent = "RÉCAPITULATIF COPIÉ";
-    copyOrderRecapButton.classList.add("is-copied");
-
-    if (orderCopyFeedback) {
-        orderCopyFeedback.textContent =
-            "Copié ! Revenez dans Telegram et collez le récapitulatif.";
-        orderCopyFeedback.classList.remove("is-copied");
-        void orderCopyFeedback.offsetWidth;
-        orderCopyFeedback.classList.add("is-copied");
-    }
-
-    orderCopyAnimationTimeout = window.setTimeout(() => {
-        copyOrderRecapButton.textContent = texteInitial;
-        copyOrderRecapButton.classList.remove("is-copied");
-
-        if (orderCopyFeedback) {
-            orderCopyFeedback.classList.remove("is-copied");
-        }
-
-        orderCopyAnimationTimeout = null;
-    }, 2400);
-}
-
-async function copierRecapitulatifPourTelegram() {
-    if (commandeEnCours) return;
-
-    const message = genererRecapitulatifCommande(
-        coordonneesLivraison
-    );
-
-    if (!message) return;
-
-    commandeEnCours = true;
-    verrouillerBoutonsContact(true);
-    if (copyOrderRecapButton) copyOrderRecapButton.disabled = true;
-    try {
-        const session = await recupererSessionClient();
-        if (!session?.user) throw new Error("Connecte-toi à ton compte avant de valider la commande.");
-        await copierMessageCommande(message);
-        const resultat = await enregistrerCommandeServeur(session);
-        const reference = resultat.order?.order_number || resultat.order?.reference || resultat.order?.id || "";
-        const avertissementSync = avertissementSynchronisationTourneo(resultat);
-        afficherAnimationCopieRecap();
-        if (orderSuccessReference) orderSuccessReference.textContent = reference ? "Commande n° " + reference : "Commande enregistrée";
-        if (orderSuccessMessage) orderSuccessMessage.textContent = avertissementSync
-            ? avertissementSync + " Colle quand même le récapitulatif copié dans Telegram pour nous la transmettre."
-            : "Ta commande est enregistrée. Colle maintenant le récapitulatif copié dans Telegram pour nous la transmettre.";
-        if (deliveryForm) deliveryForm.hidden = true;
-        if (orderSummary) orderSummary.hidden = true;
-        if (orderOptions) orderOptions.hidden = true;
-        if (orderSuccess) orderSuccess.hidden = false;
-        if (orderFooter) orderFooter.hidden = true;
-        if (typeof viderPanier === "function") viderPanier();
-    } catch (error) {
-        console.error("CALI29 - Validation de la commande :", error);
-        if (orderCopyFeedback) orderCopyFeedback.textContent = error.message || "Impossible d’enregistrer la commande.";
-        else alert(error.message || "Impossible d’enregistrer la commande.");
-    } finally {
-        commandeEnCours = false;
-        verrouillerBoutonsContact(false);
-        if (copyOrderRecapButton) copyOrderRecapButton.disabled = false;
-    }
-}
-
-
 /* ==========================================
    RÉCUPÉRER LA SESSION CLIENT
 ========================================== */
@@ -691,218 +559,141 @@ async function recupererSessionClient() {
    ENREGISTRER LA COMMANDE CÔTÉ SERVEUR
 ========================================== */
 
+/* ==========================================
+   CHOIX DU MOYEN DE CONTACT
+========================================== */
+
+/* ==========================================
+   INITIALISATION
+========================================== */
+
+// CALI29 records the order before showing success. The idempotency key persists
+// across retries in this tab, so a network retry cannot create a second order.
+function obtenirCleIdempotenceCheckout() {
+    if (!cleIdempotenceCheckout) {
+        cleIdempotenceCheckout = crypto.randomUUID();
+        sessionStorage.setItem("cali29CheckoutKey", cleIdempotenceCheckout);
+    }
+    return cleIdempotenceCheckout;
+}
+
+function construireRecapitulatifEnregistre(resultat) {
+    const ref = resultat?.order?.order_number || "Commande CALI29";
+    const lignes = Array.isArray(resultat?.items) ? resultat.items : [];
+    const totals = resultat?.totals || {};
+    const produits = lignes.map(item =>
+        `• ${item.product_name}${item.product_description ? ` — ${item.product_description}` : ""} × ${item.quantity} : ${formatOrderPrice(item.total_price)}`
+    );
+    return [
+        `MA COMMANDE ${ref}`,
+        "",
+        ...produits,
+        "",
+        `Sous-total : ${formatOrderPrice(totals.subtotal)}`,
+        `Réduction : -${formatOrderPrice(totals.discount)}`,
+        `Livraison : ${formatOrderPrice(totals.delivery_fee)}`,
+        `TOTAL : ${formatOrderPrice(totals.total)}`,
+        "",
+        `Livraison : ${coordonneesLivraison.adresse}, ${coordonneesLivraison.codePostal} ${coordonneesLivraison.ville}`,
+        `Destinataire : ${coordonneesLivraison.nom} · ${coordonneesLivraison.telephone}`
+    ].join("\n");
+}
+
+async function enregistrerEtConfirmerCommande() {
+    if (commandeEnCours || !coordonneesLivraison) return;
+    commandeEnCours = true;
+    if (submitOrderButton) {
+        submitOrderButton.disabled = true;
+        submitOrderButton.textContent = "ENREGISTREMENT…";
+    }
+    try {
+        const session = await recupererSessionClient();
+        const resultat = await enregistrerCommandeServeur(session);
+        recapitulatifEnregistre = construireRecapitulatifEnregistre(resultat);
+        const reference = resultat.order?.order_number || "Commande enregistrée";
+        if (orderSuccessReference) orderSuccessReference.textContent = `Référence : ${reference}`;
+        if (orderSuccessMessage) orderSuccessMessage.textContent =
+            "Votre commande a été enregistrée et transmise à notre équipe.";
+        const chatInfo = document.getElementById("order-chat-followup");
+        if (chatInfo) chatInfo.hidden = !session?.user;
+        if (orderSuccessCopyFeedback) orderSuccessCopyFeedback.textContent = "";
+        if (deliveryForm) deliveryForm.hidden = true;
+        if (orderSummary) orderSummary.hidden = true;
+        if (orderOptions) orderOptions.hidden = true;
+        if (orderSuccess) orderSuccess.hidden = false;
+        if (orderFooter) orderFooter.hidden = true;
+        sessionStorage.removeItem("cali29CheckoutKey");
+        cleIdempotenceCheckout = "";
+        if (typeof viderPanier === "function") viderPanier();
+        orderSuccessClose?.focus();
+    } catch (error) {
+        console.error("CALI29 — Enregistrement de commande :", error);
+        if (orderCopyFeedback) orderCopyFeedback.textContent = error.message || "Impossible d’enregistrer la commande.";
+        else window.caliToast?.(error.message || "Impossible d’enregistrer la commande.", "error");
+    } finally {
+        commandeEnCours = false;
+        if (submitOrderButton) {
+            submitOrderButton.disabled = false;
+            submitOrderButton.textContent = "CONFIRMER ET ENREGISTRER";
+        }
+    }
+}
+
+async function copierRecapitulatifPourTelegram() {
+    if (!commandeEnregistree || !recapitulatifEnregistre) return;
+    try {
+        await copierMessageCommande(recapitulatifEnregistre);
+        if (orderSuccessCopyFeedback) orderSuccessCopyFeedback.textContent =
+            "Récapitulatif copié. Vous pouvez l’envoyer à l’équipe sur Telegram.";
+        if (copyOrderRecapButton) {
+            copyOrderRecapButton.textContent = "RÉCAPITULATIF COPIÉ ✓";
+            copyOrderRecapButton.classList.add("is-copied");
+            window.setTimeout(() => {
+                copyOrderRecapButton.textContent = "COPIER MON RÉCAPITULATIF";
+                copyOrderRecapButton.classList.remove("is-copied");
+            }, 2400);
+        }
+    } catch (error) {
+        if (orderRecapFallback) {
+            orderRecapFallback.hidden = false;
+            orderRecapFallback.value = recapitulatifEnregistre;
+            orderRecapFallback.focus();
+            orderRecapFallback.select();
+        }
+        if (orderSuccessCopyFeedback) orderSuccessCopyFeedback.textContent =
+            "La copie automatique n’est pas disponible. Le texte est sélectionné : copiez-le manuellement.";
+    }
+}
+
 async function enregistrerCommandeServeur(session) {
-    if (commandeEnregistree) {
-        return commandeEnregistree;
-    }
-
-    if (!session?.access_token) {
-        throw new Error("Session client invalide. Reconnecte-toi.");
-    }
-
+    if (commandeEnregistree) return commandeEnregistree;
+    if (typeof supabaseClient === "undefined") throw new Error("La boutique ne peut pas contacter le serveur.");
     const articles = panier.map(article => ({
         id: article.id,
         grammage: article.grammage ?? null,
         quantite: Number(article.quantite)
     }));
-
-    const { data, error } = await supabaseClient.functions.invoke(
-        ORDER_FUNCTION,
-        {
-            body: {
-                items: articles,
-                livraison: coordonneesLivraison,
-                codePromo:
-                    typeof codePromoActif !== "undefined"
-                        ? codePromoActif
-                        : ""
-            },
-            headers: {
-                Authorization: "Bearer " + session.access_token
-            }
-        }
-    );
-
+    const body = {
+        items: articles,
+        livraison: coordonneesLivraison,
+        client: { nom: coordonneesLivraison.nom, telephone: coordonneesLivraison.telephone },
+        idempotencyKey: obtenirCleIdempotenceCheckout(),
+        codePromo: typeof codePromoActif !== "undefined" ? codePromoActif : ""
+    };
+    const options = { body };
+    if (session?.access_token) options.headers = { Authorization: `Bearer ${session.access_token}` };
+    const { data, error } = await supabaseClient.functions.invoke(ORDER_FUNCTION, options);
     if (error) {
-        let message = error.message || "Erreur lors de l'enregistrement.";
-
-        if (error.context && typeof error.context.json === "function") {
-            try {
-                const body = await error.context.json();
-
-                if (body?.error) {
-                    message = body.error;
-                }
-            } catch (_) {}
+        let message = error.message || "Erreur lors de l’enregistrement.";
+        if (error.context?.json) {
+            try { message = (await error.context.json())?.error || message; } catch (_) {}
         }
-
         throw new Error(message);
     }
-
-        if (!data?.success) {
-        throw new Error(
-            data?.error || "L'enregistrement de la commande a échoué."
-        );
-    }
-
+    if (!data?.success) throw new Error(data?.error || "L’enregistrement de la commande a échoué.");
     commandeEnregistree = data;
-
     return data;
 }
-
-
-/* ==========================================
-   VERROUILLER LES BOUTONS
-========================================== */
-
-function verrouillerBoutonsContact(verrouille) {
-    if (!orderPopup) return;
-
-    orderPopup.querySelectorAll("[data-contact]").forEach(button => {
-        button.disabled = verrouille;
-    });
-}
-
-
-/* ==========================================
-   CHOIX DU MOYEN DE CONTACT
-========================================== */
-
-async function envoyerCommande(platform) {
-    if (commandeEnCours) return;
-
-    if (!verifierMinimumAvantCommande()) {
-        afficherEtapeLivraison();
-        return;
-    }
-
-    const messageInitial = genererRecapitulatifCommande(
-        coordonneesLivraison
-    );
-
-    if (!messageInitial) return;
-
-    let fenetreContact = null;
-    let telegramOuvert = false;
-
-    if (platform === "telegram") {
-        const username = ORDER_CONTACTS.telegram.replace("@", "");
-
-        if (!username) {
-            alert("Configure ton identifiant Telegram dans order-popup.js.");
-            return;
-        }
-
-        const telegramUrl =
-            "https://t.me/" + username + "?text=" +
-            encodeURIComponent(messageInitial);
-
-        // Ouvrir directement le lien Telegram évite de laisser un onglet about:blank.
-        fenetreContact = window.open(telegramUrl, "_blank");
-
-        if (!fenetreContact) {
-            alert(
-                "Le navigateur a bloqué l'ouverture de Telegram. Autorise les fenêtres surgissantes puis réessaie."
-            );
-            return;
-        }
-    }
-
-    commandeEnCours = true;
-    verrouillerBoutonsContact(true);
-
-    try {
-        let message = messageInitial;
-
-        // Ouvrir Telegram immédiatement avec le récapitulatif prérempli.
-        // Ne pas attendre Supabase : cela peut empêcher le transfert du texte.
-        if (platform === "telegram") {
-            telegramOuvert = true;
-        }
-
-        const session = await recupererSessionClient();
-        let referenceCommande = null;
-        let commandeEnregistreeDansCompte = false;
-        let avertissementSync = "";
-
-        if (session?.user) {
-            const resultat = await enregistrerCommandeServeur(session);
-            avertissementSync = avertissementSynchronisationTourneo(resultat);
-
-            referenceCommande =
-                resultat.order?.order_number ||
-                resultat.order?.reference ||
-                resultat.order?.id ||
-                null;
-
-            commandeEnregistreeDansCompte = true;
-        }
-
-        if (platform === "signal") {
-            const lienSignal = ORDER_CONTACTS.signal;
-
-            if (!lienSignal || !lienSignal.startsWith("https://signal.me/")) {
-                throw new Error(
-                    "Configure ton lien Signal dans order-popup.js."
-                );
-            }
-
-            await copierMessageCommande(message);
-
-            window.open(lienSignal, "_blank");
-
-        } else if (platform !== "telegram") {
-            throw new Error("Moyen de contact inconnu.");
-        }
-
-        // Le transfert vers Telegram/Signal a réussi.
-        // Vider le panier via la fonction existante de panier.js.
-        if (typeof viderPanier === "function") {
-            viderPanier();
-        } else {
-            // Repli si la fonction du panier n'est pas chargée.
-            panier = [];
-
-            try {
-                localStorage.setItem("panierCali29", JSON.stringify(panier));
-            } catch (storageError) {
-                console.warn(
-                    "CALI29 - Impossible de sauvegarder le panier vide :",
-                    storageError
-                );
-            }
-
-            if (typeof actualiserPanier === "function") {
-                actualiserPanier();
-            }
-        }
-
-        // Fermer la popup de commande sans afficher de message.
-        fermerOrderPopup();
-        if (avertissementSync) alert(avertissementSync + " Le message Telegram reste disponible pour transmettre la commande.");
-
-    } catch (error) {
-        if (fenetreContact && !fenetreContact.closed && !telegramOuvert) {
-            fenetreContact.close();
-        }
-
-        console.error("CALI29 - Envoi commande :", error);
-
-        alert(
-            error.message ||
-            "Impossible de préparer la commande. Réessaie."
-        );
-
-    } finally {
-        commandeEnCours = false;
-        verrouillerBoutonsContact(false);
-    }
-}
-
-
-/* ==========================================
-   INITIALISATION
-========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
     if (!orderPopup) {
@@ -933,6 +724,8 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 
+    submitOrderButton?.addEventListener("click", enregistrerEtConfirmerCommande);
+
     orderPopup.querySelectorAll("[data-close-popup]").forEach(element => {
         element.addEventListener("click", fermerOrderPopup);
     });
@@ -947,9 +740,4 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    orderPopup.querySelectorAll("[data-contact]").forEach(button => {
-        button.addEventListener("click", () => {
-            envoyerCommande(button.dataset.contact);
-        });
-    });
 });

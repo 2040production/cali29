@@ -666,7 +666,7 @@ async function recommanderCommande(anciensArticles) {
     actualiserPanier();
 
     if (indisponibles.length > 0) {
-        alert(
+        window.caliToast(
             "Certains articles n'ont pas été ajoutés car ils ne sont plus disponibles :\n\n" +
             indisponibles.join("\n")
         );
@@ -1209,7 +1209,7 @@ function connecterBoutonFicheProduit() {
             );
 
             if (!tarif) {
-                alert("Sélectionne un volume proposé pour ce produit.");
+                window.caliToast("Sélectionne un volume proposé pour ce produit.");
                 return;
             }
 
@@ -1227,7 +1227,7 @@ function connecterBoutonFicheProduit() {
             const produit = obtenirProduitPanier(idProduit);
 
             if (Array.isArray(produit?.tarifs) && produit.tarifs.length > 0) {
-                alert("Sélectionne un volume proposé pour ce produit.");
+                window.caliToast("Sélectionne un volume proposé pour ce produit.");
             }
 
             return;

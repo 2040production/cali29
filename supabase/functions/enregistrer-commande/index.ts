@@ -7,7 +7,7 @@ const SHOP_ID = "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-checkout-idempotency-key",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -42,20 +42,18 @@ Deno.serve(async (req) => {
   try {
     const authorization = req.headers.get("Authorization");
 
-    if (!authorization?.startsWith("Bearer ")) {
-      return response({ success: false, error: "Connexion requise." }, 401);
-    }
-
-    const token = authorization.slice(7);
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7) : "";
 
     const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
-
-    if (!secretKeysRaw) {
-      throw new Error("Configuration serveur SUPABASE_SECRET_KEYS absente.");
+    let serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!serviceRoleKey && secretKeysRaw) {
+      try {
+        const secretKeys = JSON.parse(secretKeysRaw);
+        serviceRoleKey = secretKeys.default || secretKeys.service_role || "";
+      } catch {
+        console.error("SUPABASE_SECRET_KEYS n'est pas un JSON valide.");
+      }
     }
-
-    const secretKeys = JSON.parse(secretKeysRaw);
-    const serviceRoleKey = secretKeys["default"];
 
     if (!serviceRoleKey) {
       throw new Error("Clé secrète Supabase par défaut introuvable.");
@@ -68,46 +66,29 @@ Deno.serve(async (req) => {
       },
     });
 
-    // 1. Vérifier la session du client
-    const { data: authData, error: authError } =
-      await supabase.auth.getUser(token);
-
-    if (authError || !authData.user) {
-      console.error("ERREUR AUTHENTIFICATION :", authError);
-
-      return response({
-        success: false,
-        error: "Session invalide ou expirée.",
-      }, 401);
+    // Authenticated customers are linked to their account; guests are accepted too.
+    let user: { id: string; email?: string | null } | null = null;
+    let sessionToken = token;
+    try {
+      const jwtParts = token.split(".");
+      const payload = jwtParts.length === 3 ? JSON.parse(atob(jwtParts[1].replace(/-/g, "+").replace(/_/g, "/"))) : null;
+      if (!payload?.sub || payload.role === "anon") sessionToken = "";
+    } catch (_) { sessionToken = ""; }
+    if (sessionToken) {
+      const { data: authData, error: authError } = await supabase.auth.getUser(sessionToken);
+      if (authError || !authData.user) {
+        return response({ success: false, error: "Session invalide ou expirée." }, 401);
+      }
+      user = authData.user;
     }
 
-    const user = authData.user;
-
-    // 2. Récupérer le profil client
-    const { data: profil, error: profilError } = await supabase
-      .from("profiles")
-      .select("id, pseudo, first_name, last_name, phone")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profilError) {
-      console.error("ERREUR PROFIL SUPABASE :", {
-        code: profilError.code,
-        message: profilError.message,
-        details: profilError.details,
-        hint: profilError.hint,
-      });
-
-      throw new Error(
-        `Erreur profil Supabase : ${profilError.message} (${profilError.code})`
-      );
-    }
-
-    if (!profil) {
-      return response({
-        success: false,
-        error: "Profil client introuvable.",
-      }, 400);
+    let profil: any = null;
+    if (user) {
+      const { data, error } = await supabase.from("profiles")
+        .select("id, pseudo, first_name, last_name, phone")
+        .eq("id", user.id).maybeSingle();
+      if (error) throw new Error(`Impossible de vérifier le profil client : ${error.message}`);
+      profil = data;
     }
 
     // 3. Lire les données envoyées par le panier
@@ -116,6 +97,9 @@ Deno.serve(async (req) => {
     const items = body.items;
     const livraison = body.livraison;
     const codePromo = String(body.codePromo || "").trim().toUpperCase();
+    const idempotencyKey = String(body.idempotencyKey || req.headers.get("x-checkout-idempotency-key") || "");
+    const nomSaisi = String(body.client?.nom || "").trim();
+    const telephoneSaisi = String(body.client?.telephone || "").trim();
 
     if (!Array.isArray(items) || items.length === 0) {
       return response({
@@ -143,6 +127,46 @@ Deno.serve(async (req) => {
       }, 400);
     }
 
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      return response({ success: false, error: "Identifiant de commande invalide. Recharge le panier et réessaie." }, 400);
+    }
+
+    // A retry after a timeout must return the already saved order, even if a
+    // product or delivery rule changed between the first request and retry.
+    const { data: existingOrder, error: existingOrderError } = await supabase
+      .from("orders")
+      .select("id, order_number, customer_id, subtotal, discount, delivery_fee, total")
+      .eq("idempotency_key", idempotencyKey)
+      .maybeSingle();
+    if (existingOrderError) throw new Error(`Impossible de vérifier une commande déjà enregistrée : ${existingOrderError.message}`);
+    if (existingOrder) {
+      if (existingOrder.customer_id && existingOrder.customer_id !== user?.id) {
+        return response({ success: false, error: "Cette commande appartient à un autre compte." }, 403);
+      }
+      const { data: existingItems, error: existingItemsError } = await supabase
+        .from("order_items")
+        .select("product_id, product_name, product_description, quantity, unit_price, total_price")
+        .eq("order_id", existingOrder.id);
+      if (existingItemsError) throw new Error(`Impossible de relire la commande enregistrée : ${existingItemsError.message}`);
+      return response({
+        success: true,
+        order: { id: existingOrder.id, order_number: existingOrder.order_number, duplicate: true },
+        items: existingItems || [],
+        totals: {
+          subtotal: Number(existingOrder.subtotal),
+          discount: Number(existingOrder.discount),
+          delivery_fee: Number(existingOrder.delivery_fee),
+          total: Number(existingOrder.total),
+        },
+      });
+    }
+
+    const nomClient = [profil?.first_name, profil?.last_name].filter(Boolean).join(" ").trim() || profil?.pseudo || nomSaisi;
+    const telephoneClient = profil?.phone || telephoneSaisi;
+    if (!nomClient || nomClient.length > 160 || !telephoneClient || telephoneClient.length > 40) {
+      return response({ success: false, error: "Indique le nom et le téléphone du destinataire." }, 400);
+    }
+
     // 4. Récupérer les produits publiés de CALI29
     const { data: produits, error: produitsError } = await supabase
       .from("products")
@@ -153,6 +177,7 @@ Deno.serve(async (req) => {
         description,
         price,
         status,
+        track_stock,
         product_prices (
           quantity_min,
           quantity_max,
@@ -247,6 +272,7 @@ Deno.serve(async (req) => {
         quantity: quantite,
         unit_price: prixUnitaire,
         total_price: totalLigne,
+        stock_quantity: produit.track_stock ? (grammage ?? 1) * quantite : null,
       });
 
       sousTotal += totalLigne;
@@ -254,29 +280,56 @@ Deno.serve(async (req) => {
 
     sousTotal = arrondir(sousTotal);
 
-    // 6. Frais de livraison et minimum
+    // 6. Delivery prices and minimums are read from live CALI29 settings.
+    const { data: settingsRow, error: settingsError } = await supabase.from("shop_settings")
+      .select("settings").eq("shop_id", SHOP_ID).maybeSingle();
+    if (settingsError) throw new Error(`Impossible de lire les paramètres de livraison : ${settingsError.message}`);
+    const settings = settingsRow?.settings || {};
     const villeNormalisee = normaliserVille(livraison.ville);
-    const fraisLivraison = villeNormalisee === "brest" ? 0 : 10;
-
-    if (villeNormalisee === "brest" && sousTotal < 30) {
-      return response({
-        success: false,
-        error: "Le minimum de commande à Brest est de 30 €.",
-      }, 400);
+    const minimumMap = settings.minimum_order_by_city || {};
+    const minimum = Number(minimumMap[villeNormalisee] ?? minimumMap.default ?? 0);
+    if (Number.isFinite(minimum) && sousTotal < minimum) {
+      return response({ success: false, error: `Minimum de commande requis à ${livraison.ville} : ${minimum} €.` }, 400);
     }
 
-    // 7. Vérifier le code promo connu actuellement
+    const { data: methods, error: methodsError } = await supabase.from("delivery_methods")
+      .select("id,name,fee,free_from").eq("shop_id", SHOP_ID).eq("active", true);
+    if (methodsError) throw new Error(`Impossible de lire les modes de livraison : ${methodsError.message}`);
+    const deliveryMethod = (methods || []).find((m: any) => /domicile|livraison/i.test(m.name || ""))
+      || (methods || []).find((m: any) => !/retrait|collect/i.test(m.name || ""));
+    if (!deliveryMethod) return response({ success: false, error: "Aucun mode de livraison n’est disponible actuellement." }, 409);
+
+    const { data: exactZone, error: zoneError } = await supabase.from("delivery_zones")
+      .select("city,surcharge").eq("shop_id", SHOP_ID).eq("active", true)
+      .ilike("city", String(livraison.ville).trim()).maybeSingle();
+    if (zoneError) throw new Error(`Impossible de vérifier la zone de livraison : ${zoneError.message}`);
+    const { data: defaultZone, error: defaultZoneError } = await supabase.from("delivery_zones")
+      .select("surcharge").eq("shop_id", SHOP_ID).eq("active", true).is("city", null).maybeSingle();
+    if (defaultZoneError) throw new Error(`Impossible de vérifier la zone de livraison : ${defaultZoneError.message}`);
+    if (!exactZone && !defaultZone) return response({ success: false, error: `La livraison n’est pas encore configurée à ${livraison.ville}.` }, 400);
+    const surcharge = Number(exactZone?.surcharge ?? defaultZone?.surcharge ?? 0);
+    const gratuiteDepuis = deliveryMethod.free_from == null ? null : Number(deliveryMethod.free_from);
+    const fraisLivraison = gratuiteDepuis !== null && sousTotal >= gratuiteDepuis
+      ? 0 : arrondir(Number(deliveryMethod.fee || 0) + surcharge);
+
+    // 7. Validate promotions against database rules, never client-supplied prices.
     let reduction = 0;
 
     if (codePromo) {
-      if (codePromo !== "BIENVENUE10") {
-        return response({
-          success: false,
-          error: "Code promo invalide.",
-        }, 400);
+      const now = new Date().toISOString();
+      const { data: promo, error: promoError } = await supabase.from("cali29_discount_codes")
+        .select("code,discount_type,discount_value,minimum_subtotal,starts_at,ends_at,is_active")
+        .eq("shop_id", SHOP_ID).eq("code", codePromo).maybeSingle();
+      if (promoError) throw new Error(`Impossible de vérifier le code promo : ${promoError.message}`);
+      if (!promo || !promo.is_active || (promo.starts_at && promo.starts_at > now) || (promo.ends_at && promo.ends_at < now)) {
+        return response({ success: false, error: "Code promo invalide ou expiré." }, 400);
       }
-
-      reduction = arrondir(sousTotal * 0.10);
+      if (sousTotal < Number(promo.minimum_subtotal || 0)) {
+        return response({ success: false, error: `Montant minimum requis pour ce code : ${Number(promo.minimum_subtotal).toFixed(2)} €.` }, 400);
+      }
+      reduction = promo.discount_type === "percentage"
+        ? arrondir(sousTotal * Math.min(Number(promo.discount_value), 100) / 100)
+        : arrondir(Math.min(sousTotal, Number(promo.discount_value)));
     }
 
     const total = Math.max(
@@ -284,29 +337,25 @@ Deno.serve(async (req) => {
       arrondir(sousTotal - reduction + fraisLivraison)
     );
 
-    // 8. Préparer le nom client
-    const nomClient =
-      [profil.first_name, profil.last_name]
-        .filter(Boolean)
-        .join(" ")
-        .trim() ||
-      profil.pseudo ||
-      "Client CALI29";
-
+    // 8. Prepare validated customer and address fields.
     const adresseLivraison = {
-      adresse: String(livraison.adresse).trim(),
-      codePostal: String(livraison.codePostal).trim(),
-      ville: String(livraison.ville).trim(),
+      adresse: String(livraison.adresse).trim().slice(0, 240),
+      codePostal: String(livraison.codePostal).trim().slice(0, 20),
+      ville: String(livraison.ville).trim().slice(0, 100),
+      instructions: String(livraison.instructions || "").trim().slice(0, 500),
     };
 
     // 9. Enregistrer la commande et ses lignes en une transaction SQL
     const { data: resultat, error: insertionError } = await supabase.rpc(
-      "enregistrer_commande_cali29",
+      "enregistrer_commande_cali29_v2",
       {
-        p_customer_id: user.id,
+        p_idempotency_key: idempotencyKey,
+        p_customer_id: user?.id || null,
         p_customer_name: nomClient,
-        p_customer_email: null,
-        p_customer_phone: profil.phone || null,
+        p_customer_email: user?.email || null,
+        p_customer_phone: telephoneClient,
+        p_delivery_method_id: deliveryMethod.id,
+        p_delivery_method_name: deliveryMethod.name,
         p_delivery_address: adresseLivraison,
         p_subtotal: sousTotal,
         p_delivery_fee: fraisLivraison,
@@ -333,9 +382,11 @@ Deno.serve(async (req) => {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-cali29-token": tourneoToken },
           body: JSON.stringify({
-            reference: String(resultat?.id || resultat?.order_id || resultat),
+            reference: String(resultat?.order_number || resultat?.id || resultat?.order_id || resultat),
+            cali29_order_id: resultat?.id || resultat?.order_id || null,
+            source_system: "cali29",
             customer_name: nomClient,
-            customer_phone: profil.phone || "",
+            customer_phone: telephoneClient,
             delivery: { ...adresseLivraison, instructions: String(livraison.instructions || "") },
             items: lignesCommande.map((item: any) => ({
               name: item.product_name,
@@ -363,6 +414,7 @@ Deno.serve(async (req) => {
     return response({
       success: true,
       order: resultat,
+      items: lignesCommande,
       tourneo_sync: tourneoSync,
       totals: { subtotal: sousTotal, discount: reduction, delivery_fee: fraisLivraison, total },
     });

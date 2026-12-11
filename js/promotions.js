@@ -8,7 +8,7 @@
    1. CODES PROMO
 ========================================== */
 
-const PROMOTIONS = [
+let PROMOTIONS = [
     {
         code: "BIENVENUE10",
         actif: true,
@@ -22,6 +22,37 @@ const PROMOTIONS = [
         dateFin: null
     }
 ];
+
+async function chargerPromotionsSupabase() {
+    if (typeof supabaseClient === "undefined") return;
+    const { data, error } = await supabaseClient
+        .from("cali29_discount_codes")
+        .select("code,discount_type,discount_value,minimum_subtotal,starts_at,ends_at,is_active")
+        .eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc")
+        .eq("is_active", true);
+    if (error) {
+        console.warn("Codes promotionnels CALI29 non actualisés :", error.message);
+        return;
+    }
+    PROMOTIONS = (data || []).map(promo => ({
+        code: promo.code,
+        actif: promo.is_active,
+        type: promo.discount_type === "percentage" ? "pourcentage" : "fixe",
+        valeur: Number(promo.discount_value),
+        montantMinimum: Number(promo.minimum_subtotal || 0),
+        villesAutorisees: [],
+        produitsAutorises: [],
+        categoriesAutorisees: [],
+        dateDebut: promo.starts_at ? String(promo.starts_at).slice(0, 10) : null,
+        dateFin: promo.ends_at ? String(promo.ends_at).slice(0, 10) : null
+    }));
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { void chargerPromotionsSupabase(); });
+} else {
+    void chargerPromotionsSupabase();
+}
 
 /* ==========================================
    2. OFFRES SPÉCIALES

@@ -110,6 +110,32 @@ function obtenirArticlesCommande() {
    MINIMUM DE COMMANDE
 ========================================== */
 
+let configurationCommande = { minimums: {}, method: null, zones: [] };
+
+async function chargerConfigurationCommande() {
+    if (typeof supabaseClient === "undefined") return;
+    try {
+        const [settingsResult, methodsResult, zonesResult] = await Promise.all([
+            supabaseClient.from("shop_settings").select("settings").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").maybeSingle(),
+            supabaseClient.from("delivery_methods").select("name,fee,free_from").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").eq("active", true),
+            supabaseClient.from("delivery_zones").select("city,surcharge").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").eq("active", true)
+        ]);
+        if (settingsResult.error) throw settingsResult.error;
+        if (methodsResult.error) throw methodsResult.error;
+        if (zonesResult.error) throw zonesResult.error;
+        const settings = settingsResult.data?.settings || {};
+        configurationCommande = {
+            minimums: settings.minimum_order_by_city || {},
+            method: (methodsResult.data || []).find(item => /domicile|livraison/i.test(item.name || ""))
+                || (methodsResult.data || []).find(item => !/retrait|collect/i.test(item.name || ""))
+                || null,
+            zones: zonesResult.data || []
+        };
+    } catch (error) {
+        console.warn("Règles de livraison non chargées; le serveur vérifiera les montants définitifs.", error);
+    }
+}
+
 function obtenirMinimumCommande(livraison) {
     if (!livraison || !livraison.ville) {
         return null;
@@ -117,11 +143,8 @@ function obtenirMinimumCommande(livraison) {
 
     const ville = normaliserVilleCommande(livraison.ville);
 
-    if (ville === "brest") {
-        return 30;
-    }
-
-    return null;
+    const minimum = configurationCommande.minimums[ville] ?? configurationCommande.minimums.default;
+    return Number.isFinite(Number(minimum)) ? Number(minimum) : null;
 }
 
 
@@ -164,7 +187,14 @@ function calculerFraisLivraison(livraison) {
 
     const ville = normaliserVilleCommande(livraison.ville);
 
-    return ville === "brest" ? 0 : 10;
+    const method = configurationCommande.method;
+    const zone = configurationCommande.zones.find(item =>
+        item.city && normaliserVilleCommande(item.city) === ville
+    ) || configurationCommande.zones.find(item => item.city === null);
+    const subtotal = (typeof obtenirArticlesCommande === "function" ? obtenirArticlesCommande() : [])
+        .reduce((sum, item) => sum + (Number(item.sousTotal) || 0), 0);
+    if (method?.free_from != null && subtotal >= Number(method.free_from)) return 0;
+    return Math.max(0, Number(method?.fee || 0) + Number(zone?.surcharge || 0));
 }
 
 
@@ -355,7 +385,7 @@ function genererRecapitulatifCommande(livraison = null) {
     const details = calculerDetailsCommande(livraison);
 
     if (!details) {
-        alert("Ton panier est vide ou contient des articles invalides.");
+        window.caliToast("Ton panier est vide ou contient des articles invalides.");
         return null;
     }
 
@@ -367,7 +397,7 @@ function genererRecapitulatifCommande(livraison = null) {
         livraison.ville &&
         details.commandeMinimumAtteint === false
     ) {
-        alert(
+        window.caliToast(
             "Le minimum de commande pour cette ville est de " +
             formaterPrix(details.minimumCommande) +
             ". Il manque " +
@@ -468,7 +498,7 @@ function genererRecapitulatifCommande(livraison = null) {
 
 function ouvrirTelegram() {
     if (!TELEGRAM_USERNAME) {
-        alert("Configure ton identifiant Telegram dans commande.js.");
+        window.caliToast("Configure ton identifiant Telegram dans commande.js.");
         return;
     }
 
@@ -491,6 +521,7 @@ function ouvrirTelegram() {
 ========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
+    chargerConfigurationCommande();
     // Le bouton commander-panier est géré par order-popup.js.
 
     const boutonCommande = document.getElementById("commander");

@@ -206,7 +206,7 @@ function sauvegarderCatalogue() {
             erreur
         );
 
-        alert(
+        window.caliToast(
             "Impossible d'enregistrer le catalogue. " +
             "Vérifie les paramètres de stockage de ton navigateur."
         );
@@ -664,10 +664,11 @@ function afficherListeCommandes() {
 
     const statuts = [
         { valeur: "pending", texte: "En attente" },
-        { valeur: "confirmed", texte: "Confirmée / prise en charge" },
+        { valeur: "confirmed", texte: "Validée" },
         { valeur: "preparing", texte: "En préparation" },
-        { valeur: "shipped", texte: "Expédiée" },
-        { valeur: "completed", texte: "Terminée" },
+        { valeur: "shipped", texte: "En livraison" },
+        { valeur: "completed", texte: "Livrée" },
+        { valeur: "rejected", texte: "Refusée" },
         { valeur: "cancelled", texte: "Annulée" }
     ];
 
@@ -705,7 +706,15 @@ function afficherListeCommandes() {
                 commande.order_number || String(commande.id).slice(0, 8);
 
             const tdClient = document.createElement("td");
-            tdClient.textContent = commande.customer_name || "Client";
+            const clientInfo = document.createElement("div");
+            clientInfo.className = "cali-order-client-info";
+            const clientName = document.createElement("strong");
+            clientName.textContent = commande.customer_name || "Client";
+            const clientStatus = document.createElement("small");
+            clientStatus.textContent = commande.customer_id ? "Compte connecté" : "Commande invitée";
+            clientInfo.append(clientName, clientStatus);
+            if (commande.customer_phone) { const phone=document.createElement("small"); phone.textContent=commande.customer_phone; clientInfo.appendChild(phone); }
+            tdClient.appendChild(clientInfo);
 
             const tdDate = document.createElement("td");
             tdDate.textContent = formatDateAdmin(commande.created_at);
@@ -747,6 +756,19 @@ function afficherListeCommandes() {
                 tdRecap.appendChild(listeArticles);
             } else {
                 tdRecap.textContent = "Détail indisponible";
+            }
+            const adresse = commande.delivery_address || {};
+            const delivery = document.createElement("small");
+            delivery.className = "cali-order-delivery-info";
+            delivery.textContent = [adresse.adresse, adresse.codePostal, adresse.ville].filter(Boolean).join(", ") || "Adresse de livraison indisponible";
+            tdRecap.appendChild(delivery);
+            if (commande.chatStatus) {
+                const chat = document.createElement("small");
+                chat.className = "cali-order-chat-info";
+                chat.textContent = `Discussion ${commande.chatStatus === "open" ? "ouverte" : "clôturée"}${commande.chatUnread ? ` · ${commande.chatUnread} non lu${commande.chatUnread > 1 ? "s" : ""}` : ""}`;
+                tdRecap.appendChild(chat);
+            } else if (commande.customer_id) {
+                const noChat = document.createElement("small"); noChat.className="cali-order-chat-info"; noChat.textContent="Discussion après validation"; tdRecap.appendChild(noChat);
             }
 
             const tdAction = document.createElement("td");
@@ -794,7 +816,7 @@ async function modifierStatutCommande(
     );
 
     if (!commande) {
-        alert("Commande introuvable.");
+        window.caliToast("Commande introuvable.");
         return;
     }
 
@@ -806,11 +828,12 @@ async function modifierStatutCommande(
         "preparing",
         "shipped",
         "completed",
+        "rejected",
         "cancelled"
     ];
 
     if (!statutsAutorises.includes(nouveauStatut)) {
-        alert("Statut invalide.");
+        window.caliToast("Statut invalide.");
         return;
     }
 
@@ -819,8 +842,9 @@ async function modifierStatutCommande(
     }
 
     if (nouveauStatut === "cancelled") {
-        const confirmation = confirm(
-            "Voulez-vous vraiment annuler cette commande ?"
+        const confirmation = await window.caliConfirm(
+            "Voulez-vous vraiment annuler cette commande ?",
+            { title: "Annuler la commande", confirmLabel: "Annuler la commande" }
         );
 
         if (!confirmation) {
@@ -833,31 +857,23 @@ async function modifierStatutCommande(
     bouton.textContent = "Enregistrement…";
 
     try {
-        const { data, error } = await supabaseClient
-            .from("orders")
-            .update({
-                status: nouveauStatut
-            })
-            .eq("id", commande.id)
-            .eq("shop_id", CALI29_SHOP_ID)
-            .select("id, status")
-            .maybeSingle();
+        const { data, error } = await supabaseClient.rpc("admin_update_cali29_order_status", {
+            p_order_id: commande.id,
+            p_status: nouveauStatut,
+            p_note: ""
+        });
 
         if (error) {
             throw error;
         }
 
-        if (!data) {
-            throw new Error(
-                "Aucune commande modifiée. Vérifie les droits Supabase et les règles RLS."
-            );
-        }
-
-        commande.status = data.status;
+        if (!data) throw new Error("La commande n’a pas été modifiée.");
+        commande.status = data;
 
         afficherListeCommandes();
+        void chargerCommandesSupabase();
 
-        alert("Statut de la commande mis à jour.");
+        window.caliToast("Statut de la commande mis à jour.");
 
     } catch (erreur) {
         console.error(
@@ -870,7 +886,7 @@ async function modifierStatutCommande(
         bouton.disabled = false;
         bouton.textContent = "Enregistrer";
 
-        alert(
+        window.caliToast(
             "Impossible de modifier le statut : " +
             (erreur.message || "Erreur inconnue.")
         );
@@ -943,6 +959,7 @@ async function chargerCommandesSupabase() {
                 customer_name,
                 customer_email,
                 customer_phone,
+                delivery_address,
                 subtotal,
                 delivery_fee,
                 discount,
@@ -964,6 +981,10 @@ async function chargerCommandesSupabase() {
             ? commandes
             : [];
 
+        const commandesEnAttente = commandesSupabase.filter(item => item.status === "pending").length;
+        const compteurAttente = document.getElementById("admin-order-unread");
+        if (compteurAttente) { compteurAttente.hidden = commandesEnAttente === 0; compteurAttente.textContent = String(commandesEnAttente); }
+
         lignesCommandesSupabase = [];
 
         // Charger les lignes de commande pour les statistiques.
@@ -972,6 +993,21 @@ async function chargerCommandesSupabase() {
         const ids = commandesSupabase
             .map(commande => commande.id)
             .filter(Boolean);
+
+        if (ids.length) {
+            const { data: chats, error: chatsError } = await supabaseClient.from("order_chats")
+                .select("id,order_id,status,admin_last_read_at").in("order_id", ids);
+            if (!chatsError && chats?.length) {
+                const { data: chatMessages } = await supabaseClient.from("order_chat_messages")
+                    .select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat => chat.id));
+                commandesSupabase.forEach(order => {
+                    const chat = chats.find(item => item.order_id === order.id);
+                    if (!chat) return;
+                    order.chatStatus = chat.status;
+                    order.chatUnread = (chatMessages || []).filter(message => message.chat_id === chat.id && message.sender_role === "customer" && (!chat.admin_last_read_at || message.created_at > chat.admin_last_read_at)).length;
+                });
+            }
+        }
 
         try {
 
@@ -1258,7 +1294,7 @@ function recupererTarifs() {
 
     if (lignes.length === 0) {
 
-        alert("Ajoute au moins un tarif dégressif.");
+        window.caliToast("Ajoute au moins un tarif dégressif.");
 
         return null;
 
@@ -1283,7 +1319,7 @@ function recupererTarifs() {
             prix <= 0
         ) {
 
-            alert("Vérifie les grammages et les prix.");
+            window.caliToast("Vérifie les grammages et les prix.");
 
             return null;
 
@@ -1349,7 +1385,7 @@ function produitValide(produit) {
 
     if (!produit.nom) {
 
-        alert("Le nom du produit est obligatoire.");
+        window.caliToast("Le nom du produit est obligatoire.");
 
         return false;
 
@@ -1357,7 +1393,7 @@ function produitValide(produit) {
 
     if (!produit.categorie) {
 
-        alert("Choisis une catégorie.");
+        window.caliToast("Choisis une catégorie.");
 
         return false;
 
@@ -1368,7 +1404,7 @@ function produitValide(produit) {
         produit.prix <= 0
     ) {
 
-        alert("Le prix doit être supérieur à zéro.");
+        window.caliToast("Le prix doit être supérieur à zéro.");
 
         return false;
 
@@ -1395,10 +1431,10 @@ async function ajouterProduit() {
     try {
         await sauvegarderProduitSupabase(donnees);
         fermerFormulaire();
-        alert("Produit ajouté au catalogue partagé.");
+        window.caliToast("Produit ajouté au catalogue partagé.");
     } catch (erreur) {
         console.error("Enregistrement produit CALI29 :", erreur);
-        alert("Le produit n'a pas pu être enregistré dans Supabase : " + (erreur.message || "Erreur inconnue."));
+        window.caliToast("Le produit n'a pas pu être enregistré dans Supabase : " + (erreur.message || "Erreur inconnue."));
     } finally {
         if (bouton) { bouton.disabled = false; bouton.textContent = "Enregistrer le produit"; }
     }
@@ -1416,7 +1452,7 @@ function modifierProduit(id) {
 
     if (!produit) {
 
-        alert("Produit introuvable.");
+        window.caliToast("Produit introuvable.");
 
         return;
 
@@ -1493,7 +1529,7 @@ function modifierProduit(id) {
 
 async function enregistrerModification(id) {
     const produit = catalogue.find(p => String(p.id) === String(id));
-    if (!produit) { alert("Produit introuvable."); return; }
+    if (!produit) { window.caliToast("Produit introuvable."); return; }
     const donnees = recupererDonneesFormulaire();
     if (!produitValide(donnees)) return;
     const bouton = document.querySelector('#form-produit [type="submit"]');
@@ -1501,10 +1537,10 @@ async function enregistrerModification(id) {
     try {
         await sauvegarderProduitSupabase(donnees, produit);
         fermerFormulaire();
-        alert("Produit modifié dans le catalogue partagé.");
+        window.caliToast("Produit modifié dans le catalogue partagé.");
     } catch (erreur) {
         console.error("Modification produit CALI29 :", erreur);
-        alert("La modification n'a pas pu être enregistrée dans Supabase : " + (erreur.message || "Erreur inconnue."));
+        window.caliToast("La modification n'a pas pu être enregistrée dans Supabase : " + (erreur.message || "Erreur inconnue."));
     } finally {
         if (bouton) { bouton.disabled = false; bouton.textContent = "Enregistrer le produit"; }
     }
@@ -1516,18 +1552,18 @@ async function enregistrerModification(id) {
 
 async function supprimerProduit(id) {
     const produit = catalogue.find(p => String(p.id) === String(id));
-    if (!produit) { alert("Produit introuvable."); return; }
-    if (!confirm(`Voulez-vous vraiment retirer "${produit.nom}" du catalogue ?`)) return;
-    if (!produit.uuid) { alert("Identifiant Supabase manquant pour ce produit."); return; }
+    if (!produit) { window.caliToast("Produit introuvable."); return; }
+    if (!(await window.caliConfirm(`Voulez-vous vraiment retirer "${produit.nom}" du catalogue ?`, { title: "Retirer le produit", confirmLabel: "Retirer" }))) return;
+    if (!produit.uuid) { window.caliToast("Identifiant Supabase manquant pour ce produit."); return; }
     try {
         const { error } = await supabaseClient.from("products").update({ status: "archived" })
             .eq("id", produit.uuid).eq("shop_id", CALI29_SHOP_ID);
         if (error) throw error;
         await chargerCatalogueSupabaseAdmin();
-        alert("Produit retiré du catalogue.");
+        window.caliToast("Produit retiré du catalogue.");
     } catch (erreur) {
         console.error("Archivage produit CALI29 :", erreur);
-        alert("Impossible de retirer le produit : " + (erreur.message || "Erreur inconnue."));
+        window.caliToast("Impossible de retirer le produit : " + (erreur.message || "Erreur inconnue."));
     }
 }
 
@@ -1554,6 +1590,222 @@ function actualiserAffichage() {
    19. INITIALISATION
 ========================================================= */
 
+let chatAdminSelectionne = null;
+const notificationsAffichees = new Set();
+
+function formaterDateAdmin(date) {
+    return date ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(date)) : "—";
+}
+
+async function chargerNotificationsAdmin() {
+    const host = document.getElementById("admin-notification-list");
+    if (!host || typeof supabaseClient === "undefined") return;
+    const { data, error } = await supabaseClient.from("admin_notifications")
+        .select("id,event_type,order_id,chat_id,title,body,created_at,read_at")
+        .eq("shop_id", CALI29_SHOP_ID).order("created_at", { ascending: false }).limit(30);
+    if (error) { host.textContent = "Notifications momentanément indisponibles."; console.warn("Notifications CALI29", error); return; }
+    const rows = data || [];
+    host.replaceChildren();
+    if (!rows.length) { host.textContent = "Aucune notification pour le moment."; return; }
+    rows.forEach(row => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `cali-admin-notification${row.read_at ? " is-read" : " is-unread"}`;
+        const title = document.createElement("strong"); title.textContent = row.title;
+        const body = document.createElement("span"); body.textContent = row.body || "";
+        const date = document.createElement("small"); date.textContent = formaterDateAdmin(row.created_at);
+        button.append(title, body, date);
+        button.addEventListener("click", async () => {
+            if (!row.read_at) {
+                await supabaseClient.from("admin_notifications").update({ read_at: new Date().toISOString() }).eq("id", row.id);
+                row.read_at = new Date().toISOString();
+            }
+            if (row.chat_id) { history.replaceState(null, "", "#discussions"); document.querySelector('[data-admin-tab="discussions"]')?.click(); await ouvrirDiscussionAdmin(row.chat_id); }
+            else if (row.order_id) { history.replaceState(null, "", "#commandes"); document.querySelector('[data-admin-tab="commandes"]')?.click(); }
+            void chargerNotificationsAdmin();
+        });
+        host.appendChild(button);
+    });
+}
+
+async function chargerDiscussionsAdmin() {
+    const host = document.getElementById("admin-chat-list");
+    if (!host || typeof supabaseClient === "undefined") return;
+    const { data, error } = await supabaseClient.from("order_chats")
+        .select("id,order_id,status,close_reason,opened_at,closed_at,admin_last_read_at,orders!inner(order_number,customer_name,status,shop_id)")
+        .eq("orders.shop_id", CALI29_SHOP_ID).order("updated_at", { ascending: false }).limit(200);
+    if (error) { host.textContent = "Impossible de charger les discussions."; console.error("Discussions CALI29", error); return; }
+    const chats = data || [];
+    host.replaceChildren();
+    if (!chats.length) { host.textContent = "Aucune discussion. Elles s’ouvrent après validation d’une commande client authentifié."; return; }
+    const messageResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat => chat.id));
+    const messages = messageResult.data || [];
+    let totalUnread = 0;
+    chats.forEach(chat => {
+        const unread = messages.filter(message => message.chat_id === chat.id && message.sender_role === "customer" && (!chat.admin_last_read_at || message.created_at > chat.admin_last_read_at)).length;
+        totalUnread += unread;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "cali-admin-chat-entry";
+        button.classList.toggle("is-active", chatAdminSelectionne === chat.id);
+        const title = document.createElement("strong"); title.textContent = chat.orders?.order_number || "Commande CALI29";
+        const name = document.createElement("span"); name.textContent = chat.orders?.customer_name || "Client";
+        const state = document.createElement("small"); state.textContent = chat.status === "open" ? "Discussion ouverte" : "Discussion clôturée";
+        button.append(title, name, state);
+        if (unread) { const badge = document.createElement("b"); badge.className = "cali-chat-unread-badge"; badge.textContent = String(unread); button.appendChild(badge); }
+        button.addEventListener("click", () => ouvrirDiscussionAdmin(chat.id));
+        host.appendChild(button);
+    });
+    const badge = document.getElementById("admin-chat-unread");
+    if (badge) { badge.hidden = totalUnread === 0; badge.textContent = String(totalUnread); }
+    if (chatAdminSelectionne && chats.some(chat => chat.id === chatAdminSelectionne)) void afficherDiscussionAdmin(chats.find(chat => chat.id === chatAdminSelectionne));
+}
+
+async function ouvrirDiscussionAdmin(chatId) {
+    chatAdminSelectionne = chatId;
+    await afficherDiscussionAdmin(null);
+    await supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chatId });
+    await chargerDiscussionsAdmin();
+}
+
+async function afficherDiscussionAdmin(chat) {
+    const host = document.getElementById("admin-chat-detail");
+    if (!host || !chatAdminSelectionne) return;
+    if (!chat) {
+        const { data, error } = await supabaseClient.from("order_chats")
+            .select("id,order_id,status,close_reason,orders!inner(order_number,customer_name,status,shop_id)")
+            .eq("id", chatAdminSelectionne).eq("orders.shop_id", CALI29_SHOP_ID).maybeSingle();
+        if (error || !data) { host.textContent = "Discussion inaccessible."; return; }
+        chat = data;
+    }
+    const { data: messages, error } = await supabaseClient.from("order_chat_messages")
+        .select("id,sender_role,sender_name,body,created_at").eq("chat_id", chat.id)
+        .order("created_at", { ascending: true }).limit(500);
+    host.replaceChildren();
+    if (error) { host.textContent = "Impossible de charger les messages."; return; }
+    const header = document.createElement("header"); header.className = "cali-chat-admin-header";
+    const title = document.createElement("h3"); title.textContent = `${chat.orders?.order_number || "Commande"} · ${chat.orders?.customer_name || "Client"}`;
+    const status = document.createElement("p"); status.textContent = chat.status === "open" ? "Discussion ouverte" : "Discussion clôturée · historique consultable";
+    header.append(title, status);
+    const messagesHost = document.createElement("div"); messagesHost.className = "cali-chat-admin-messages";
+    (messages || []).forEach(message => {
+        const bubble = document.createElement("article");
+        bubble.className = `cali-chat-admin-bubble ${message.sender_role === "customer" ? "from-customer" : "from-team"}`;
+        const sender = document.createElement("strong"); sender.textContent = message.sender_name || (message.sender_role === "system" ? "CALI29" : "Équipe CALI29");
+        const body = document.createElement("p"); body.textContent = message.body;
+        const time = document.createElement("small"); time.textContent = formaterDateAdmin(message.created_at);
+        bubble.append(sender, body, time); messagesHost.appendChild(bubble);
+    });
+    if (!messages?.length) messagesHost.textContent = "Aucun message pour le moment.";
+    host.append(header, messagesHost);
+    if (chat.status === "open") {
+        const form = document.createElement("form"); form.className = "cali-chat-admin-form";
+        const textarea = document.createElement("textarea"); textarea.maxLength = 2000; textarea.required = true; textarea.rows = 2; textarea.placeholder = "Répondre au client…";
+        const send = document.createElement("button"); send.type = "submit"; send.className = "bouton-principal"; send.textContent = "Envoyer";
+        form.append(textarea, send);
+        form.addEventListener("submit", async event => {
+            event.preventDefault(); send.disabled = true;
+            const result = await supabaseClient.rpc("admin_send_order_chat_message", { p_chat_id: chat.id, p_body: textarea.value.trim() });
+            send.disabled = false;
+            if (result.error) { window.caliToast("Le message n’a pas pu être envoyé.", "error"); return; }
+            await afficherDiscussionAdmin(chat); messagesHost.scrollTop = messagesHost.scrollHeight;
+        });
+        host.appendChild(form);
+        const close = document.createElement("button"); close.type = "button"; close.className = "cali-admin-secondary"; close.textContent = "Clôturer la discussion";
+        close.addEventListener("click", async () => {
+            if (!(await window.caliConfirm("Le client et l’équipe ne pourront plus envoyer de message. L’historique restera consultable.", { title: "Clôturer la discussion" }))) return;
+            const result = await supabaseClient.rpc("admin_close_order_chat", { p_chat_id: chat.id });
+            if (result.error) { window.caliToast("La discussion n’a pas pu être clôturée.", "error"); return; }
+            window.caliToast("Discussion clôturée.", "success"); await chargerDiscussionsAdmin();
+        });
+        form.after(close);
+    }
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "cali-admin-delete"; remove.textContent = "Supprimer la discussion";
+    remove.addEventListener("click", async () => {
+        if (!(await window.caliConfirm("Seule la discussion et ses messages seront supprimés. La commande restera intacte.", { title: "Supprimer définitivement", confirmLabel: "Supprimer" }))) return;
+        const result = await supabaseClient.rpc("admin_delete_order_chat", { p_chat_id: chat.id });
+        if (result.error) { window.caliToast("La discussion n’a pas pu être supprimée.", "error"); return; }
+        chatAdminSelectionne = null; window.caliToast("Discussion supprimée.", "success"); await chargerDiscussionsAdmin(); host.textContent = "Choisis une discussion.";
+    });
+    host.appendChild(remove);
+    messagesHost.scrollTop = messagesHost.scrollHeight;
+}
+
+async function chargerPromotionsAdmin() {
+    const host = document.getElementById("cali-promo-list");
+    if (!host) return;
+    const { data, error } = await supabaseClient.from("cali29_discount_codes").select("id,code,discount_type,discount_value,minimum_subtotal,is_active,starts_at,ends_at").eq("shop_id", CALI29_SHOP_ID).order("code");
+    host.replaceChildren();
+    if (error) { host.textContent = "Gestion des promotions indisponible."; return; }
+    (data || []).forEach(promo => {
+        const row = document.createElement("article"); row.className = "cali-admin-row";
+        const label = document.createElement("strong"); label.textContent = `${promo.code} · ${promo.discount_type === "percentage" ? `${promo.discount_value}%` : `${promo.discount_value} €`}`;
+        const condition = document.createElement("small"); condition.textContent = `Minimum : ${promo.minimum_subtotal} € · ${promo.is_active ? "Active" : "Désactivée"}`;
+        const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = promo.is_active ? "Désactiver" : "Activer";
+        toggle.addEventListener("click", async () => { const result=await supabaseClient.from("cali29_discount_codes").update({is_active:!promo.is_active,updated_at:new Date().toISOString()}).eq("id",promo.id); if(result.error){window.caliToast("Modification impossible.","error");return;} await chargerPromotionsAdmin(); });
+        row.append(label, condition, toggle); host.appendChild(row);
+    });
+}
+
+async function chargerFAQAdmin() {
+    const host = document.getElementById("cali-faq-list");
+    if (!host) return;
+    const { data, error } = await supabaseClient.from("faq_entries").select("id,question,answer,keywords,is_active,sort_order").eq("shop_id", CALI29_SHOP_ID).order("sort_order");
+    host.replaceChildren();
+    if (error) { host.textContent = "La FAQ est indisponible."; return; }
+    (data || []).forEach(entry => {
+        const form = document.createElement("form"); form.className = "cali-admin-row cali-faq-row";
+        const question=document.createElement("input"); question.name="question"; question.required=true; question.maxLength=180; question.value=entry.question;
+        const answer=document.createElement("textarea"); answer.name="answer"; answer.required=true; answer.maxLength=1200; answer.rows=2; answer.value=entry.answer;
+        const keywords=document.createElement("input"); keywords.name="keywords"; keywords.value=(entry.keywords||[]).join(", "); keywords.maxLength=300;
+        const save=document.createElement("button"); save.type="submit"; save.textContent="Enregistrer";
+        const toggle=document.createElement("button"); toggle.type="button"; toggle.textContent=entry.is_active?"Désactiver":"Activer";
+        const remove=document.createElement("button"); remove.type="button"; remove.className="cali-admin-delete"; remove.textContent="Supprimer";
+        form.append(question,answer,keywords,save,toggle,remove);
+        form.addEventListener("submit",async event=>{event.preventDefault();const result=await supabaseClient.from("faq_entries").update({question:question.value.trim(),answer:answer.value.trim(),keywords:keywords.value.split(",").map(x=>x.trim()).filter(Boolean),updated_at:new Date().toISOString()}).eq("id",entry.id);if(result.error){window.caliToast("Enregistrement FAQ impossible.","error");return;}window.caliToast("Réponse FAQ enregistrée.","success");});
+        toggle.addEventListener("click",async()=>{const result=await supabaseClient.from("faq_entries").update({is_active:!entry.is_active,updated_at:new Date().toISOString()}).eq("id",entry.id);if(result.error){window.caliToast("Modification impossible.","error");return;}await chargerFAQAdmin();});
+        remove.addEventListener("click",async()=>{if(!(await window.caliConfirm("Cette réponse sera retirée du chatbot.",{title:"Supprimer la réponse FAQ",confirmLabel:"Supprimer"})))return;const result=await supabaseClient.from("faq_entries").delete().eq("id",entry.id);if(result.error){window.caliToast("Suppression impossible.","error");return;}await chargerFAQAdmin();});
+        host.appendChild(form);
+    });
+}
+
+function initialiserTempsReelAdmin() {
+    if (!supabaseClient?.channel || window.caliAdminRealtime) return;
+    window.caliAdminRealtime = supabaseClient.channel("cali29-admin-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `shop_id=eq.${CALI29_SHOP_ID}` }, () => { void chargerCommandesSupabase(); })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_notifications", filter: `shop_id=eq.${CALI29_SHOP_ID}` }, payload => {
+            const item = payload.new;
+            if (item?.id && !notificationsAffichees.has(item.id)) {
+                notificationsAffichees.add(item.id);
+                window.caliToast(item.title || "Nouvelle notification CALI29", item.event_type === "new_message" ? "info" : "success", 6000);
+            }
+            void chargerNotificationsAdmin(); void chargerCommandesSupabase(); void chargerDiscussionsAdmin();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "order_chat_messages" }, () => { void chargerDiscussionsAdmin(); })
+        .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("Realtime CALI29 interrompu; le rafraîchissement périodique reste actif."); });
+}
+
+function initialiserFormulairesAutonomes() {
+    document.getElementById("cali-promo-form")?.addEventListener("submit", async event => {
+        event.preventDefault(); const f=event.currentTarget; const form=new FormData(f);
+        const record={shop_id:CALI29_SHOP_ID,code:String(form.get("code")).trim().toUpperCase(),discount_type:form.get("discount_type"),discount_value:Number(form.get("discount_value")),minimum_subtotal:Number(form.get("minimum_subtotal")||0),is_active:true};
+        const {error}=await supabaseClient.from("cali29_discount_codes").insert(record);
+        if(error){window.caliToast(error.code==="23505"?"Ce code existe déjà.":"Code promo non enregistré.","error");return;}
+        f.reset(); window.caliToast("Code promo ajouté.","success"); await chargerPromotionsAdmin();
+    });
+    document.getElementById("cali-faq-form")?.addEventListener("submit",async event=>{
+        event.preventDefault();const f=event.currentTarget;const data=new FormData(f);
+        const record={shop_id:CALI29_SHOP_ID,question:String(data.get("question")).trim(),answer:String(data.get("answer")).trim(),keywords:String(data.get("keywords")||"").split(",").map(x=>x.trim()).filter(Boolean),sort_order:Date.now(),is_active:true};
+        const {error}=await supabaseClient.from("faq_entries").insert(record);if(error){window.caliToast("Réponse FAQ non enregistrée.","error");return;}
+        f.reset();window.caliToast("Réponse ajoutée au chatbot.","success");await chargerFAQAdmin();
+    });
+    void chargerNotificationsAdmin(); void chargerDiscussionsAdmin(); void chargerPromotionsAdmin(); void chargerFAQAdmin(); initialiserTempsReelAdmin();
+}
+
+/* =========================================================
+   20. INITIALISATION
+========================================================= */
+
 document.addEventListener("DOMContentLoaded", () => {
 
     // Le catalogue partagé Supabase est la source de vérité de l’admin.
@@ -1565,9 +1817,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Chargement des commandes réelles depuis Supabase.
     chargerCommandesSupabase();
+    initialiserFormulairesAutonomes();
     // Garder le tableau à jour lorsqu'il reste ouvert pendant l'arrivée d'une commande.
     window.setInterval(() => {
-        if (!document.hidden) chargerCommandesSupabase();
+        if (!document.hidden) {
+            void chargerCommandesSupabase();
+            void chargerNotificationsAdmin();
+            void chargerDiscussionsAdmin();
+        }
     }, 20000);
 
     // Recherche

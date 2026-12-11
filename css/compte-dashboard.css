@@ -714,3 +714,7 @@
         padding: 13px;
     }
 }
+
+.dashboard-real-discussions{margin-top:24px;padding:20px;border:1px solid rgba(192,132,252,.14);border-radius:18px;background:rgba(13,9,37,.78)}
+.dashboard-discussions-list{display:grid;gap:10px;min-width:0}.dashboard-discussion-card{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0;padding:14px;border:1px solid rgba(192,132,252,.14);border-radius:14px;background:#100d1d}.dashboard-discussion-card>div{display:grid;gap:5px;min-width:0}.dashboard-discussion-card strong,.dashboard-discussion-card small{overflow-wrap:anywhere}.dashboard-discussion-card small{color:#c6bed9}.dashboard-discussion-unread{color:#d9a7ff;font-size:12px;font-weight:800}.dashboard-discussion-view{display:grid;gap:12px;margin-top:16px;min-width:0}.dashboard-discussions-empty{color:#c6bed9;font-size:13px;line-height:1.55}.dashboard-real-discussions .cali-order-chat{margin-top:0}
+@media(max-width:620px){.dashboard-real-discussions{padding:14px}.dashboard-discussion-card{align-items:stretch;flex-direction:column}.dashboard-discussion-card .historique-recommander{width:100%}}

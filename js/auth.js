@@ -342,7 +342,9 @@
             preparing: "En préparation",
             ready: "Prête",
             delivering: "En livraison",
+            shipped: "En livraison",
             completed: "Terminée",
+            rejected: "Refusée",
             cancelled: "Annulée"
         };
 
@@ -517,7 +519,7 @@
 
             boutonRecommander.addEventListener("click", async () => {
                 if (typeof window.recommanderCommande !== "function") {
-                    alert("Le panier n'est pas encore disponible. Rechargez la page.");
+                    window.caliToast("Le panier n'est pas encore disponible. Rechargez la page.");
                     return;
                 }
 
@@ -528,7 +530,7 @@
                     await window.recommanderCommande(articles);
                 } catch (error) {
                     console.error("CALI29 - Nouvelle commande :", error);
-                    alert(error.message || "Impossible de préparer cette commande.");
+                    window.caliToast(error.message || "Impossible de préparer cette commande.");
                 } finally {
                     boutonRecommander.disabled = false;
                     boutonRecommander.textContent = "Commander à nouveau";
@@ -570,13 +572,13 @@
 
         conteneur.replaceChildren();
         const titre = document.createElement("h4");
-        titre.textContent = "Discussion avec le livreur";
+        titre.textContent = "Discussion avec l’équipe CALI29";
         conteneur.appendChild(titre);
 
         if (chatError) {
             const note = document.createElement("p");
             note.className = "cali-chat-note";
-            note.textContent = "La discussion sera disponible après validation de la commande dans TOURNEO.";
+            note.textContent = "La discussion sera disponible après validation de ta commande par l’équipe.";
             conteneur.appendChild(note);
             console.warn("CALI29 - Lecture du chat :", chatError.message);
             return;
@@ -594,7 +596,7 @@
         if (!chat) {
             const note = document.createElement("p");
             note.className = "cali-chat-note";
-            note.textContent = "La discussion s’ouvrira lorsque ta commande sera validée dans TOURNEO.";
+            note.textContent = "La discussion s’ouvrira lorsque ta commande sera validée par l’équipe CALI29.";
             conteneur.appendChild(note);
             return;
         }
@@ -602,10 +604,12 @@
         const etat = document.createElement("p");
         etat.className = "cali-chat-note";
         etat.textContent = chat.status === "open"
-            ? "Discussion ouverte · échange avec ton livreur."
+            ? "Discussion ouverte · échange avec l’équipe CALI29."
             : chat.close_reason === "delivered"
                 ? "Discussion terminée car la commande a été livrée. L’historique reste disponible."
-                : "Discussion terminée car la commande a été annulée. L’historique reste disponible.";
+                : chat.close_reason === "rejected"
+                    ? "Discussion terminée car la commande a été refusée. L’historique reste disponible."
+                    : "Discussion terminée. L’historique reste disponible.";
         conteneur.appendChild(etat);
 
         const { data: messages, error: messagesError } = await supabaseClient
@@ -623,14 +627,16 @@
             return;
         }
 
+        await supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chat.id });
+
         const liste = document.createElement("div");
         liste.className = "cali-chat-messages";
         (messages || []).forEach((message) => {
             const carte = document.createElement("article");
             carte.className = "cali-chat-message";
-            carte.classList.toggle("is-own", message.sender_id === user.id);
+            carte.classList.toggle("is-own", message.sender_role === "customer" && message.sender_id === user.id);
             const auteur = document.createElement("strong");
-            auteur.textContent = message.sender_id === user.id ? "Vous" : (message.sender_name || "Livreur");
+            auteur.textContent = message.sender_role === "system" ? "CALI29" : (message.sender_role === "customer" && message.sender_id === user.id ? "Vous" : (message.sender_name || "Équipe CALI29"));
             const texte = document.createElement("p");
             texte.textContent = message.body;
             const horodatage = document.createElement("small");
@@ -662,7 +668,7 @@
             saisie.name = "message";
             saisie.maxLength = 2000;
             saisie.rows = 2;
-            saisie.placeholder = "Écris un message au livreur…";
+            saisie.placeholder = "Écris un message à l’équipe CALI29…";
             saisie.required = true;
             const envoyer = document.createElement("button");
             envoyer.type = "submit";
@@ -740,6 +746,14 @@
         }
 
         const commandes = data || [];
+        window.cali29AccountChatContext = { user, commandes };
+        window.cali29OpenCustomerChat = async (orderId, host) => {
+            const order = window.cali29AccountChatContext?.commandes?.find(item => String(item.id) === String(orderId));
+            if (!order) return;
+            await chargerDiscussionCommande(order, window.cali29AccountChatContext.user, host);
+            const { data: chat } = await supabaseClient.from("order_chats").select("id").eq("order_id", orderId).maybeSingle();
+            if (chat?.id) await supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chat.id });
+        };
         afficherCommandes(commandes);
         const listeCommandes = historique.querySelector("#historique-liste");
         const chargerDiscussions = liste => Promise.all(liste.map(commande => {
@@ -756,6 +770,7 @@
             detailsHistorique.dataset.chatsLoaded = "true";
             void chargerDiscussions(commandes.slice(5));
         });
+        window.dispatchEvent(new CustomEvent("cali29:orders-loaded", { detail: { user, commandes } }));
     }
 
     /* ==========================================

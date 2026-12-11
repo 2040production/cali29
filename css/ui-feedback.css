@@ -1,0 +1,35 @@
+:root {
+  --cali-feedback-bg: #0D0925;
+  --cali-feedback-bg-soft: #151122;
+  --cali-feedback-border: rgba(192,132,252,.2);
+  --cali-feedback-violet: #9200FF;
+  --cali-feedback-light: #F000D9;
+  --cali-feedback-text: #F9F7FF;
+  --cali-feedback-muted: #B9B5CC;
+}
+.cali-toast-stack {
+  position: fixed; z-index: 12000; top: max(16px, env(safe-area-inset-top)); right: 16px;
+  display: grid; gap: 10px; width: min(390px, calc(100vw - 32px)); pointer-events: none;
+}
+.cali-toast {
+  display: flex; align-items: flex-start; gap: 11px; padding: 14px 16px;
+  color: var(--cali-feedback-text); background: linear-gradient(145deg,#1b1630,#100d1d);
+  border: 1px solid var(--cali-feedback-border); border-left: 3px solid var(--cali-feedback-violet);
+  border-radius: 14px; box-shadow: 0 16px 42px rgba(0,0,0,.4); font: 600 14px/1.5 Manrope,sans-serif;
+  animation: cali-feedback-in .22s ease-out both; pointer-events: auto;
+}
+.cali-toast[data-type="success"] { border-left-color: #34D399; }
+.cali-toast[data-type="error"] { border-left-color: #FB7185; }
+.cali-toast[data-type="warning"] { border-left-color: #FBBF24; }
+.cali-toast-close { margin: -4px -5px 0 auto; border: 0; color: #c6bed9; background: transparent; font-size: 20px; line-height: 1; }
+.cali-dialog-backdrop { position: fixed; inset: 0; z-index: 12001; display: grid; place-items: center; padding: 20px; background: rgba(3,2,12,.78); backdrop-filter: blur(7px); animation: cali-feedback-in .18s ease-out both; }
+.cali-dialog { width: min(440px,100%); padding: 24px; color: var(--cali-feedback-text); background: linear-gradient(145deg,#1b1630,#100d1d); border: 1px solid var(--cali-feedback-border); border-radius: 20px; box-shadow: 0 24px 70px rgba(0,0,0,.55); font-family: Manrope,sans-serif; }
+.cali-dialog h2 { margin: 0 0 10px; font-size: 20px; }
+.cali-dialog p { margin: 0; color: var(--cali-feedback-muted); line-height: 1.65; overflow-wrap: anywhere; }
+.cali-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.cali-dialog-actions button { min-height: 46px; padding: 10px 17px; border: 1px solid var(--cali-feedback-border); border-radius: 12px; color: var(--cali-feedback-text); background: var(--cali-feedback-bg-soft); font: 700 13px Manrope,sans-serif; }
+.cali-dialog-actions button[data-primary] { border-color: var(--cali-feedback-violet); background: linear-gradient(120deg,#7c3aed,#a855f7); box-shadow: 0 6px 20px rgba(168,85,247,.22); }
+.cali-dialog-actions button:focus-visible,.cali-toast-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@keyframes cali-feedback-in { from { opacity:0; transform:translateY(7px) scale(.99) } to { opacity:1; transform:translateY(0) scale(1) } }
+@media (max-width:560px) { .cali-toast-stack { top:max(10px,env(safe-area-inset-top)); right:10px; width:calc(100vw - 20px); } .cali-dialog { padding:20px; } .cali-dialog-actions button { flex:1; } }
+@media (prefers-reduced-motion:reduce) { .cali-toast,.cali-dialog-backdrop { animation:none; } }

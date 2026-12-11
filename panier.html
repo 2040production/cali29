@@ -16,9 +16,12 @@
     <link rel="stylesheet" href="css/footer.css?v=20261122-2">
     <link rel="stylesheet" href="css/panierPage.css?v=20261122-2">
     <link rel="stylesheet" href="css/responsive.css?v=20261122-2">
-    <link rel="stylesheet" href="css/compte.css?v=20261122-2">
+    <link rel="stylesheet" href="css/compte.css?v=20261211-autonomous-1">
     <link rel="stylesheet" href="css/order-popup.css?v=20261122-1">
     <link rel="stylesheet" href="css/back-button.css?v=20261126-5">
+    <link rel="stylesheet" href="css/ui-feedback.css?v=20261211-1">
+    <link rel="stylesheet" href="css/faq-chatbot.css?v=20261211-1">
+    <link rel="stylesheet" href="css/compte-dashboard.css?v=20261211-1">
 </head>
 
 <body>
@@ -182,6 +185,17 @@
 
                 <h3>COORDONNÉES DE LIVRAISON</h3>
 
+                <div class="delivery-fields-row">
+                    <div class="delivery-field">
+                        <label for="delivery-name">Nom du destinataire</label>
+                        <input type="text" id="delivery-name" name="nom" required maxlength="160" autocomplete="name">
+                    </div>
+                    <div class="delivery-field">
+                        <label for="delivery-phone">Téléphone</label>
+                        <input type="tel" id="delivery-phone" name="telephone" required maxlength="40" autocomplete="tel" inputmode="tel">
+                    </div>
+                </div>
+
                 <div class="delivery-field">
                     <label for="delivery-address">Adresse</label>
                     <input type="text" id="delivery-address" name="adresse"
@@ -229,28 +243,8 @@
                 <button type="button" id="delivery-back" class="delivery-back">
                     ← Modifier mes coordonnées
                 </button>
-                <button type="button" id="copy-order-recap" class="order-copy-recap">
-                    COPIER LE RÉCAPITULATIF
-                </button>
-
-                <p class="order-popup-choice">CHOISIR UN MOYEN DE CONTACT</p>
-
-                <button type="button" class="order-contact-btn telegram" data-contact="telegram">
-                    <span class="contact-icon">T</span>
-                    <span class="contact-info">
-                        <strong>Telegram</strong>
-                        <small>Préparer ma commande</small>
-                    </span>
-                    <span class="contact-arrow">›</span>
-                </button>
-
-                <button type="button" class="order-contact-btn signal" data-contact="signal">
-                    <span class="contact-icon">S</span>
-                    <span class="contact-info">
-                        <strong>Signal</strong>
-                        <small>Préparer ma commande</small>
-                    </span>
-                    <span class="contact-arrow">›</span>
+                <button type="button" id="submit-cali-order" class="order-copy-recap">
+                    CONFIRMER ET ENREGISTRER
                 </button>
 
                 <p id="order-copy-feedback" class="order-copy-feedback"
@@ -265,14 +259,21 @@
 
                 <span class="order-popup-label">CALI29</span>
 
-                <h3>Votre commande est enregistrée</h3>
+                <h3>Votre commande a bien été transmise !</h3>
 
                 <p id="order-success-reference" class="order-success-reference"></p>
 
                 <p id="order-success-message">
-                    Votre récapitulatif a été préparé. Il reste à confirmer l'envoi
-                    du message dans votre application de contact.
+                    Votre commande a été enregistrée et transmise à notre équipe.
                 </p>
+
+                <button type="button" id="copy-order-recap" class="delivery-continue">
+                    COPIER MON RÉCAPITULATIF
+                </button>
+                <textarea id="order-recap-fallback" class="order-recap-fallback" readonly aria-label="Récapitulatif à copier" hidden></textarea>
+                <p id="order-success-copy-feedback" class="order-copy-feedback" role="status" aria-live="polite"></p>
+                <a class="order-telegram-link" href="https://t.me/brestdrive" target="_blank" rel="noopener noreferrer">Ouvrir Telegram</a>
+                <p id="order-chat-followup" class="order-chat-followup" hidden>Après validation par l’équipe, une discussion sera disponible dans votre espace client.</p>
 
                 <button type="button" id="order-success-close" class="delivery-continue">
                     TERMINER
@@ -407,15 +408,18 @@
 
     <!-- SCRIPTS CALI29 -->
 
-    <script src="js/auth.js?v=20261122-3" defer></script>
+    <script src="js/auth.js?v=20261211-autonomous-1" defer></script>
     <script src="js/menu.js?v=20261122-2" defer></script>
     <script src="js/acces.js?v=20261122-2" defer></script>
     <script src="js/catalogue.js?v=20261125-1" defer></script>
     <script src="js/promotions.js?v=20261122-2" defer></script>
-    <script src="js/panier.js?v=20261122-1" defer></script>
-    <script src="js/commande.js?v=20261122-3" defer></script>
-    <script src="js/order-popup.js?v=20261210-sync-2" defer></script>
+    <script src="js/panier.js?v=20261211-autonomous-1" defer></script>
+    <script src="js/commande.js?v=20261211-autonomous-1" defer></script>
+    <script src="js/order-popup.js?v=20261211-autonomous-1" defer></script>
 
     <script src="js/back-button.js?v=20261126-7" defer></script>
+    <script src="js/ui-feedback.js?v=20261211-1" defer></script>
+    <script src="js/compte-dashboard.js?v=20261211-autonomous-1" defer></script>
+    <script src="js/faq-chatbot.js?v=20261211-1" defer></script>
 </body>
 </html>

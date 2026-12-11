@@ -52,6 +52,11 @@
                         Mes commandes
                     </button>
 
+                    <button class="dashboard-nav" data-section="discussions">
+                        <span>◉</span>
+                        Discussions
+                    </button>
+
                     <button class="dashboard-nav" data-section="adresse">
                         <span>⌖</span>
                         Mon adresse
@@ -245,6 +250,14 @@
                         <div class="dashboard-orders-slot"></div>
                     </section>
 
+                    <section class="dashboard-real-discussions">
+                        <div class="dashboard-section-title">
+                            <div><span class="dashboard-eyebrow">MESSAGERIE</span><h3>Mes discussions</h3></div>
+                        </div>
+                        <div class="dashboard-discussions-list"><p class="dashboard-discussions-empty">Chargement de vos discussions…</p></div>
+                        <div class="dashboard-discussion-view" hidden></div>
+                    </section>
+
                     <section class="dashboard-real-address">
                         <div class="dashboard-section-title">
                             <div>
@@ -268,6 +281,8 @@
         const welcomeSlot = $(".dashboard-welcome-slot", dashboard);
         const ordersSlot = $(".dashboard-orders-slot", dashboard);
         const addressSlot = $(".dashboard-address-slot", dashboard);
+        const discussionsSlot = $(".dashboard-discussions-list", dashboard);
+        const discussionView = $(".dashboard-discussion-view", dashboard);
 
         welcomeSlot.appendChild(bienvenue);
         addressSlot.appendChild(adresse);
@@ -286,6 +301,7 @@
             const sections = {
                 accueil: $(".dashboard-content", dashboard),
                 commandes: $(".dashboard-real-orders", dashboard),
+                discussions: $(".dashboard-real-discussions", dashboard),
                 adresse: $(".dashboard-real-address", dashboard),
                 profil: $(".dashboard-welcome-slot", dashboard)
             };
@@ -309,6 +325,7 @@
             const titres = {
                 accueil: "Tableau de bord",
                 commandes: "Mes commandes",
+                discussions: "Discussions",
                 adresse: "Mon adresse",
                 profil: "Mon profil"
             };
@@ -321,6 +338,10 @@
                     behavior: "smooth",
                     block: "start"
                 });
+            }
+
+            if (section === "discussions") {
+                $(".dashboard-real-discussions", dashboard)?.scrollIntoView({ behavior: "smooth", block: "start" });
             }
 
             if (section === "adresse") {
@@ -350,6 +371,42 @@
                 afficherSection(button.dataset.section);
             });
         });
+
+        async function chargerDiscussionsCompte(context) {
+            if (!discussionsSlot || !context?.user || typeof supabaseClient === "undefined") return;
+            const { data: chats, error } = await supabaseClient.from("order_chats")
+                .select("id,order_id,status,close_reason,customer_last_read_at,opened_at,closed_at,orders(order_number,status)")
+                .order("updated_at", { ascending: false }).limit(300);
+            discussionsSlot.replaceChildren();
+            if (error) {
+                const note=document.createElement("p"); note.className="dashboard-discussions-empty"; note.textContent="Impossible de charger les discussions pour le moment."; discussionsSlot.appendChild(note); return;
+            }
+            if (!chats?.length) {
+                const note=document.createElement("p"); note.className="dashboard-discussions-empty"; note.textContent="Aucune discussion pour le moment. Une discussion privée apparaîtra après validation d’une commande."; discussionsSlot.appendChild(note); return;
+            }
+            const messagesResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat=>chat.id));
+            const messages = messagesResult.data || [];
+            chats.forEach(chat => {
+                const unread=messages.filter(message=>message.chat_id===chat.id && message.sender_role!=="customer" && (!chat.customer_last_read_at || message.created_at>chat.customer_last_read_at)).length;
+                const card=document.createElement("article"); card.className="dashboard-discussion-card";
+                const meta=document.createElement("div");
+                const ref=document.createElement("strong"); ref.textContent=chat.orders?.order_number || "Commande CALI29";
+                const state=document.createElement("small"); state.textContent=`${chat.status==="open"?"Discussion active":"Historique en lecture seule"} · ${chat.orders?.status || "Commande"}`;
+                meta.append(ref,state);
+                const button=document.createElement("button"); button.type="button"; button.className="historique-recommander"; button.textContent=chat.status==="open"?"Ouvrir la discussion":"Consulter";
+                if(unread){const count=document.createElement("span");count.className="dashboard-discussion-unread";count.textContent=`${unread} nouveau${unread>1?"x":""}`;meta.appendChild(count);}
+                button.addEventListener("click",async()=>{
+                    discussionView.hidden=false; discussionView.replaceChildren();
+                    if(typeof window.cali29OpenCustomerChat!=="function"){discussionView.textContent="Recharge la page pour ouvrir la messagerie.";return;}
+                    await window.cali29OpenCustomerChat(chat.order_id,discussionView);
+                    discussionView.scrollIntoView({behavior:"smooth",block:"nearest"});
+                });
+                card.append(meta,button); discussionsSlot.appendChild(card);
+            });
+        }
+
+        window.addEventListener("cali29:orders-loaded", event => { void chargerDiscussionsCompte(event.detail); });
+        if (window.cali29AccountChatContext) void chargerDiscussionsCompte(window.cali29AccountChatContext);
 
         function actualiserIndicateurs() {
             const cartes = $$(".historique-carte", dashboard);

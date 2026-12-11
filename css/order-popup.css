@@ -1130,3 +1130,11 @@ button.order-copy-recap:focus-visible {
         animation: none !important;
     }
 }
+
+.order-recap-fallback{display:block;width:100%;min-height:110px;margin:12px 0;padding:12px;border:1px solid rgba(192,132,252,.25);border-radius:12px;background:#100d1d;color:#f9f7ff;font:500 13px/1.5 Manrope,sans-serif;resize:vertical;overflow-wrap:anywhere}
+.order-recap-fallback[hidden]{display:none}
+.order-telegram-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:8px;padding:8px 16px;border:1px solid rgba(192,132,252,.2);border-radius:11px;background:#151122;color:#e5ccff;text-decoration:none;font:700 13px Manrope,sans-serif}
+.order-telegram-link:hover{border-color:rgba(192,132,252,.5);background:#1b1630}
+.order-chat-followup{margin:12px 0 0;padding:11px 12px;border:1px solid rgba(192,132,252,.16);border-radius:11px;background:rgba(146,0,255,.08);color:#d9c8ee;font-size:13px;line-height:1.55}
+.order-copy-recap.is-copied{border-color:#34d399!important;color:#aaffd6!important;transform:scale(1.015)}
+@media(max-width:520px){.order-recap-fallback{font-size:16px}.order-telegram-link{width:100%;min-height:46px}}
