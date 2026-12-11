@@ -285,6 +285,16 @@
         const discussionsSlot = $(".dashboard-discussions-list", dashboard);
         const discussionView = $(".dashboard-discussion-view", dashboard);
 
+        // L'historique est souvent créé après le rendu du dashboard, au retour
+        // de la session Supabase. On le replace dès qu'il apparaît.
+        const historiqueObserver = new MutationObserver(() => {
+            const historiqueCharge = $("#historique-commandes", espace);
+            if (historiqueCharge && !ordersSlot.contains(historiqueCharge)) {
+                ordersSlot.appendChild(historiqueCharge);
+            }
+        });
+        historiqueObserver.observe(espace, { childList: true });
+
         welcomeSlot.appendChild(bienvenue);
         addressSlot.appendChild(adresse);
 

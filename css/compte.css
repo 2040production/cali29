@@ -280,6 +280,7 @@
 /* Le dashboard remplace la grille adresse/historique d'origine. */
 #compte-connecte.has-dashboard {
     display: block;
+    width: 100%;
     min-width: 0;
 }
 
