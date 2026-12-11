@@ -409,6 +409,15 @@
         if (window.cali29AccountChatContext) void chargerDiscussionsCompte(window.cali29AccountChatContext);
 
         function actualiserIndicateurs() {
+            // L'observateur porte sur `espace`, qui contient aussi le dashboard.
+            // Ne réécrire que les valeurs différentes évite de générer en boucle
+            // de nouvelles mutations à chaque passage de l'observateur.
+            const definirTexteSiDifferent = (element, valeur) => {
+                if (element && element.textContent !== String(valeur)) {
+                    element.textContent = valeur;
+                }
+            };
+
             const cartes = $$(".historique-carte", dashboard);
             const compteur = $$(".historique-carte", dashboard).length;
 
@@ -416,7 +425,7 @@
             const pendingStat = $('[data-stat="pending"]', dashboard);
             const lastStat = $('[data-stat="last"]', dashboard);
 
-            if (ordersStat) ordersStat.textContent = compteur;
+            definirTexteSiDifferent(ordersStat, compteur);
 
             if (pendingStat) {
                 const enCours = cartes.filter((carte) => {
@@ -425,15 +434,15 @@
                         !["Terminée", "Annulée"].includes(statut.textContent.trim());
                 }).length;
 
-                pendingStat.textContent = enCours;
+                definirTexteSiDifferent(pendingStat, enCours);
             }
 
             if (lastStat) {
                 const date = $(".historique-resume-informations span", cartes[0]);
 
-                lastStat.textContent = date
+                definirTexteSiDifferent(lastStat, date
                     ? date.textContent.trim()
-                    : "Aucune";
+                    : "Aucune");
             }
 
             const rue = $("#adresse-rue-affichee", dashboard)?.textContent.trim();
@@ -443,14 +452,15 @@
             const progress = $("#dashboard-profile-progress", dashboard);
             const bar = $("#dashboard-progress-bar", dashboard);
 
-            if (progress) progress.textContent = complete ? "Complet" : "À compléter";
-            if (bar) bar.style.width = complete ? "100%" : "45%";
+            definirTexteSiDifferent(progress, complete ? "Complet" : "À compléter");
+            const largeur = complete ? "100%" : "45%";
+            if (bar && bar.style.width !== largeur) bar.style.width = largeur;
 
             const avatar = $(".dashboard-user-avatar", dashboard);
             const pseudo = $("#compte-pseudo-connecte", dashboard)?.textContent.trim();
 
             if (avatar && pseudo) {
-                avatar.textContent = pseudo.charAt(0).toUpperCase();
+                definirTexteSiDifferent(avatar, pseudo.charAt(0).toUpperCase());
             }
         }
 
