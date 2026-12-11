@@ -1,1 +1,264 @@
-.cali-faq-widget{--cali-chat-violet:#9200ff;--cali-chat-pink:#f000d9;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:10000;font-family:Manrope,sans-serif}.cali-faq-launch{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 18px;border:1px solid rgba(192,132,252,.35);border-radius:999px;color:#fff;background:linear-gradient(120deg,#5c12a9,#9200ff 60%,#c000e8);box-shadow:0 12px 32px rgba(0,0,0,.4),0 0 22px rgba(146,0,255,.25);font:800 13px Manrope,sans-serif}.cali-faq-launch span:first-child{font-size:18px}.cali-faq-panel{display:flex;flex-direction:column;position:absolute;right:0;bottom:62px;width:min(380px,calc(100vw - 28px));height:min(590px,calc(var(--cali-visual-height,100dvh) - 105px - env(safe-area-inset-top)));min-height:300px;overflow:hidden;border:1px solid rgba(192,132,252,.22);border-radius:20px;color:#fff;background:linear-gradient(155deg,#151122,#0d0925);box-shadow:0 24px 70px rgba(0,0,0,.58)}.cali-faq-panel[hidden]{display:none}.cali-faq-panel>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid rgba(192,132,252,.14);background:rgba(146,0,255,.08)}.cali-faq-panel>header strong,.cali-faq-panel>header small{display:block}.cali-faq-panel>header small{margin-top:3px;color:#b9b5cc;font-size:11px}.cali-faq-close{width:38px;height:38px;border:1px solid rgba(192,132,252,.2);border-radius:12px;background:#1b1630;color:#fff;font-size:22px}.cali-faq-log{display:flex;flex:1;flex-direction:column;gap:10px;overflow-y:auto;padding:16px;overscroll-behavior:contain}.cali-faq-message{max-width:90%;padding:11px 13px;border:1px solid rgba(192,132,252,.15);border-radius:14px;background:#151122;overflow-wrap:anywhere}.cali-faq-message.user{align-self:flex-end;background:rgba(146,0,255,.22);border-color:rgba(192,132,252,.28)}.cali-faq-message p{margin:0;color:#f9f7ff;font-size:13px;line-height:1.55;white-space:pre-wrap}.cali-faq-suggestions{display:flex;flex-wrap:wrap;gap:7px}.cali-faq-suggestions button{max-width:100%;padding:8px 10px;border:1px solid rgba(192,132,252,.23);border-radius:999px;color:#e8d8ff;background:#100d1d;font:600 11px Manrope,sans-serif;overflow-wrap:anywhere}.cali-faq-form{display:flex;gap:8px;padding:12px;border-top:1px solid rgba(192,132,252,.14);padding-bottom:max(12px,env(safe-area-inset-bottom))}.cali-faq-form input{flex:1;min-width:0;height:46px;padding:0 13px;border:1px solid rgba(192,132,252,.2);border-radius:12px;background:#100d1d;color:#fff;font:500 14px Manrope,sans-serif}.cali-faq-form input::placeholder{color:#aaa2bd}.cali-faq-form button{width:46px;min-width:46px;border:0;border-radius:12px;background:linear-gradient(120deg,#7800dc,#b000ff);color:#fff;font-size:19px}@media(max-width:480px){.cali-faq-widget{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}.cali-faq-panel{position:fixed;left:8px;right:8px;bottom:max(68px,calc(env(safe-area-inset-bottom) + 60px));width:auto;height:min(590px,calc(var(--cali-visual-height,100dvh) - 100px - env(safe-area-inset-top)));min-height:260px;border-radius:18px}.cali-faq-launch{min-height:48px}}
+.cali-faq-widget {
+    --cali-chat-violet: #9200ff;
+    --cali-chat-pink: #f000d9;
+    position: fixed;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: calc(94px + env(safe-area-inset-bottom));
+    z-index: 10000;
+    font-family: Manrope, sans-serif;
+    transition: transform 220ms ease, opacity 220ms ease;
+}
+
+.cali-faq-launch {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 62px;
+    padding: 5px 17px 5px 6px;
+    border: 1px solid rgba(192, 132, 252, .42);
+    border-radius: 999px;
+    color: #fff;
+    background: linear-gradient(125deg, #171128, #32124d 58%, #5c12a9);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .38), 0 0 20px rgba(146, 0, 255, .22);
+    font: 800 13px Manrope, sans-serif;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cali-faq-launch-avatar,
+.cali-faq-header-avatar {
+    position: relative;
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid rgba(125, 255, 91, .7);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 30%, #3b6a36, #141126 72%);
+    box-shadow: 0 0 14px rgba(106, 255, 88, .22);
+}
+
+.cali-faq-launch-avatar {
+    width: 50px;
+    height: 50px;
+}
+
+.cali-faq-launch-avatar img,
+.cali-faq-header-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 24%;
+    transform: scale(1.38);
+}
+
+.cali-faq-launch-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.cali-faq-launch-label strong {
+    font-size: 13px;
+    line-height: 1.1;
+}
+
+.cali-faq-launch-label small {
+    color: #d7c6ea;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.cali-faq-panel {
+    position: absolute;
+    right: 0;
+    bottom: 74px;
+    display: flex;
+    flex-direction: column;
+    width: min(380px, calc(100vw - 28px));
+    height: min(590px, calc(var(--cali-visual-height, 100dvh) - 125px - env(safe-area-inset-top)));
+    min-height: 300px;
+    overflow: hidden;
+    border: 1px solid rgba(192, 132, 252, .24);
+    border-radius: 20px;
+    color: #fff;
+    background: linear-gradient(155deg, #151122, #0d0925);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .58);
+}
+
+.cali-faq-panel[hidden] { display: none; }
+
+.cali-faq-panel > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(192, 132, 252, .14);
+    background: rgba(146, 0, 255, .08);
+}
+
+.cali-faq-header-brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+}
+
+.cali-faq-header-avatar { width: 42px; height: 42px; }
+.cali-faq-header-brand > span:last-child { min-width: 0; }
+.cali-faq-panel > header strong,
+.cali-faq-panel > header small { display: block; }
+.cali-faq-panel > header strong { font-size: 13px; }
+.cali-faq-panel > header small { margin-top: 3px; color: #b9b5cc; font-size: 10px; }
+
+.cali-faq-close {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(192, 132, 252, .2);
+    border-radius: 12px;
+    background: #1b1630;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.cali-faq-log {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    overflow-y: auto;
+    padding: 16px;
+    overscroll-behavior: contain;
+}
+
+.cali-faq-message {
+    max-width: 90%;
+    padding: 11px 13px;
+    border: 1px solid rgba(192, 132, 252, .15);
+    border-radius: 14px;
+    background: #151122;
+    overflow-wrap: anywhere;
+}
+
+.cali-faq-message.user {
+    align-self: flex-end;
+    border-color: rgba(192, 132, 252, .28);
+    background: rgba(146, 0, 255, .22);
+}
+
+.cali-faq-message p { margin: 0; color: #f9f7ff; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+.cali-faq-suggestions { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.cali-faq-suggestions button {
+    max-width: 100%;
+    padding: 9px 11px;
+    border: 1px solid rgba(192, 132, 252, .23);
+    border-radius: 999px;
+    color: #e8d8ff;
+    background: #100d1d;
+    font: 600 11px Manrope, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.cali-faq-form {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(192, 132, 252, .14);
+}
+
+.cali-faq-form input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 13px;
+    border: 1px solid rgba(192, 132, 252, .2);
+    border-radius: 12px;
+    background: #100d1d;
+    color: #fff;
+    font: 500 14px Manrope, sans-serif;
+}
+
+.cali-faq-form input::placeholder { color: #aaa2bd; }
+
+.cali-faq-form button {
+    flex: 0 0 46px;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(120deg, #7800dc, #b000ff);
+    color: #fff;
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.cali-faq-launch:focus-visible,
+.cali-faq-close:focus-visible,
+.cali-faq-form button:focus-visible,
+.cali-faq-suggestions button:focus-visible {
+    outline: 2px solid #dcb4ff;
+    outline-offset: 3px;
+}
+
+.cali-faq-widget.is-scrolling .cali-faq-launch { opacity: .58; transform: scale(.96); }
+.cali-faq-widget.is-scrolling .cali-faq-launch:hover,
+.cali-faq-widget.is-scrolling .cali-faq-launch:focus-visible { opacity: 1; transform: none; }
+.cali-faq-launch:hover { transform: translateY(-2px); }
+
+@media (max-width: 600px) {
+    .cali-faq-widget { right: max(14px, env(safe-area-inset-right)); bottom: calc(94px + env(safe-area-inset-bottom)); }
+
+    .cali-faq-launch {
+        width: 62px;
+        height: 62px;
+        min-height: 62px;
+        justify-content: center;
+        padding: 5px;
+        border-radius: 50%;
+    }
+
+    .cali-faq-launch-avatar { width: 50px; height: 50px; }
+
+    .cali-faq-launch-label {
+        position: absolute;
+        right: -7px;
+        bottom: -5px;
+        padding: 4px 8px;
+        border: 1px solid rgba(220, 180, 255, .55);
+        border-radius: 999px;
+        background: linear-gradient(120deg, #7800dc, #a600ed);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+    }
+
+    .cali-faq-launch-label strong { font-size: 9px; }
+    .cali-faq-launch-label small { display: none; }
+
+    .cali-faq-panel {
+        position: fixed;
+        right: max(8px, env(safe-area-inset-right));
+        bottom: calc(166px + env(safe-area-inset-bottom));
+        left: max(8px, env(safe-area-inset-left));
+        width: auto;
+        height: min(590px, calc(var(--cali-visual-height, 100dvh) - 188px - env(safe-area-inset-top)));
+        min-height: 250px;
+        border-radius: 18px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cali-faq-widget { transition: none; }
+}
+
+@media (max-width: 600px) and (max-height: 620px) {
+    .cali-faq-panel {
+        min-height: 0;
+        height: calc(var(--cali-visual-height, 100dvh) - 188px - env(safe-area-inset-top));
+    }
+}

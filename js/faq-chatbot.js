@@ -56,12 +56,33 @@
   async function init() {
     if (document.getElementById("cali-faq-widget")) return;
     const widget = document.createElement("section"); widget.id = "cali-faq-widget"; widget.className = "cali-faq-widget";
-    widget.innerHTML = `<button type="button" class="cali-faq-launch" aria-expanded="false" aria-controls="cali-faq-panel"><span aria-hidden="true">✦</span><span>FAQ</span></button><div id="cali-faq-panel" class="cali-faq-panel" hidden><header><div><strong>Assistant CALI29</strong><small>FAQ automatique · sans messagerie humaine</small></div><button type="button" class="cali-faq-close" aria-label="Fermer">×</button></header><div class="cali-faq-log" aria-live="polite"></div><form class="cali-faq-form"><input name="question" maxlength="300" autocomplete="off" placeholder="Pose ta question…" required><button type="submit" aria-label="Envoyer">➤</button></form></div>`;
+    widget.innerHTML = `
+      <button type="button" class="cali-faq-launch" aria-label="Ouvrir l’assistant FAQ" aria-expanded="false" aria-controls="cali-faq-panel">
+        <span class="cali-faq-launch-avatar"><img src="assets/images/persoFooter.png" alt=""></span>
+        <span class="cali-faq-launch-label"><strong>FAQ</strong><small>Une question ?</small></span>
+      </button>
+      <div id="cali-faq-panel" class="cali-faq-panel" hidden>
+        <header>
+          <div class="cali-faq-header-brand">
+            <span class="cali-faq-header-avatar"><img src="assets/images/persoFooter.png" alt=""></span>
+            <span><strong>Assistant CALI29</strong><small>FAQ automatique · sans messagerie humaine</small></span>
+          </div>
+          <button type="button" class="cali-faq-close" aria-label="Fermer">×</button>
+        </header>
+        <div class="cali-faq-log" aria-live="polite"></div>
+        <form class="cali-faq-form"><input name="question" maxlength="300" autocomplete="off" placeholder="Pose ta question…" required><button type="submit" aria-label="Envoyer">➤</button></form>
+      </div>`;
     document.body.appendChild(widget);
     const launcher = widget.querySelector(".cali-faq-launch"); const panel = widget.querySelector(".cali-faq-panel"); const log = widget.querySelector(".cali-faq-log");
     const open = async () => { panel.hidden = false; launcher.setAttribute("aria-expanded", "true"); launcher.hidden = true; if (!log.childElementCount) { addMessage(log, "Bonjour ! Je peux répondre aux questions fréquentes sur les commandes, les livraisons, les promotions et ton compte.", "bot"); await loadKnowledge(); const suggestions=entries.slice(0,4); if(suggestions.length){const box=document.createElement("div");box.className="cali-faq-suggestions";suggestions.forEach(entry=>{const b=document.createElement("button");b.type="button";b.textContent=entry.question;b.addEventListener("click",()=>ask(entry.question));box.appendChild(b);});log.appendChild(box);} } panel.querySelector("input")?.focus(); };
     const close = () => { panel.hidden = true; launcher.hidden = false; launcher.setAttribute("aria-expanded", "false"); launcher.focus(); };
     async function ask(question) { const clean=String(question||"").trim(); if(!clean)return; addMessage(log,clean,"user"); const answer=answerFor(clean); window.setTimeout(()=>addMessage(log,answer,"bot"),130); }
+    let scrollFadeTimer;
+    window.addEventListener("scroll", () => {
+      widget.classList.add("is-scrolling");
+      window.clearTimeout(scrollFadeTimer);
+      scrollFadeTimer = window.setTimeout(() => widget.classList.remove("is-scrolling"), 650);
+    }, { passive: true });
     launcher.addEventListener("click",open); widget.querySelector(".cali-faq-close").addEventListener("click",close);
     widget.querySelector(".cali-faq-form").addEventListener("submit",event=>{event.preventDefault();const input=event.currentTarget.elements.question;const q=input.value;input.value="";void ask(q);});
     document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)close();});
