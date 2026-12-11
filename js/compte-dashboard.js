@@ -277,6 +277,7 @@
         `;
 
         espace.appendChild(dashboard);
+        espace.classList.add("has-dashboard");
 
         const welcomeSlot = $(".dashboard-welcome-slot", dashboard);
         const ordersSlot = $(".dashboard-orders-slot", dashboard);

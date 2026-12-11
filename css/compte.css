@@ -277,6 +277,16 @@
     gap: 20px;
 }
 
+/* Le dashboard remplace la grille adresse/historique d'origine. */
+#compte-connecte.has-dashboard {
+    display: block;
+    min-width: 0;
+}
+
+#compte-connecte.has-dashboard > #bouton-deconnexion {
+    display: none !important;
+}
+
 #compte-connecte[hidden] {
     display: none !important;
 }
