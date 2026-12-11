@@ -242,7 +242,8 @@ function afficherRecapitulatifPopup() {
         const informations = [
             ["Adresse", coordonneesLivraison.adresse],
             ["Code postal", coordonneesLivraison.codePostal],
-            ["Ville", coordonneesLivraison.ville]
+            ["Ville", coordonneesLivraison.ville],
+            ["Heure souhaitée", coordonneesLivraison.heureSouhaitee]
         ];
 
         informations.forEach(([label, valeur]) => {
@@ -299,12 +300,6 @@ async function chargerAdresseClientConnecte() {
         champAdresse.value = profil.delivery_address || "";
         champCodePostal.value = profil.postal_code || "";
         champVille.value = profil.city || "";
-    const nom = [profil.first_name, profil.last_name].filter(Boolean).join(" ").trim();
-    const champNom = document.getElementById("delivery-name");
-    const champTelephone = document.getElementById("delivery-phone");
-    if (champNom && nom) champNom.value = nom;
-    if (champTelephone && profil.phone) champTelephone.value = profil.phone;
-
     } catch (error) {
         console.warn("CALI29 - Préremplissage adresse :", error);
     }
@@ -323,6 +318,13 @@ async function ouvrirOrderPopup() {
         return;
     }
 
+    const session = await recupererSessionClient();
+    if (!session?.user) {
+        window.caliToast("Connecte-toi à ton compte client pour continuer.", "info");
+        document.getElementById("ouvrir-compte")?.click();
+        return;
+    }
+
     coordonneesLivraison = null;
     commandeEnregistree = null;
     commandeEnCours = false;
@@ -330,10 +332,12 @@ async function ouvrirOrderPopup() {
     const champAdresse = document.getElementById("delivery-address");
     const champCodePostal = document.getElementById("delivery-postcode");
     const champVille = document.getElementById("delivery-city");
+    const champHeure = document.getElementById("delivery-time");
 
     if (champAdresse) champAdresse.value = "";
     if (champCodePostal) champCodePostal.value = "";
     if (champVille) champVille.value = "";
+    if (champHeure) champHeure.value = "";
 
     effacerErreurMinimum();
     afficherEtapeLivraison();
@@ -379,11 +383,10 @@ function recupererCoordonneesLivraison() {
     const ville = document.getElementById("delivery-city");
 
     return {
-        nom: document.getElementById("delivery-name")?.value.trim() || "",
-        telephone: document.getElementById("delivery-phone")?.value.trim() || "",
         adresse: adresse?.value.trim() || "",
         codePostal: codePostal?.value.trim() || "",
-        ville: ville?.value.trim() || ""
+        ville: ville?.value.trim() || "",
+        heureSouhaitee: document.getElementById("delivery-time")?.value || ""
     };
 }
 
@@ -426,8 +429,8 @@ function effacerErreurMinimum() {
 ========================================== */
 
 function verifierMinimumAvantCommande() {
-    if (!coordonneesLivraison || !coordonneesLivraison.ville) {
-        afficherErreurMinimum("Renseigne ta ville de livraison.");
+    if (!coordonneesLivraison || !coordonneesLivraison.ville || !coordonneesLivraison.heureSouhaitee) {
+        afficherErreurMinimum("Renseigne ton adresse et l’heure de livraison souhaitée.");
         return false;
     }
 
@@ -578,24 +581,25 @@ function obtenirCleIdempotenceCheckout() {
 }
 
 function construireRecapitulatifEnregistre(resultat) {
-    const ref = resultat?.order?.order_number || "Commande CALI29";
+    const ref = resultat?.order?.order_number || "Référence en attente";
     const lignes = Array.isArray(resultat?.items) ? resultat.items : [];
     const totals = resultat?.totals || {};
     const produits = lignes.map(item =>
-        `• ${item.product_name}${item.product_description ? ` — ${item.product_description}` : ""} × ${item.quantity} : ${formatOrderPrice(item.total_price)}`
+        `• ${item.quantity} × ${item.product_name}${item.product_description ? ` — ${item.product_description}` : ""} · ${formatOrderPrice(item.unit_price)} / unité · ${formatOrderPrice(item.total_price)}`
     );
     return [
-        `MA COMMANDE ${ref}`,
+        `CALI29 — COMMANDE ${ref}`,
         "",
+        "DÉTAIL DE LA COMMANDE",
         ...produits,
+        "",
+        `ADRESSE : ${coordonneesLivraison.adresse}, ${coordonneesLivraison.codePostal} ${coordonneesLivraison.ville}`,
+        `HEURE SOUHAITÉE : ${coordonneesLivraison.heureSouhaitee}`,
         "",
         `Sous-total : ${formatOrderPrice(totals.subtotal)}`,
         `Réduction : -${formatOrderPrice(totals.discount)}`,
         `Livraison : ${formatOrderPrice(totals.delivery_fee)}`,
-        `TOTAL : ${formatOrderPrice(totals.total)}`,
-        "",
-        `Livraison : ${coordonneesLivraison.adresse}, ${coordonneesLivraison.codePostal} ${coordonneesLivraison.ville}`,
-        `Destinataire : ${coordonneesLivraison.nom} · ${coordonneesLivraison.telephone}`
+        `MONTANT TOTAL : ${formatOrderPrice(totals.total)}`
     ].join("\n");
 }
 
@@ -676,7 +680,6 @@ async function enregistrerCommandeServeur(session) {
     const body = {
         items: articles,
         livraison: coordonneesLivraison,
-        client: { nom: coordonneesLivraison.nom, telephone: coordonneesLivraison.telephone },
         idempotencyKey: obtenirCleIdempotenceCheckout(),
         codePromo: typeof codePromoActif !== "undefined" ? codePromoActif : ""
     };

@@ -1125,16 +1125,16 @@ body.compte-modal-ouvert {
         transition: none;
     }
 }
-.cali-order-chat{display:grid;gap:12px;margin-top:18px;padding:16px;border:1px solid rgba(192,132,252,.18);border-radius:14px;background:rgba(21,17,34,.72)}
+.cali-order-chat{display:grid;gap:12px;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-top:18px;padding:16px;border:1px solid rgba(192,132,252,.18);border-radius:14px;background:rgba(21,17,34,.72)}
 .cali-order-chat h4{margin:0;color:#f9f7ff;font-size:15px}
 .cali-chat-note,.cali-chat-error{margin:0;color:#c6bed9;font-size:13px;line-height:1.55}
 .cali-chat-error{color:#ff9baa}
-.cali-chat-messages{display:grid;gap:9px;max-height:360px;overflow:auto;padding:2px}
-.cali-chat-message{justify-self:start;max-width:min(88%,560px);padding:10px 12px;border:1px solid rgba(192,132,252,.15);border-radius:12px 12px 12px 3px;background:#151122;color:#f9f7ff}
+.cali-chat-messages{display:grid;gap:9px;width:100%;max-width:100%;min-width:0;max-height:360px;overflow:auto;padding:2px;box-sizing:border-box}
+.cali-chat-message{justify-self:start;max-width:min(88%,560px);min-width:0;padding:10px 12px;border:1px solid rgba(192,132,252,.15);border-radius:12px 12px 12px 3px;background:#151122;color:#f9f7ff;overflow-wrap:anywhere}
 .cali-chat-message.is-own{justify-self:end;border-color:rgba(168,85,247,.28);border-radius:12px 12px 3px 12px;background:rgba(124,58,237,.2)}
 .cali-chat-message strong,.cali-chat-message small{display:block;color:#c6bed9;font-size:11px}
 .cali-chat-message p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
 .cali-chat-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:9px}
-.cali-chat-form textarea{width:100%;min-height:44px;max-height:130px;padding:11px;border:1px solid rgba(192,132,252,.2);border-radius:10px;background:#100d1d;color:#f9f7ff;font:inherit;resize:vertical}
-.cali-chat-form button{min-height:42px}
+.cali-chat-form textarea{width:100%;min-width:0;min-height:44px;max-height:130px;padding:11px;border:1px solid rgba(192,132,252,.2);border-radius:10px;background:#100d1d;color:#f9f7ff;font:inherit;resize:vertical}
+.cali-chat-form button{min-width:0;min-height:42px;white-space:normal}
 @media(max-width:520px){.cali-chat-form{grid-template-columns:1fr}.cali-chat-form button{width:100%}.cali-chat-message{max-width:96%}}

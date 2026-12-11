@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="css/panierPage.css?v=20261122-2">
     <link rel="stylesheet" href="css/responsive.css?v=20261122-2">
     <link rel="stylesheet" href="css/compte.css?v=20261211-autonomous-1">
-    <link rel="stylesheet" href="css/order-popup.css?v=20261122-1">
+    <link rel="stylesheet" href="css/order-popup.css?v=20261211-checkout-1">
     <link rel="stylesheet" href="css/back-button.css?v=20261126-5">
     <link rel="stylesheet" href="css/ui-feedback.css?v=20261211-1">
     <link rel="stylesheet" href="css/faq-chatbot.css?v=20261211-1">
@@ -183,18 +183,7 @@
             <!-- ÉTAPE 1 : LIVRAISON -->
             <form id="delivery-form" class="delivery-form">
 
-                <h3>COORDONNÉES DE LIVRAISON</h3>
-
-                <div class="delivery-fields-row">
-                    <div class="delivery-field">
-                        <label for="delivery-name">Nom du destinataire</label>
-                        <input type="text" id="delivery-name" name="nom" required maxlength="160" autocomplete="name">
-                    </div>
-                    <div class="delivery-field">
-                        <label for="delivery-phone">Téléphone</label>
-                        <input type="tel" id="delivery-phone" name="telephone" required maxlength="40" autocomplete="tel" inputmode="tel">
-                    </div>
-                </div>
+                <h3>ADRESSE ET HEURE SOUHAITÉE</h3>
 
                 <div class="delivery-field">
                     <label for="delivery-address">Adresse</label>
@@ -216,6 +205,11 @@
                             required autocomplete="address-level2">
                     </div>
 
+                </div>
+
+                <div class="delivery-field">
+                    <label for="delivery-time">Heure de livraison souhaitée</label>
+                    <input type="time" id="delivery-time" name="heureSouhaitee" required>
                 </div>
 
                 <button type="submit" class="delivery-continue">CONTINUER</button>
@@ -415,7 +409,7 @@
     <script src="js/promotions.js?v=20261122-2" defer></script>
     <script src="js/panier.js?v=20261211-autonomous-1" defer></script>
     <script src="js/commande.js?v=20261211-autonomous-1" defer></script>
-    <script src="js/order-popup.js?v=20261211-autonomous-1" defer></script>
+    <script src="js/order-popup.js?v=20261211-checkout-1" defer></script>
 
     <script src="js/back-button.js?v=20261126-7" defer></script>
     <script src="js/ui-feedback.js?v=20261211-1" defer></script>

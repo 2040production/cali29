@@ -81,6 +81,9 @@ Deno.serve(async (req) => {
       }
       user = authData.user;
     }
+    if (!user) {
+      return response({ success: false, error: "Connecte-toi à ton compte client pour passer commande." }, 401);
+    }
 
     let profil: any = null;
     if (user) {
@@ -98,8 +101,6 @@ Deno.serve(async (req) => {
     const livraison = body.livraison;
     const codePromo = String(body.codePromo || "").trim().toUpperCase();
     const idempotencyKey = String(body.idempotencyKey || req.headers.get("x-checkout-idempotency-key") || "");
-    const nomSaisi = String(body.client?.nom || "").trim();
-    const telephoneSaisi = String(body.client?.telephone || "").trim();
 
     if (!Array.isArray(items) || items.length === 0) {
       return response({
@@ -118,6 +119,10 @@ Deno.serve(async (req) => {
         success: false,
         error: "Adresse de livraison incomplète.",
       }, 400);
+    }
+
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(livraison.heureSouhaitee || ""))) {
+      return response({ success: false, error: "Indique une heure de livraison souhaitée valide." }, 400);
     }
 
     if (items.length > 50) {
@@ -161,10 +166,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    const nomClient = [profil?.first_name, profil?.last_name].filter(Boolean).join(" ").trim() || profil?.pseudo || nomSaisi;
-    const telephoneClient = profil?.phone || telephoneSaisi;
-    if (!nomClient || nomClient.length > 160 || !telephoneClient || telephoneClient.length > 40) {
-      return response({ success: false, error: "Indique le nom et le téléphone du destinataire." }, 400);
+    const nomClient = [profil?.first_name, profil?.last_name].filter(Boolean).join(" ").trim()
+      || profil?.pseudo
+      || user?.email?.split("@")[0]
+      || "Client";
+    const telephoneClient = String(profil?.phone || "").trim() || null;
+    if (nomClient.length > 160 || (telephoneClient && telephoneClient.length > 40)) {
+      return response({ success: false, error: "Les informations du profil client sont invalides." }, 400);
     }
 
     // 4. Récupérer les produits publiés de CALI29
@@ -342,6 +350,7 @@ Deno.serve(async (req) => {
       adresse: String(livraison.adresse).trim().slice(0, 240),
       codePostal: String(livraison.codePostal).trim().slice(0, 20),
       ville: String(livraison.ville).trim().slice(0, 100),
+      heureSouhaitee: String(livraison.heureSouhaitee),
       instructions: String(livraison.instructions || "").trim().slice(0, 500),
     };
 

@@ -760,7 +760,10 @@ function afficherListeCommandes() {
             const adresse = commande.delivery_address || {};
             const delivery = document.createElement("small");
             delivery.className = "cali-order-delivery-info";
-            delivery.textContent = [adresse.adresse, adresse.codePostal, adresse.ville].filter(Boolean).join(", ") || "Adresse de livraison indisponible";
+            delivery.textContent = [
+                [adresse.adresse, adresse.codePostal, adresse.ville].filter(Boolean).join(", ") || "Adresse de livraison indisponible",
+                adresse.heureSouhaitee ? `Heure souhaitée : ${adresse.heureSouhaitee}` : ""
+            ].filter(Boolean).join(" · ");
             tdRecap.appendChild(delivery);
             if (commande.chatStatus) {
                 const chat = document.createElement("small");
