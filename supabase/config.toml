@@ -1,5 +1,5 @@
-[functions.cali29-chat-bridge]
+[functions.tourneo-status-sync]
 verify_jwt = false
 
-[functions.enregistrer-commande]
-verify_jwt = false
+[functions.sync-tourneo-orders]
+verify_jwt = true

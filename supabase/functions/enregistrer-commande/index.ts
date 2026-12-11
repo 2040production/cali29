@@ -393,6 +393,7 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             reference: String(resultat?.order_number || resultat?.id || resultat?.order_id || resultat),
             cali29_order_id: resultat?.id || resultat?.order_id || null,
+            customer_id: user?.id || null,
             source_system: "cali29",
             customer_name: nomClient,
             customer_phone: telephoneClient,
@@ -418,6 +419,16 @@ Deno.serve(async (req) => {
         console.error("Synchronisation TOURNEO échouée :", syncError);
         tourneoSync = { success: false, error: "Commande CALI29 enregistrée, synchronisation TOURNEO à vérifier." };
       }
+    }
+
+    const syncedOrderId = resultat?.id || resultat?.order_id;
+    if (syncedOrderId) {
+      const { error: outboxError } = await supabase.from("tourneo_order_sync_outbox").update({
+        attempts: 1,
+        delivered_at: tourneoSync.success ? new Date().toISOString() : null,
+        last_error: tourneoSync.success ? null : (tourneoSync.error || "Synchronisation à reprendre."),
+      }).eq("order_id", syncedOrderId);
+      if (outboxError) console.warn("Impossible de mettre à jour le reçu de synchronisation TOURNEO :", outboxError.message);
     }
 
     return response({

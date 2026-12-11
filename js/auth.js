@@ -40,6 +40,10 @@
     }
 
     let profilActuel = null;
+    let historyRealtimeChannel = null;
+    let historyRealtimeUserId = null;
+    let historyRefreshTimer = null;
+    let historyLoading = false;
 
     /* ==========================================
        MESSAGES
@@ -339,11 +343,12 @@
         const statuts = {
             pending: "En attente",
             confirmed: "Confirmée",
-            preparing: "En préparation",
+            preparing: "Affectée à une tournée",
             ready: "Prête",
             delivering: "En livraison",
             shipped: "En livraison",
-            completed: "Terminée",
+            not_delivered: "Non livrée",
+            completed: "Livrée",
             rejected: "Refusée",
             cancelled: "Annulée"
         };
@@ -370,6 +375,10 @@
         const compteur = $("#historique-compteur");
 
         if (!liste || !compteur) return;
+
+        const commandesOuvertes = new Set(Array.from(liste.querySelectorAll(".historique-commande-details[open]"))
+            .map(details => details.closest(".historique-carte")?.dataset.orderId).filter(Boolean));
+        const historique30Ouvert = Boolean(liste.querySelector("#historique-commandes-30-jours")?.open);
 
         commandes = Array.isArray(commandes) ? commandes : [];
 
@@ -414,7 +423,7 @@
             const details = document.createElement("details");
             details.className = "historique-commande-details";
 
-            if (index === 0) details.open = true;
+            if (index === 0 || commandesOuvertes.has(String(commande.id))) details.open = true;
 
             const resume = document.createElement("summary");
             resume.className = "historique-carte-resume";
@@ -553,6 +562,7 @@
 
         liste.appendChild(commandesRecentes);
         if (detailsHistorique && listeAnciennesCommandes) {
+            detailsHistorique.open = historique30Ouvert;
             detailsHistorique.appendChild(listeAnciennesCommandes);
             liste.appendChild(detailsHistorique);
         }
@@ -578,7 +588,7 @@
         if (chatError) {
             const note = document.createElement("p");
             note.className = "cali-chat-note";
-            note.textContent = "La discussion sera disponible après validation de ta commande par l’équipe.";
+            note.textContent = "La discussion sera disponible après l’affectation de ta commande à un livreur.";
             conteneur.appendChild(note);
             console.warn("CALI29 - Lecture du chat :", chatError.message);
             return;
@@ -596,7 +606,7 @@
         if (!chat) {
             const note = document.createElement("p");
             note.className = "cali-chat-note";
-            note.textContent = "La discussion s’ouvrira lorsque ta commande sera validée par l’équipe CALI29.";
+            note.textContent = "La discussion s’ouvrira lorsque ta commande sera affectée à une tournée.";
             conteneur.appendChild(note);
             return;
         }
@@ -701,6 +711,8 @@
     }
 
     async function chargerHistorique(user) {
+        if (historyLoading) return;
+        historyLoading = true;
         const historique = preparerHistorique();
         const liste = historique.querySelector("#historique-liste");
 
@@ -742,6 +754,7 @@
                     Impossible de charger vos commandes.
                 </p>
             `;
+            historyLoading = false;
             return;
         }
 
@@ -770,7 +783,24 @@
             detailsHistorique.dataset.chatsLoaded = "true";
             void chargerDiscussions(commandes.slice(5));
         });
+        if (detailsHistorique?.open) {
+            detailsHistorique.dataset.chatsLoaded = "true";
+            await chargerDiscussions(commandes.slice(5));
+        }
         window.dispatchEvent(new CustomEvent("cali29:orders-loaded", { detail: { user, commandes } }));
+        if (historyRealtimeUserId !== user.id) {
+            if (historyRealtimeChannel) void supabaseClient.removeChannel(historyRealtimeChannel);
+            historyRealtimeUserId = user.id;
+            historyRealtimeChannel = supabaseClient.channel(`cali-customer-orders-${user.id}`)
+                .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `customer_id=eq.${user.id}` }, () => {
+                    clearTimeout(historyRefreshTimer);
+                    historyRefreshTimer = setTimeout(() => { void chargerHistorique(user); }, 250);
+                })
+                .subscribe((state) => {
+                    if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(state)) console.warn("Realtime CALI29 interrompu; le rafraîchissement périodique prendra le relais.");
+                });
+        }
+        historyLoading = false;
     }
 
     /* ==========================================
@@ -787,6 +817,10 @@
         const user = data?.session?.user;
 
         if (!user) {
+            if (historyRealtimeChannel) void supabaseClient.removeChannel(historyRealtimeChannel);
+            historyRealtimeChannel = null;
+            historyRealtimeUserId = null;
+            clearTimeout(historyRefreshTimer);
             profilActuel = null;
 
             if (labelCompte) {
@@ -804,6 +838,12 @@
         afficherProfil(profil, user);
         await chargerHistorique(user);
     }
+
+    window.setInterval(async () => {
+        if (document.visibilityState !== "visible" || !connectedView || connectedView.hidden || historyLoading) return;
+        const { data } = await supabaseClient.auth.getUser();
+        if (data?.user && data.user.id === historyRealtimeUserId) await chargerHistorique(data.user);
+    }, 30000);
 
     /* ==========================================
        APPELS EDGE FUNCTIONS

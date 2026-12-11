@@ -662,15 +662,11 @@ function afficherListeCommandes() {
         return;
     }
 
-    const statuts = [
-        { valeur: "pending", texte: "En attente" },
-        { valeur: "confirmed", texte: "Validée" },
-        { valeur: "preparing", texte: "En préparation" },
-        { valeur: "shipped", texte: "En livraison" },
-        { valeur: "completed", texte: "Livrée" },
-        { valeur: "rejected", texte: "Refusée" },
-        { valeur: "cancelled", texte: "Annulée" }
-    ];
+    const libellesStatut = {
+        pending: "En attente de validation", confirmed: "Validée · en attente d’affectation",
+        preparing: "Affectée à une tournée", shipped: "En livraison", completed: "Livrée",
+        not_delivered: "Non livrée", rejected: "Refusée", cancelled: "Annulée"
+    };
 
     function creerTableCommandes(commandes) {
         const wrapper = document.createElement("div");
@@ -688,7 +684,7 @@ function afficherListeCommandes() {
             "Paiement",
             "Total",
             "Récapitulatif",
-            "Action"
+            "Gestion dans TOURNEO"
         ].forEach(titre => {
             const th = document.createElement("th");
             th.textContent = titre;
@@ -720,17 +716,10 @@ function afficherListeCommandes() {
             tdDate.textContent = formatDateAdmin(commande.created_at);
 
             const tdStatut = document.createElement("td");
-            const selectStatut = document.createElement("select");
-            selectStatut.className = "admin-statut-select";
-
-            statuts.forEach(statut => {
-                const option = document.createElement("option");
-                option.value = statut.valeur;
-                option.textContent = statut.texte;
-                option.selected = statut.valeur === commande.status;
-                selectStatut.appendChild(option);
-            });
-            tdStatut.appendChild(selectStatut);
+            const statutLecture = document.createElement("span");
+            statutLecture.className = `admin-order-status status-${commande.status}`;
+            statutLecture.textContent = libellesStatut[commande.status] || commande.status;
+            tdStatut.appendChild(statutLecture);
 
             const tdPaiement = document.createElement("td");
             tdPaiement.textContent = commande.payment_status || "—";
@@ -771,18 +760,11 @@ function afficherListeCommandes() {
                 chat.textContent = `Discussion ${commande.chatStatus === "open" ? "ouverte" : "clôturée"}${commande.chatUnread ? ` · ${commande.chatUnread} non lu${commande.chatUnread > 1 ? "s" : ""}` : ""}`;
                 tdRecap.appendChild(chat);
             } else if (commande.customer_id) {
-                const noChat = document.createElement("small"); noChat.className="cali-order-chat-info"; noChat.textContent="Discussion après validation"; tdRecap.appendChild(noChat);
+                const noChat = document.createElement("small"); noChat.className="cali-order-chat-info"; noChat.textContent="Discussion après affectation à un livreur"; tdRecap.appendChild(noChat);
             }
 
             const tdAction = document.createElement("td");
-            const boutonEnregistrer = document.createElement("button");
-            boutonEnregistrer.type = "button";
-            boutonEnregistrer.textContent = "Enregistrer";
-            boutonEnregistrer.className = "admin-statut-save";
-            boutonEnregistrer.addEventListener("click", () => {
-                modifierStatutCommande(commande.id, selectStatut, boutonEnregistrer);
-            });
-            tdAction.appendChild(boutonEnregistrer);
+            tdAction.textContent = "Statut géré depuis TOURNEO";
 
             tr.append(tdNumero, tdClient, tdDate, tdStatut, tdPaiement, tdTotal, tdRecap, tdAction);
             tbody.appendChild(tr);
@@ -1820,6 +1802,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Chargement des commandes réelles depuis Supabase.
     chargerCommandesSupabase();
+    const synchroniserVersTourneo = async () => {
+        try {
+            const { data, error } = await supabaseClient.functions.invoke("sync-tourneo-orders", { body: {} });
+            if (error) throw error;
+            if (data?.failed || data?.pending) console.warn("Synchronisation TOURNEO en attente :", data);
+        } catch (error) {
+            console.warn("La file CALI29 → TOURNEO sera reprise ultérieurement :", error);
+        }
+    };
+    void synchroniserVersTourneo();
     initialiserFormulairesAutonomes();
     // Garder le tableau à jour lorsqu'il reste ouvert pendant l'arrivée d'une commande.
     window.setInterval(() => {
@@ -1827,6 +1819,7 @@ document.addEventListener("DOMContentLoaded", () => {
             void chargerCommandesSupabase();
             void chargerNotificationsAdmin();
             void chargerDiscussionsAdmin();
+            void synchroniserVersTourneo();
         }
     }, 20000);
 

@@ -42,7 +42,7 @@ Deno.serve(async (request) => {
       .select("role,active,full_name")
       .eq("id", user.id)
       .maybeSingle();
-    if (profileError || !profile?.active || !["admin", "driver"].includes(profile.role)) {
+    if (profileError || !profile?.active || profile.role !== "admin") {
       return json({ error: "active_tourneo_account_required" }, 403);
     }
 
@@ -57,13 +57,13 @@ Deno.serve(async (request) => {
       if (!id) throw new Error("tourneo_order_required");
       const { data, error } = await tourneo
         .from("orders")
-        .select("id,source_system,external_reference,assigned_driver_id,status,order_number")
+        .select("id,source_system,external_reference,cali29_order_reference,assigned_driver_id,tour_id,status,order_number")
         .eq("id", id)
         .maybeSingle();
       if (error || !data) throw new Error("order_not_available");
-      if (!isAdmin && data.assigned_driver_id !== user.id) throw new Error("order_not_assigned_to_driver");
+      if (!isAdmin) throw new Error("admin_required");
       if (data.source_system === "cali29" && data.external_reference) {
-        return { ...data, cali29_external_reference: data.external_reference };
+        return { ...data, cali29_external_reference: data.cali29_order_reference || data.external_reference };
       }
       if (data.source_system !== "tourneo") throw new Error("order_not_available");
       const { data: link, error: linkError } = await tourneo
@@ -104,9 +104,6 @@ Deno.serve(async (request) => {
         .limit(500);
       if (linkedRowsError) throw new Error("tourneo_orders_unavailable");
       const linkedIds = (linkedRows || []).map((row) => row.linked_tourneo_order_id).filter(Boolean);
-      if (!isAdmin) {
-        importedOrdersQuery = importedOrdersQuery.eq("assigned_driver_id", user.id);
-      }
       const linkedOrdersPromise = linkedIds.length
         ? tourneo.from("orders").select("id,assigned_driver_id,status,order_number")
           .in("id", linkedIds).limit(500)
@@ -138,6 +135,9 @@ Deno.serve(async (request) => {
     if (action === "open") {
       if (!isAdmin) return json({ error: "admin_required" }, 403);
       const order = await loadTourneoOrder(orderId);
+      if (!order.tour_id || !["assigned", "in_delivery", "not_delivered"].includes(order.status)) {
+        return json({ error: "order_not_assigned_yet" }, 409);
+      }
       if (["delivered", "cancelled"].includes(order.status)) return json({ error: "order_already_closed" }, 409);
       const caliOrderReference = order.cali29_external_reference;
       if (!caliOrderReference) return json({ error: "external_order_reference_missing" }, 409);
@@ -145,7 +145,7 @@ Deno.serve(async (request) => {
       const { data: caliOrder, error: caliOrderError } = await cali
         .from("orders")
         .select("id,customer_id,status")
-        .eq("id", caliOrderReference)
+        .eq("order_number", caliOrderReference)
         .maybeSingle();
       if (caliOrderError || !caliOrder?.customer_id) return json({ error: "connected_customer_required" }, 409);
       if (caliOrder.status === "cancelled") return json({ error: "order_cancelled_in_cali29" }, 409);
@@ -207,7 +207,7 @@ Deno.serve(async (request) => {
           return json({ error: "chat_closed" }, 409);
         }
         if (!message || message.length > 2000) return json({ error: "invalid_message" }, 400);
-        const senderRole = isAdmin ? "admin" : "driver";
+        const senderRole = "admin";
         const { data: sent, error: sendError } = await cali
           .from("order_chat_messages")
           .insert({ chat_id: chat.id, sender_role: senderRole, sender_id: user.id, sender_name: profile.full_name || senderRole, body: message })
