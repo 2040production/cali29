@@ -400,8 +400,10 @@ Deno.serve(async (req) => {
             delivery: { ...adresseLivraison, instructions: String(livraison.instructions || "") },
             items: lignesCommande.map((item: any) => ({
               name: item.product_name,
-              unit: item.product_description || "unité",
+              // TOURNEO reçoit une unité exploitable pour le stock, jamais la description CALI29.
+              unit: item.stock_quantity != null ? "G" : "unité",
               quantity: item.quantity,
+              stock_quantity: item.stock_quantity,
               unit_price: item.unit_price,
             })),
             total,

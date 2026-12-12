@@ -43,10 +43,10 @@
 
                 <div class="dashboard-menu-label">ESPACE CLIENT</div>
 
-                <nav class="dashboard-navigation">
-                    <button class="dashboard-nav active" data-section="accueil">
+                <nav class="dashboard-navigation" aria-label="Navigation de l’espace client">
+                    <button class="dashboard-nav active" data-section="accueil" aria-current="page">
                         <span>▦</span>
-                        Tableau de bord
+                        Accueil
                     </button>
 
                     <button class="dashboard-nav" data-section="commandes">
@@ -59,14 +59,9 @@
                         Discussions
                     </button>
 
-                    <button class="dashboard-nav" data-section="adresse">
-                        <span>⌖</span>
-                        Mon adresse
-                    </button>
-
                     <button class="dashboard-nav" data-section="profil">
                         <span>♙</span>
-                        Mon profil
+                        Mon compte
                     </button>
                 </nav>
 
@@ -97,15 +92,13 @@
                     </div>
                 </header>
 
-                <section class="dashboard-content">
-                    <div class="dashboard-welcome-slot"></div>
-
+                <section class="dashboard-content" data-dashboard-view="accueil">
                     <div class="dashboard-section-title">
                         <div>
                             <span class="dashboard-eyebrow">VOTRE ACTIVITÉ</span>
                             <h3>Vue d'ensemble</h3>
                         </div>
-                        <span class="dashboard-demo-label">APERÇU VISUEL</span>
+                        <span class="dashboard-demo-label">SYNTHÈSE</span>
                     </div>
 
                     <div class="dashboard-stats">
@@ -147,56 +140,6 @@
                     </div>
 
                     <div class="dashboard-grid">
-                        <section class="dashboard-panel dashboard-activity">
-                            <div class="dashboard-panel-heading">
-                                <div>
-                                    <span class="dashboard-eyebrow">SUIVI</span>
-                                    <h3>Activité récente</h3>
-                                </div>
-                                <span class="dashboard-panel-symbol">⌁</span>
-                            </div>
-
-                            <div class="dashboard-activity-list">
-                                <div class="dashboard-activity-item">
-                                    <span class="dashboard-activity-dot purple"></span>
-                                    <div>
-                                        <strong>Espace client créé</strong>
-                                        <small>Votre compte CALI29 est prêt</small>
-                                    </div>
-                                    <span class="dashboard-activity-tag">Compte</span>
-                                </div>
-
-                                <div class="dashboard-activity-item">
-                                    <span class="dashboard-activity-dot blue"></span>
-                                    <div>
-                                        <strong>Adresse de livraison</strong>
-                                        <small>Enregistrez votre adresse habituelle</small>
-                                    </div>
-                                    <span class="dashboard-activity-tag">Profil</span>
-                                </div>
-
-                                <div class="dashboard-activity-item">
-                                    <span class="dashboard-activity-dot green"></span>
-                                    <div>
-                                        <strong>Historique des commandes</strong>
-                                        <small>Retrouvez vos achats dans cet espace</small>
-                                    </div>
-                                    <span class="dashboard-activity-tag">Suivi</span>
-                                </div>
-                            </div>
-
-                            <div class="dashboard-progress">
-                                <div>
-                                    <span>Profil client</span>
-                                    <strong id="dashboard-profile-progress">À compléter</strong>
-                                </div>
-                                <div class="dashboard-progress-track">
-                                    <span id="dashboard-progress-bar"></span>
-                                </div>
-                                <small>Ajoutez une adresse pour faciliter vos prochaines commandes.</small>
-                            </div>
-                        </section>
-
                         <section class="dashboard-panel dashboard-quick">
                             <div class="dashboard-panel-heading">
                                 <div>
@@ -214,11 +157,11 @@
                                 <b>›</b>
                             </button>
 
-                            <button type="button" data-section="adresse">
+                            <button type="button" data-section="profil">
                                 <span class="dashboard-quick-icon">⌖</span>
                                 <span>
-                                    <strong>Mon adresse</strong>
-                                    <small>Modifier mes coordonnées</small>
+                                    <strong>Mon compte</strong>
+                                    <small>Adresse et informations personnelles</small>
                                 </span>
                                 <b>›</b>
                             </button>
@@ -232,14 +175,12 @@
                                 <b>›</b>
                             </a>
 
-                            <div class="dashboard-quick-note">
-                                <span>INFORMATION</span>
-                                <p>Vos commandes et vos informations personnelles sont accessibles depuis votre espace client.</p>
-                            </div>
                         </section>
                     </div>
 
-                    <section class="dashboard-real-orders">
+                </section>
+
+                    <section class="dashboard-real-orders" data-dashboard-view="commandes" hidden>
                         <div class="dashboard-section-title">
                             <div>
                                 <span class="dashboard-eyebrow">HISTORIQUE</span>
@@ -252,7 +193,7 @@
                         <div class="dashboard-orders-slot"></div>
                     </section>
 
-                    <section class="dashboard-real-discussions">
+                    <section class="dashboard-real-discussions" data-dashboard-view="discussions" hidden>
                         <div class="dashboard-section-title">
                             <div><span class="dashboard-eyebrow">MESSAGERIE</span><h3>Mes discussions</h3></div>
                         </div>
@@ -260,7 +201,8 @@
                         <div class="dashboard-discussion-view" hidden></div>
                     </section>
 
-                    <section class="dashboard-real-address">
+                    <section class="dashboard-real-account" data-dashboard-view="profil" hidden>
+                        <div class="dashboard-profile-slot"></div>
                         <div class="dashboard-section-title">
                             <div>
                                 <span class="dashboard-eyebrow">LIVRAISON</span>
@@ -273,7 +215,6 @@
                     <footer class="dashboard-footer">
                         CALI29 CLIENT SPACE <span>•</span> Votre espace personnel
                     </footer>
-                </section>
             </main>
         </div>
         `;
@@ -352,7 +293,6 @@
             });
         }
 
-        const welcomeSlot = $(".dashboard-welcome-slot", dashboard);
         const ordersSlot = $(".dashboard-orders-slot", dashboard);
         const addressSlot = $(".dashboard-address-slot", dashboard);
         const discussionsSlot = $(".dashboard-discussions-list", dashboard);
@@ -368,7 +308,8 @@
         });
         historiqueObserver.observe(espace, { childList: true });
 
-        welcomeSlot.appendChild(bienvenue);
+        const profileSlot = $(".dashboard-profile-slot", dashboard);
+        profileSlot?.appendChild(bienvenue);
         addressSlot.appendChild(adresse);
 
         if (historique) {
@@ -382,72 +323,32 @@
         });
 
         function afficherSection(section) {
-            const sections = {
-                accueil: $(".dashboard-content", dashboard),
-                commandes: $(".dashboard-real-orders", dashboard),
-                discussions: $(".dashboard-real-discussions", dashboard),
-                adresse: $(".dashboard-real-address", dashboard),
-                profil: $(".dashboard-welcome-slot", dashboard)
-            };
-
-            Object.entries(sections).forEach(([nom, element]) => {
-                if (element) {
-                    element.classList.toggle(
-                        "dashboard-section-focused",
-                        nom === section
-                    );
-                }
+            const vues = $$("[data-dashboard-view]", dashboard);
+            if (!vues.some((vue) => vue.dataset.dashboardView === section)) section = "accueil";
+            vues.forEach((vue) => {
+                vue.hidden = vue.dataset.dashboardView !== section;
             });
 
             dashboard.querySelectorAll("[data-section]").forEach((button) => {
-                button.classList.toggle(
-                    "active",
-                    button.dataset.section === section
-                );
+                const active = button.dataset.section === section;
+                button.classList.toggle("active", active);
+                if (button.classList.contains("dashboard-nav")) {
+                    if (active) button.setAttribute("aria-current", "page");
+                    else button.removeAttribute("aria-current");
+                }
             });
 
             const titres = {
                 accueil: "Tableau de bord",
                 commandes: "Mes commandes",
                 discussions: "Discussions",
-                adresse: "Mon adresse",
-                profil: "Mon profil"
+                profil: "Mon compte"
             };
 
             const titre = $("h2", dashboard);
             if (titre) titre.textContent = titres[section] || titres.accueil;
 
-            if (section === "commandes") {
-                $(".dashboard-real-orders", dashboard)?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (section === "discussions") {
-                $(".dashboard-real-discussions", dashboard)?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }
-
-            if (section === "adresse") {
-                $(".dashboard-real-address", dashboard)?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (section === "profil") {
-                welcomeSlot.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-            }
-
-            if (section === "accueil") {
-                $(".dashboard-content", dashboard).scrollTo({
-                    top: 0,
-                    behavior: "smooth"
-                });
-            }
+            dashboard.querySelector(".dashboard-main")?.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         dashboard.querySelectorAll("[data-section]").forEach((button) => {
