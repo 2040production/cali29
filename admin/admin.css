@@ -1816,9 +1816,13 @@ tbody tr:last-child td {
     .admin-mobile-menu[open] > .admin-mobile-menu-summary .admin-mobile-menu-chevron { margin-bottom:-5px; transform:rotate(225deg); }
     .admin-mobile-menu > .admin-navigation { display:none; position:absolute; top:calc(100% + 7px); right:0; left:0; grid-template-columns:1fr; gap:8px; max-height:min(66vh,520px); margin:0; padding:10px; overflow:auto; border:1px solid rgba(177,72,255,.28); border-radius:14px; background:rgba(13,9,27,.98); box-shadow:0 18px 42px rgba(0,0,0,.52); backdrop-filter:blur(16px); }
     .admin-mobile-menu[open] > .admin-navigation { display:grid; }
-    .admin-mobile-menu .admin-nav-section { grid-column:1; padding:7px; border:1px solid rgba(255,255,255,.07); border-radius:11px; background:rgba(255,255,255,.025); }
-    .admin-mobile-menu .admin-nav-section > summary { min-height:36px; border:0; background:transparent; color:var(--violet-clair); }
-    .admin-mobile-menu .admin-nav-section > .admin-nav-link { min-height:44px; margin-top:3px; border-radius:9px; }
+    .admin-mobile-menu > .admin-navigation { gap:3px; padding:9px; }
+    .admin-mobile-menu .admin-nav-section { grid-column:1; min-width:0; padding:0 2px 5px; border:0; border-radius:0; background:transparent; }
+    .admin-mobile-menu .admin-nav-section + .admin-nav-section { padding-top:7px; border-top:1px solid rgba(255,255,255,.09); }
+    .admin-mobile-menu .admin-nav-section > summary { min-height:34px; padding:6px 9px; border:0; border-radius:8px; background:transparent; color:var(--texte-secondaire); }
+    .admin-mobile-menu .admin-nav-section > .admin-nav-link { display:flex; width:100%; min-width:0; min-height:44px; margin:3px 0 0; padding:10px 11px; gap:10px; border-radius:9px; box-sizing:border-box; }
+    .admin-mobile-menu .admin-nav-link > span:first-child { flex:0 0 20px; width:20px; height:auto; }
+    .admin-mobile-menu .admin-nav-link > .admin-nav-badge { flex:0 0 auto; width:auto; height:21px; margin-left:auto; padding:0 6px; }
     .admin-mobile-menu .admin-nav-section > .admin-nav-link.active { border:1px solid rgba(177,72,255,.25); background:linear-gradient(115deg,rgba(137,44,194,.24),rgba(73,24,106,.14)); color:#fff; }
     .admin-page.dashboard .dashboard-grid { gap:10px; }
     .admin-page.dashboard .dashboard-colonne-droite { width:100%; min-width:0; align-self:stretch; }
