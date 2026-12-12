@@ -616,15 +616,15 @@
         etat.textContent = chat.status === "open"
             ? "Discussion ouverte · échange avec l’équipe CALI29."
             : chat.close_reason === "delivered"
-                ? "Discussion terminée car la commande a été livrée. L’historique reste disponible."
+                ? "Discussion terminée car la commande a été livrée. L’historique et ses photos seront conservés 90 jours."
                 : chat.close_reason === "rejected"
-                    ? "Discussion terminée car la commande a été refusée. L’historique reste disponible."
-                    : "Discussion terminée. L’historique reste disponible.";
+                    ? "Discussion terminée car la commande a été refusée. L’historique et ses photos seront conservés 90 jours."
+                    : "Discussion terminée. L’historique et ses photos seront conservés 90 jours.";
         conteneur.appendChild(etat);
 
         const { data: messages, error: messagesError } = await supabaseClient
             .from("order_chat_messages")
-            .select("id,sender_role,sender_id,sender_name,body,created_at")
+            .select("id,sender_role,sender_id,sender_name,body,created_at,attachment_path")
             .eq("chat_id", chat.id)
             .order("created_at", { ascending: true })
             .limit(500);
@@ -641,7 +641,12 @@
 
         const liste = document.createElement("div");
         liste.className = "cali-chat-messages";
-        (messages || []).forEach((message) => {
+        const attachmentPaths = [...new Set((messages || []).map((message) => message.attachment_path).filter(Boolean))];
+        const signedResult = attachmentPaths.length
+            ? await supabaseClient.storage.from("order-chat-attachments").createSignedUrls(attachmentPaths, 60 * 60)
+            : { data: [], error: null };
+        const signedUrls = new Map((signedResult.error ? [] : signedResult.data || []).map((file) => [file.path, file.signedUrl]));
+        for (const message of (messages || [])) {
             const carte = document.createElement("article");
             carte.className = "cali-chat-message";
             carte.classList.toggle("is-own", message.sender_role === "customer" && message.sender_id === user.id);
@@ -649,11 +654,28 @@
             auteur.textContent = message.sender_role === "system" ? "CALI29" : (message.sender_role === "customer" && message.sender_id === user.id ? "Vous" : (message.sender_name || "Équipe CALI29"));
             const texte = document.createElement("p");
             texte.textContent = message.body;
+            if (message.attachment_path) {
+                const signedUrl = signedUrls.get(message.attachment_path);
+                if (signedUrl) {
+                    const link = document.createElement("a");
+                    link.className = "cali-chat-image-link";
+                    link.href = signedUrl;
+                    link.target = "_blank";
+                    link.rel = "noopener";
+                    const image = document.createElement("img");
+                    image.className = "cali-chat-attachment";
+                    image.src = signedUrl;
+                    image.alt = "Photo envoyée dans la discussion";
+                    image.loading = "lazy";
+                    link.appendChild(image);
+                    carte.appendChild(link);
+                }
+            }
             const horodatage = document.createElement("small");
             horodatage.textContent = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(message.created_at));
             carte.append(auteur, texte, horodatage);
             liste.appendChild(carte);
-        });
+        }
         if (!messages?.length) {
             const vide = document.createElement("p");
             vide.className = "cali-chat-note";
@@ -679,32 +701,62 @@
             saisie.maxLength = 2000;
             saisie.rows = 2;
             saisie.placeholder = "Écris un message à l’équipe CALI29…";
-            saisie.required = true;
+            saisie.required = false;
+            const photoLabel = document.createElement("label");
+            photoLabel.className = "cali-chat-attachment-picker";
+            photoLabel.append("Ajouter une photo");
+            const photo = document.createElement("input");
+            photo.type = "file";
+            photo.name = "image";
+            photo.accept = "image/jpeg,image/png,image/webp";
+            photo.capture = "environment";
+            photoLabel.appendChild(photo);
             const envoyer = document.createElement("button");
             envoyer.type = "submit";
             envoyer.className = "historique-recommander";
             envoyer.textContent = "Envoyer";
-            formulaire.append(saisie, envoyer);
+            formulaire.append(saisie, photoLabel, envoyer);
             formulaire.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 const message = saisie.value.trim();
-                if (!message) return;
+                const fichier = photo.files?.[0];
+                if (!message && !fichier) return;
                 envoyer.disabled = true;
-                const { error } = await supabaseClient.rpc("send_order_chat_message", {
-                    p_chat_id: chat.id,
-                    p_body: message
-                });
-                if (error) {
+                envoyer.textContent = "Envoi…";
+                try {
+                    if (fichier) {
+                        const blob = await window.caliCompressChatImage(fichier);
+                        const extension = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
+                        const path = `${chat.id}/${crypto.randomUUID()}.${extension}`;
+                        const upload = await supabaseClient.storage.from("order-chat-attachments").upload(path, blob, {
+                            contentType: blob.type,
+                            upsert: false
+                        });
+                        if (upload.error) throw upload.error;
+                        const result = await supabaseClient.rpc("send_order_chat_attachment", {
+                            p_chat_id: chat.id,
+                            p_storage_path: path,
+                            p_caption: message
+                        });
+                        if (result.error) {
+                            await supabaseClient.storage.from("order-chat-attachments").remove([path]);
+                            throw result.error;
+                        }
+                    } else {
+                        const result = await supabaseClient.rpc("send_order_chat_message", {
+                            p_chat_id: chat.id,
+                            p_body: message
+                        });
+                        if (result.error) throw result.error;
+                    }
+                    saisie.value = "";
+                    photo.value = "";
+                    await chargerDiscussionCommande(commande, user, conteneur);
+                } catch (error) {
                     envoyer.disabled = false;
-                    const erreur = document.createElement("p");
-                    erreur.className = "cali-chat-error";
-                    erreur.textContent = "Le message n’a pas pu être envoyé. Réessaie.";
-                    conteneur.appendChild(erreur);
-                    return;
+                    window.caliToast?.(error.message || "Le message ou la photo n’a pas pu être envoyé.", "error");
                 }
-                saisie.value = "";
-                envoyer.disabled = false;
-                await chargerDiscussionCommande(commande, user, conteneur);
+                envoyer.textContent = "Envoyer";
             });
             conteneur.appendChild(formulaire);
         }

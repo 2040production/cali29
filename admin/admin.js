@@ -1664,36 +1664,69 @@ async function afficherDiscussionAdmin(chat) {
         chat = data;
     }
     const { data: messages, error } = await supabaseClient.from("order_chat_messages")
-        .select("id,sender_role,sender_name,body,created_at").eq("chat_id", chat.id)
+        .select("id,sender_role,sender_name,body,created_at,attachment_path").eq("chat_id", chat.id)
         .order("created_at", { ascending: true }).limit(500);
     host.replaceChildren();
     if (error) { host.textContent = "Impossible de charger les messages."; return; }
     const header = document.createElement("header"); header.className = "cali-chat-admin-header";
     const title = document.createElement("h3"); title.textContent = `${chat.orders?.order_number || "Commande"} · ${chat.orders?.customer_name || "Client"}`;
-    const status = document.createElement("p"); status.textContent = chat.status === "open" ? "Discussion ouverte" : "Discussion clôturée · historique consultable";
+    const status = document.createElement("p"); status.textContent = chat.status === "open" ? "Discussion ouverte" : "Discussion clôturée · historique et photos conservés 90 jours";
     header.append(title, status);
     const messagesHost = document.createElement("div"); messagesHost.className = "cali-chat-admin-messages";
-    (messages || []).forEach(message => {
+    const attachmentPaths = [...new Set((messages || []).map(message => message.attachment_path).filter(Boolean))];
+    const signedResult = attachmentPaths.length
+        ? await supabaseClient.storage.from("order-chat-attachments").createSignedUrls(attachmentPaths, 60 * 60)
+        : { data: [], error: null };
+    const signedUrls = new Map((signedResult.error ? [] : signedResult.data || []).map(file => [file.path, file.signedUrl]));
+    for (const message of (messages || [])) {
         const bubble = document.createElement("article");
         bubble.className = `cali-chat-admin-bubble ${message.sender_role === "customer" ? "from-customer" : "from-team"}`;
         const sender = document.createElement("strong"); sender.textContent = message.sender_name || (message.sender_role === "system" ? "CALI29" : "Équipe CALI29");
         const body = document.createElement("p"); body.textContent = message.body;
         const time = document.createElement("small"); time.textContent = formaterDateAdmin(message.created_at);
+        if (message.attachment_path) {
+            const signedUrl = signedUrls.get(message.attachment_path);
+            if (signedUrl) {
+                const link = document.createElement("a"); link.className = "cali-chat-admin-image-link";
+                link.href = signedUrl; link.target = "_blank"; link.rel = "noopener";
+                const image = document.createElement("img"); image.className = "cali-chat-admin-attachment";
+                image.src = signedUrl; image.alt = "Photo envoyée dans la discussion"; image.loading = "lazy";
+                link.appendChild(image); bubble.appendChild(link);
+            }
+        }
         bubble.append(sender, body, time); messagesHost.appendChild(bubble);
-    });
+    }
     if (!messages?.length) messagesHost.textContent = "Aucun message pour le moment.";
     host.append(header, messagesHost);
     if (chat.status === "open") {
         const form = document.createElement("form"); form.className = "cali-chat-admin-form";
-        const textarea = document.createElement("textarea"); textarea.maxLength = 2000; textarea.required = true; textarea.rows = 2; textarea.placeholder = "Répondre au client…";
+        const textarea = document.createElement("textarea"); textarea.maxLength = 2000; textarea.required = false; textarea.rows = 2; textarea.placeholder = "Répondre au client…";
+        const photoLabel = document.createElement("label"); photoLabel.className = "cali-chat-admin-attachment-picker"; photoLabel.append("Ajouter une photo");
+        const photo = document.createElement("input"); photo.type = "file"; photo.name = "image"; photo.accept = "image/jpeg,image/png,image/webp"; photo.capture = "environment"; photoLabel.appendChild(photo);
         const send = document.createElement("button"); send.type = "submit"; send.className = "bouton-principal"; send.textContent = "Envoyer";
-        form.append(textarea, send);
+        form.append(textarea, photoLabel, send);
         form.addEventListener("submit", async event => {
-            event.preventDefault(); send.disabled = true;
-            const result = await supabaseClient.rpc("admin_send_order_chat_message", { p_chat_id: chat.id, p_body: textarea.value.trim() });
-            send.disabled = false;
-            if (result.error) { window.caliToast("Le message n’a pas pu être envoyé.", "error"); return; }
-            await afficherDiscussionAdmin(chat); messagesHost.scrollTop = messagesHost.scrollHeight;
+            event.preventDefault();
+            const message = textarea.value.trim(), fichier = photo.files?.[0];
+            if (!message && !fichier) return;
+            send.disabled = true; send.textContent = "Envoi…";
+            try {
+                if (fichier) {
+                    const blob = await window.caliCompressChatImage(fichier);
+                    const extension = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
+                    const path = `${chat.id}/${crypto.randomUUID()}.${extension}`;
+                    const upload = await supabaseClient.storage.from("order-chat-attachments").upload(path, blob, { contentType: blob.type, upsert: false });
+                    if (upload.error) throw upload.error;
+                    const result = await supabaseClient.rpc("admin_send_order_chat_attachment", { p_chat_id: chat.id, p_storage_path: path, p_caption: message });
+                    if (result.error) { await supabaseClient.storage.from("order-chat-attachments").remove([path]); throw result.error; }
+                } else {
+                    const result = await supabaseClient.rpc("admin_send_order_chat_message", { p_chat_id: chat.id, p_body: message });
+                    if (result.error) throw result.error;
+                }
+                await afficherDiscussionAdmin(chat); messagesHost.scrollTop = messagesHost.scrollHeight;
+            } catch (error) {
+                window.caliToast(error.message || "Le message ou la photo n’a pas pu être envoyé.", "error");
+            } finally { send.disabled = false; send.textContent = "Envoyer"; }
         });
         host.appendChild(form);
         const close = document.createElement("button"); close.type = "button"; close.className = "cali-admin-secondary"; close.textContent = "Clôturer la discussion";

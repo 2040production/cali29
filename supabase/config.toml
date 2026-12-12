@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.sync-tourneo-orders]
 verify_jwt = true
+
+[functions.cali29-chat-bridge]
+verify_jwt = false

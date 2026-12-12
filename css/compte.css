@@ -1134,7 +1134,12 @@ body.compte-modal-ouvert {
 .cali-chat-message.is-own{justify-self:end;border-color:rgba(168,85,247,.28);border-radius:12px 12px 3px 12px;background:rgba(124,58,237,.2)}
 .cali-chat-message strong,.cali-chat-message small{display:block;color:#c6bed9;font-size:11px}
 .cali-chat-message p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
-.cali-chat-form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:9px}
+.cali-chat-attachment{display:block;width:auto;max-width:min(100%,360px);max-height:360px;margin-top:8px;border:1px solid rgba(192,132,252,.2);border-radius:10px;object-fit:contain;background:#100d1d}
+.cali-chat-image-link{display:block;width:fit-content;max-width:100%}
+.cali-chat-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:9px}
 .cali-chat-form textarea{width:100%;min-width:0;min-height:44px;max-height:130px;padding:11px;border:1px solid rgba(192,132,252,.2);border-radius:10px;background:#100d1d;color:#f9f7ff;font:inherit;resize:vertical}
 .cali-chat-form button{min-width:0;min-height:42px;white-space:normal}
+.cali-chat-form .cali-chat-attachment-picker{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 12px;border:1px solid rgba(192,132,252,.25);border-radius:10px;background:rgba(124,58,237,.12);color:#f9f7ff;font-size:12px;font-weight:700;cursor:pointer;overflow:hidden}
+.cali-chat-attachment-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cali-chat-attachment-picker:focus-within{outline:2px solid #c084fc;outline-offset:2px}
 @media(max-width:520px){.cali-chat-form{grid-template-columns:1fr}.cali-chat-form button{width:100%}.cali-chat-message{max-width:96%}}

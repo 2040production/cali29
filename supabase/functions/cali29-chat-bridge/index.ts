@@ -4,6 +4,7 @@ const CALI_URL = Deno.env.get("SUPABASE_URL")!;
 const CALI_SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const TOURNEO_URL = Deno.env.get("TOURNEO_SUPABASE_URL")!;
 const TOURNEO_ANON_KEY = Deno.env.get("TOURNEO_SUPABASE_ANON_KEY")!;
+const CHAT_ATTACHMENT_BUCKET = "order-chat-attachments";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,11 +22,75 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+let lastRetentionSweepAt = 0;
+let retentionSweep: Promise<void> | null = null;
+let lastPublicCleanupCallAt = 0;
+
+async function removeExpiredChats() {
+  const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  const { data: expired, error } = await cali.from("order_chats")
+    .select("id")
+    .eq("status", "closed")
+    .lt("closed_at", cutoff)
+    .limit(100);
+  if (error) throw new Error("retention_chat_lookup_failed");
+
+  for (const chat of expired || []) {
+    const { data: messages, error: messagesError } = await cali.from("order_chat_messages")
+      .select("attachment_path")
+      .eq("chat_id", chat.id)
+      .not("attachment_path", "is", null);
+    if (messagesError) continue;
+    const paths = [...new Set((messages || []).map((row) => row.attachment_path).filter(Boolean))];
+    if (paths.length) {
+      const { error: storageError } = await cali.storage.from(CHAT_ATTACHMENT_BUCKET).remove(paths);
+      if (storageError) {
+        console.error("CALI29 retention attachment cleanup failed:", storageError.message);
+        continue;
+      }
+    }
+    const { error: deleteError } = await cali.from("order_chats").delete()
+      .eq("id", chat.id).eq("status", "closed").lt("closed_at", cutoff);
+    if (deleteError) console.error("CALI29 retention chat cleanup failed:", deleteError.message);
+  }
+}
+
+async function runRetentionSweepIfDue() {
+  if (Date.now() - lastRetentionSweepAt < 6 * 60 * 60 * 1000) return;
+  if (!retentionSweep) {
+    retentionSweep = removeExpiredChats().then(() => { lastRetentionSweepAt = Date.now(); })
+      .finally(() => { retentionSweep = null; });
+  }
+  await retentionSweep;
+}
+
+async function withSignedAttachmentUrls<T extends { attachment_path?: string | null }>(messages: T[]) {
+  const paths = [...new Set(messages.map((message) => message.attachment_path).filter((path): path is string => Boolean(path)))];
+  const { data, error } = paths.length
+    ? await cali.storage.from(CHAT_ATTACHMENT_BUCKET).createSignedUrls(paths, 60 * 60)
+    : { data: [], error: null };
+  const urls = new Map((error ? [] : data || []).map((item) => [item.path, item.signedUrl]));
+  return messages.map((message) => ({
+    ...message,
+    attachment_url: message.attachment_path ? urls.get(message.attachment_path) || null : null,
+  }));
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   try {
+    const body = await request.json();
+    const action = String(body?.action || "");
+    if (action === "cleanup_expired") {
+      if (Date.now() - lastPublicCleanupCallAt < 60_000) return json({ error: "cleanup_rate_limited" }, 429);
+      lastPublicCleanupCallAt = Date.now();
+      await removeExpiredChats();
+      lastRetentionSweepAt = Date.now();
+      return json({ ok: true });
+    }
+
     const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "authentication_required" }, 401);
 
@@ -46,8 +111,9 @@ Deno.serve(async (request) => {
       return json({ error: "active_tourneo_account_required" }, 403);
     }
 
-    const body = await request.json();
-    const action = String(body?.action || "");
+    try { await runRetentionSweepIfDue(); }
+    catch (error) { console.error("CALI29 retention sweep deferred:", error); }
+
     const orderId = typeof body?.tourneo_order_id === "string" ? body.tourneo_order_id : "";
     const message = typeof body?.message === "string" ? body.message.trim() : "";
     if (!action) return json({ error: "action_required" }, 400);
@@ -177,9 +243,13 @@ Deno.serve(async (request) => {
           const since = chat?.driver_last_read_at || chat?.opened_at;
           if (since && new Date(message.created_at) > new Date(since)) unreadByChat.set(message.chat_id, (unreadByChat.get(message.chat_id) || 0) + 1);
         });
-        return json({ chats: updatedChats.map((chat) => ({ ...chat, unread_count: unreadByChat.get(chat.id) || 0 })) });
+        const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+        return json({ chats: updatedChats
+          .filter((chat) => !chat.closed_at || new Date(chat.closed_at).getTime() >= cutoff)
+          .map((chat) => ({ ...chat, unread_count: unreadByChat.get(chat.id) || 0 })) });
       }
-      return json({ chats: updatedChats });
+      const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+      return json({ chats: updatedChats.filter((chat) => !chat.closed_at || new Date(chat.closed_at).getTime() >= cutoff) });
     }
 
     if (action === "open") {
@@ -225,7 +295,7 @@ Deno.serve(async (request) => {
       return json({ chat, already_open: false });
     }
 
-      if (action === "messages" || action === "read" || action === "send" || action === "close") {
+      if (action === "messages" || action === "read" || action === "send" || action === "send_attachment" || action === "close") {
       const order = await loadTourneoOrder(orderId);
       const { data: foundChat, error: chatError } = await cali
         .from("order_chats")
@@ -252,6 +322,51 @@ Deno.serve(async (request) => {
           chat = updated;
         }
         return json({ chat });
+      }
+
+      if (action === "send_attachment") {
+        if (chat.status !== "open" || ["delivered", "cancelled"].includes(order.status)) {
+          return json({ error: "chat_closed" }, 409);
+        }
+        const mime = String(body?.image_mime || "");
+        const base64 = String(body?.image_base64 || "");
+        const caption = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
+        const extension = mime === "image/webp" ? "webp" : mime === "image/jpeg" ? "jpg" : mime === "image/png" ? "png" : "";
+        if (!extension || !base64 || base64.length > 1_500_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+          return json({ error: "invalid_attachment" }, 400);
+        }
+        const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+        if (bytes.byteLength > 1_048_576) return json({ error: "attachment_too_large" }, 413);
+        const path = `${chat.id}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await cali.storage.from(CHAT_ATTACHMENT_BUCKET)
+          .upload(path, bytes, { contentType: mime, upsert: false });
+        if (uploadError) throw new Error("attachment_upload_failed");
+
+        const senderRole = isDriver ? "driver" : "admin";
+        const { data: sent, error: sendError } = await cali.from("order_chat_messages")
+          .insert({
+            chat_id: chat.id, sender_role: senderRole, sender_id: user.id,
+            sender_name: profile.full_name || senderRole,
+            body: caption || "Photo", attachment_path: path,
+          })
+          .select("id,chat_id,sender_role,sender_id,sender_name,body,created_at,attachment_path")
+          .single();
+        if (sendError) {
+          await cali.storage.from(CHAT_ATTACHMENT_BUCKET).remove([path]);
+          throw new Error("attachment_message_send_failed");
+        }
+        if (isDriver) {
+          const { data: caliOrder } = await cali.from("orders").select("shop_id,order_number").eq("id", chat.order_id).maybeSingle();
+          if (caliOrder) {
+            const { error: notificationError } = await cali.from("admin_notifications").insert({
+              shop_id: caliOrder.shop_id, event_type: "new_message", order_id: chat.order_id, chat_id: chat.id,
+              title: `Photo du livreur · ${caliOrder.order_number}`, body: (caption || "Photo envoyée").slice(0, 180), dedupe_key: `message:${sent.id}`,
+            });
+            if (notificationError) console.warn("Notification photo livreur non créée:", notificationError.message);
+          }
+        }
+        const [messageWithUrl] = await withSignedAttachmentUrls([sent]);
+        return json({ message: messageWithUrl });
       }
 
       if (action === "send") {
@@ -287,12 +402,15 @@ Deno.serve(async (request) => {
 
       const { data: messages, error: messagesError } = await cali
         .from("order_chat_messages")
-        .select("id,chat_id,sender_role,sender_id,sender_name,body,created_at")
+        .select("id,chat_id,sender_role,sender_id,sender_name,body,created_at,attachment_path")
         .eq("chat_id", chat.id)
         .order("created_at", { ascending: true })
         .limit(500);
       if (messagesError) throw new Error("messages_unavailable");
-      return json({ chat, messages: messages || [] });
+      if (chat.closed_at && new Date(chat.closed_at).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000) {
+        return json({ error: "chat_expired" }, 404);
+      }
+      return json({ chat, messages: await withSignedAttachmentUrls(messages || []) });
     }
 
     return json({ error: "action_not_supported" }, 400);
