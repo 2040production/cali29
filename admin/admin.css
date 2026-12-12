@@ -19,6 +19,54 @@
 .cali-chat-admin-attachment-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .cali-chat-admin-attachment-picker:focus-within{outline:2px solid #c084fc;outline-offset:2px}
 
+/* Accordéons natifs pour garder le dashboard et les outils admin compacts. */
+.dashboard-disclosure,
+.admin-module-disclosure {
+    min-width: 0;
+}
+.dashboard-disclosure-summary,
+.admin-module-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    list-style: none;
+    cursor: pointer;
+}
+.dashboard-disclosure-summary::-webkit-details-marker,
+.admin-module-summary::-webkit-details-marker { display: none; }
+.dashboard-disclosure-summary::marker,
+.admin-module-summary::marker { content: ""; }
+.dashboard-disclosure-summary > span:first-child { min-width: 0; }
+.dashboard-disclosure-summary h3 { margin: 0 0 4px; }
+.dashboard-disclosure-summary p { margin: 0; color: var(--texte-secondaire); font-size: 11px; line-height: 1.45; }
+.dashboard-disclosure-indicator {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    margin: 0 3px 4px 8px;
+    border-right: 2px solid var(--violet-clair);
+    border-bottom: 2px solid var(--violet-clair);
+    transform: rotate(45deg);
+    transition: transform .18s ease, margin .18s ease;
+}
+details[open] > .dashboard-disclosure-summary .dashboard-disclosure-indicator,
+details[open] > .admin-module-summary .dashboard-disclosure-indicator { margin-bottom: -4px; transform: rotate(225deg); }
+.dashboard-disclosure[open] > :not(summary),
+.admin-module-disclosure[open] > :not(summary) { animation: cali-disclosure-in .18s ease both; }
+.dashboard-disclosure > :not(summary) { margin-top: 12px; }
+.admin-module-disclosure { margin: 0 0 14px; padding: 11px 12px; border: 1px solid var(--bordure); border-radius: 12px; background: rgba(8,6,18,.3); }
+.admin-module-summary { min-height: 30px; color: var(--blanc); font-size: 13px; font-weight: 750; }
+.admin-module-disclosure[open] > .cali-admin-form { margin-top: 12px; }
+@keyframes cali-disclosure-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 760px) {
+    .dashboard-disclosure { padding: 13px; }
+    .dashboard-disclosure-summary { min-height: 44px; margin: -2px; padding: 2px; }
+    .dashboard-disclosure > :not(summary) { margin-top: 10px; }
+    .admin-module-disclosure { margin-bottom: 12px; padding: 10px; }
+}
+
 :root {
     --fond: #080612;
     --fond-secondaire: #100D1D;
@@ -224,6 +272,38 @@ a {
 .admin-nav-link.active span {
     color: var(--violet-clair);
 }
+
+.admin-nav-section { min-width: 0; }
+.admin-nav-section > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--bordure);
+    border-radius: 10px;
+    color: var(--texte-secondaire);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    list-style: none;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.admin-nav-section > summary::-webkit-details-marker { display: none; }
+.admin-nav-section > summary::marker { content: ""; }
+.admin-nav-chevron {
+    width: 7px;
+    height: 7px;
+    margin: -3px 2px 0 8px;
+    border-right: 1.5px solid var(--violet-clair);
+    border-bottom: 1.5px solid var(--violet-clair);
+    transform: rotate(45deg);
+    transition: transform .18s ease, margin .18s ease;
+}
+.admin-nav-section[open] > summary .admin-nav-chevron { margin-top: 4px; transform: rotate(225deg); }
+.admin-nav-section > .admin-nav-link { margin-top: 5px; }
 
 
 /* Footer sidebar */
@@ -1166,6 +1246,10 @@ tbody tr:last-child td {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 7px;
     }
+
+    .admin-nav-section { grid-column: 1 / -1; }
+    .admin-nav-section > summary { min-height: 42px; padding: 9px 12px; }
+    .admin-nav-section > .admin-nav-link { margin-top: 4px; }
 
     .admin-nav-link {
         padding: 11px;
