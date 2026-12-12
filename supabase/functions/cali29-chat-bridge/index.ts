@@ -100,7 +100,14 @@ Deno.serve(async (request) => {
     });
     const { data: authData, error: authError } = await tourneo.auth.getUser(token);
     const user = authData.user;
-    if (authError || !user) return json({ error: "invalid_tourneo_session" }, 401);
+    if (authError || !user) {
+      console.error("TOURNEO session verification failed", {
+        status: authError?.status,
+        code: authError?.code,
+        message: authError?.message,
+      });
+      return json({ error: "invalid_tourneo_session" }, 401);
+    }
 
     const { data: profile, error: profileError } = await tourneo
       .from("profiles")
@@ -124,7 +131,7 @@ Deno.serve(async (request) => {
       if (!id) throw new Error("tourneo_order_required");
       const { data, error } = await tourneo
         .from("orders")
-        .select("id,source_system,external_reference,cali29_order_reference,assigned_driver_id,tour_id,status,order_number")
+        .select("id,source_system,external_reference,assigned_driver_id,tour_id,status,order_number")
         .eq("id", id)
         .maybeSingle();
       if (error || !data) throw new Error("order_not_available");
@@ -132,9 +139,8 @@ Deno.serve(async (request) => {
         throw new Error("order_not_assigned_to_user");
       }
       if (data.source_system === "cali29" && data.external_reference) {
-        return { ...data, cali29_external_reference: data.cali29_order_reference || data.external_reference };
+        return { ...data, cali29_external_reference: data.external_reference };
       }
-      if (data.cali29_order_reference) return { ...data, cali29_external_reference: data.cali29_order_reference };
       if (data.source_system !== "tourneo") throw new Error("order_not_available");
       const { data: link, error: linkError } = await tourneo
         .from("cali29_confirmed_orders")
@@ -183,13 +189,24 @@ Deno.serve(async (request) => {
     if (action === "list") {
       let orders: any[] = [];
       if (isDriver) {
-        const { data, error } = await tourneo.from("orders")
-          .select("id,external_reference,cali29_order_reference,assigned_driver_id,status,order_number")
+        const { data: importedOrders, error: importedError } = await tourneo.from("orders")
+          .select("id,external_reference,assigned_driver_id,status,order_number")
           .eq("assigned_driver_id", user.id)
-          .or("source_system.eq.cali29,cali29_order_reference.not.is.null")
+          .eq("source_system", "cali29")
           .limit(500);
-        if (error) throw new Error("tourneo_orders_unavailable");
-        orders = data || [];
+        const { data: linkedRows, error: linkedRowsError } = await tourneo
+          .from("cali29_confirmed_orders")
+          .select("linked_tourneo_order_id")
+          .not("linked_tourneo_order_id", "is", null)
+          .limit(500);
+        if (importedError || linkedRowsError) throw new Error("tourneo_orders_unavailable");
+        const linkedIds = (linkedRows || []).map((row) => row.linked_tourneo_order_id).filter(Boolean);
+        const { data: linkedOrders, error: linkedOrdersError } = linkedIds.length
+          ? await tourneo.from("orders").select("id,external_reference,assigned_driver_id,status,order_number")
+            .in("id", linkedIds).eq("assigned_driver_id", user.id).limit(500)
+          : { data: [], error: null };
+        if (linkedOrdersError) throw new Error("tourneo_orders_unavailable");
+        orders = [...(importedOrders || []), ...(linkedOrders || [])];
       } else {
         const importedOrdersQuery = tourneo
           .from("orders")
