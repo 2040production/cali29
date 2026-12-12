@@ -11,6 +11,12 @@
 const CLE_CATALOGUE = "catalogueCali29";
 const VERSION_CATALOGUE = 4;
 
+document.addEventListener("click", event => {
+    document.querySelectorAll(".admin-commandes-30-jours[open]").forEach(historique => {
+        if (!historique.contains(event.target)) historique.open = false;
+    });
+});
+
 function chargerCatalogue() {
 
     try {
