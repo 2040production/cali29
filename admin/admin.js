@@ -1754,9 +1754,12 @@ async function chargerFAQAdmin() {
     });
 }
 
+let caliAdminRealtimeRetry = null;
+let caliAdminRealtimeRetryAttempt = 0;
 function initialiserTempsReelAdmin() {
     if (!supabaseClient?.channel || window.caliAdminRealtime) return;
-    window.caliAdminRealtime = supabaseClient.channel("cali29-admin-live")
+    const channel = supabaseClient.channel("cali29-admin-live");
+    window.caliAdminRealtime = channel
         .on("postgres_changes", { event: "*", schema: "public", table: "orders", filter: `shop_id=eq.${CALI29_SHOP_ID}` }, () => { void chargerCommandesSupabase(); })
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_notifications", filter: `shop_id=eq.${CALI29_SHOP_ID}` }, payload => {
             const item = payload.new;
@@ -1767,7 +1770,19 @@ function initialiserTempsReelAdmin() {
             void chargerNotificationsAdmin(); void chargerCommandesSupabase(); void chargerDiscussionsAdmin();
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "order_chat_messages" }, () => { void chargerDiscussionsAdmin(); })
-        .subscribe(status => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.warn("Realtime CALI29 interrompu; le rafraîchissement périodique reste actif."); });
+        .subscribe(status => {
+            if (status === "SUBSCRIBED") { caliAdminRealtimeRetryAttempt = 0; return; }
+            if (!["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) return;
+            console.warn("Realtime CALI29 interrompu; nouvelle tentative automatique et rafraîchissement périodique actif.");
+            window.caliAdminRealtime = null;
+            if (caliAdminRealtimeRetry) return;
+            const delay = Math.min(30000, 2000 * (2 ** caliAdminRealtimeRetryAttempt++));
+            caliAdminRealtimeRetry = window.setTimeout(async () => {
+                caliAdminRealtimeRetry = null;
+                await supabaseClient.removeChannel(channel);
+                initialiserTempsReelAdmin();
+            }, delay);
+        });
 }
 
 function initialiserFormulairesAutonomes() {

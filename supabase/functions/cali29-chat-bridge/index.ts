@@ -42,7 +42,7 @@ Deno.serve(async (request) => {
       .select("role,active,full_name")
       .eq("id", user.id)
       .maybeSingle();
-    if (profileError || !profile?.active || profile.role !== "admin") {
+    if (profileError || !profile?.active || !["admin", "driver"].includes(profile.role)) {
       return json({ error: "active_tourneo_account_required" }, 403);
     }
 
@@ -53,6 +53,7 @@ Deno.serve(async (request) => {
     if (!action) return json({ error: "action_required" }, 400);
 
     const isAdmin = profile.role === "admin";
+    const isDriver = profile.role === "driver";
     const loadTourneoOrder = async (id: string) => {
       if (!id) throw new Error("tourneo_order_required");
       const { data, error } = await tourneo
@@ -61,10 +62,13 @@ Deno.serve(async (request) => {
         .eq("id", id)
         .maybeSingle();
       if (error || !data) throw new Error("order_not_available");
-      if (!isAdmin) throw new Error("admin_required");
+      if (!isAdmin && (!isDriver || data.assigned_driver_id !== user.id)) {
+        throw new Error("order_not_assigned_to_user");
+      }
       if (data.source_system === "cali29" && data.external_reference) {
         return { ...data, cali29_external_reference: data.cali29_order_reference || data.external_reference };
       }
+      if (data.cali29_order_reference) return { ...data, cali29_external_reference: data.cali29_order_reference };
       if (data.source_system !== "tourneo") throw new Error("order_not_available");
       const { data: link, error: linkError } = await tourneo
         .from("cali29_confirmed_orders")
@@ -73,6 +77,25 @@ Deno.serve(async (request) => {
         .maybeSingle();
       if (linkError || !link?.external_reference) throw new Error("order_not_available");
       return { ...data, cali29_external_reference: link.external_reference };
+    };
+
+    const reconcileAssignment = async (chat: any, order: any) => {
+      if (!order?.assigned_driver_id || chat.tourneo_driver_id === order.assigned_driver_id) return chat;
+      const { data: changed, error } = await cali.from("order_chats")
+        .update({ tourneo_driver_id: order.assigned_driver_id, updated_at: new Date().toISOString() })
+        .eq("id", chat.id).or(`tourneo_driver_id.is.null,tourneo_driver_id.neq.${order.assigned_driver_id}`)
+        .select("id").maybeSingle();
+      if (error) throw new Error("chat_assignment_update_failed");
+      if (!changed) return { ...chat, tourneo_driver_id: order.assigned_driver_id };
+      if (chat.tourneo_driver_id) {
+        const { data: driver } = await tourneo.from("profiles").select("full_name").eq("id", order.assigned_driver_id).maybeSingle();
+        const { error: messageError } = await cali.from("order_chat_messages").insert({
+          chat_id: chat.id, sender_role: "system", sender_id: null, sender_name: "TOURNEO",
+          body: `La commande est maintenant attribuée à ${driver?.full_name || "un nouveau livreur"}. Les accès de l’ancien livreur ont été retirés.`,
+        });
+        if (messageError) throw new Error("chat_assignment_notice_failed");
+      }
+      return { ...chat, tourneo_driver_id: order.assigned_driver_id };
     };
 
     const closeIfTerminal = async (chat: any, status: string) => {
@@ -92,11 +115,21 @@ Deno.serve(async (request) => {
     };
 
     if (action === "list") {
-      let importedOrdersQuery = tourneo
-        .from("orders")
-        .select("id,external_reference,assigned_driver_id,status,order_number")
-        .eq("source_system", "cali29")
-        .not("external_reference", "is", null);
+      let orders: any[] = [];
+      if (isDriver) {
+        const { data, error } = await tourneo.from("orders")
+          .select("id,external_reference,cali29_order_reference,assigned_driver_id,status,order_number")
+          .eq("assigned_driver_id", user.id)
+          .or("source_system.eq.cali29,cali29_order_reference.not.is.null")
+          .limit(500);
+        if (error) throw new Error("tourneo_orders_unavailable");
+        orders = data || [];
+      } else {
+        const importedOrdersQuery = tourneo
+          .from("orders")
+          .select("id,external_reference,assigned_driver_id,status,order_number")
+          .eq("source_system", "cali29")
+          .not("external_reference", "is", null);
       const { data: linkedRows, error: linkedRowsError } = await tourneo
         .from("cali29_confirmed_orders")
         .select("linked_tourneo_order_id")
@@ -113,22 +146,39 @@ Deno.serve(async (request) => {
         linkedOrdersPromise,
       ]);
       if (importedResult.error || linkedResult.error) throw new Error("tourneo_orders_unavailable");
-      const orders = [...(importedResult.data || []), ...(linkedResult.data || [])];
-      const ids = (orders || []).map((order) => order.id);
+        orders = [...(importedResult.data || []), ...(linkedResult.data || [])];
+      }
+      const ids = [...new Set(orders.map((order) => order.id))];
       if (!ids.length) return json({ chats: [] });
 
       const { data: chats, error: chatsError } = await cali
         .from("order_chats")
-        .select("id,order_id,tourneo_order_id,tourneo_order_reference,status,opened_at,closed_at,close_reason,orders(order_number,customer_name)")
+        .select("id,order_id,tourneo_order_id,tourneo_order_reference,tourneo_driver_id,driver_last_read_at,status,opened_at,closed_at,close_reason,orders(order_number,customer_name)")
         .in("tourneo_order_id", ids)
+        .is("deleted_at", null)
         .order("opened_at", { ascending: false });
       if (chatsError) throw new Error("chats_unavailable");
 
       const byId = new Map((orders || []).map((order) => [order.id, order]));
       const updatedChats = await Promise.all((chats || []).map(async (chat) => {
         const order = byId.get(chat.tourneo_order_id);
-        return order ? await closeIfTerminal(chat, order.status) : chat;
+        if (!order) return chat;
+        const closed = await closeIfTerminal(chat, order.status);
+        return closed.status === "open" ? await reconcileAssignment(closed, order) : closed;
       }));
+      if (isDriver && updatedChats.length) {
+        const chatIds = updatedChats.map((chat) => chat.id);
+        const { data: unreadMessages, error: unreadError } = await cali.from("order_chat_messages")
+          .select("chat_id,created_at,sender_role").in("chat_id", chatIds).neq("sender_role", "driver").limit(2000);
+        if (unreadError) throw new Error("chat_unread_count_failed");
+        const unreadByChat = new Map<string, number>();
+        (unreadMessages || []).forEach((message) => {
+          const chat = updatedChats.find((item) => item.id === message.chat_id);
+          const since = chat?.driver_last_read_at || chat?.opened_at;
+          if (since && new Date(message.created_at) > new Date(since)) unreadByChat.set(message.chat_id, (unreadByChat.get(message.chat_id) || 0) + 1);
+        });
+        return json({ chats: updatedChats.map((chat) => ({ ...chat, unread_count: unreadByChat.get(chat.id) || 0 })) });
+      }
       return json({ chats: updatedChats });
     }
 
@@ -175,17 +225,19 @@ Deno.serve(async (request) => {
       return json({ chat, already_open: false });
     }
 
-    if (action === "messages" || action === "send" || action === "close") {
+      if (action === "messages" || action === "read" || action === "send" || action === "close") {
       const order = await loadTourneoOrder(orderId);
       const { data: foundChat, error: chatError } = await cali
         .from("order_chats")
-        .select("id,order_id,tourneo_order_id,tourneo_order_reference,status,opened_at,closed_at,close_reason")
+        .select("id,order_id,tourneo_order_id,tourneo_order_reference,tourneo_driver_id,driver_last_read_at,deleted_at,status,opened_at,closed_at,close_reason")
         .eq("tourneo_order_id", order.id)
         .maybeSingle();
       if (chatError || !foundChat) return json({ error: "chat_not_found" }, 404);
+      if (foundChat.deleted_at) return json({ error: "chat_deleted" }, 404);
       let chat = await closeIfTerminal(foundChat, order.status);
 
       if (action === "close") {
+        if (!isAdmin) return json({ error: "admin_required" }, 403);
         const reason = String(body?.reason || "");
         const valid = reason === "delivered" ? order.status === "delivered" : reason === "cancelled" ? order.status === "cancelled" : false;
         if (!valid) return json({ error: "order_not_in_terminal_state" }, 409);
@@ -207,14 +259,30 @@ Deno.serve(async (request) => {
           return json({ error: "chat_closed" }, 409);
         }
         if (!message || message.length > 2000) return json({ error: "invalid_message" }, 400);
-        const senderRole = "admin";
+        const senderRole = isDriver ? "driver" : "admin";
         const { data: sent, error: sendError } = await cali
           .from("order_chat_messages")
           .insert({ chat_id: chat.id, sender_role: senderRole, sender_id: user.id, sender_name: profile.full_name || senderRole, body: message })
           .select("id,chat_id,sender_role,sender_id,sender_name,body,created_at")
           .single();
         if (sendError) throw new Error("message_send_failed");
+        if (isDriver) {
+          const { data: caliOrder } = await cali.from("orders").select("shop_id,order_number").eq("id", chat.order_id).maybeSingle();
+          if (caliOrder) {
+            const { error: notificationError } = await cali.from("admin_notifications").insert({
+              shop_id: caliOrder.shop_id, event_type: "new_message", order_id: chat.order_id, chat_id: chat.id,
+              title: `Nouveau message livreur · ${caliOrder.order_number}`, body: message.slice(0, 180), dedupe_key: `message:${sent.id}`,
+            });
+            if (notificationError) console.warn("Notification message livreur non créée:", notificationError.message);
+          }
+        }
         return json({ message: sent });
+      }
+
+      if (action === "read" && isDriver) {
+        const { error } = await cali.from("order_chats")
+          .update({ driver_last_read_at: new Date().toISOString() }).eq("id", chat.id);
+        if (error) throw new Error("chat_read_update_failed");
       }
 
       const { data: messages, error: messagesError } = await cali
