@@ -11,6 +11,8 @@
     const $ = (selector, parent = document) =>
         parent.querySelector(selector);
 
+    const ADMIN_SHOP_ID = "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc";
+
     function initialiserDashboard() {
         const modal = $("#compte-modal");
         const fenetre = $(".compte-fenetre", modal);
@@ -278,6 +280,77 @@
 
         espace.appendChild(dashboard);
         espace.classList.add("has-dashboard");
+
+        const navigationCompte = $(".dashboard-navigation", dashboard);
+        let verificationAdmin = 0;
+
+        async function actualiserAccesAdministration(userId) {
+            if (!navigationCompte) return;
+
+            const generation = ++verificationAdmin;
+            const lienExistant = $("[data-account-admin-link]", navigationCompte);
+
+            if (!userId) {
+                lienExistant?.remove();
+                return;
+            }
+
+            if (typeof supabaseClient === "undefined") return;
+
+            try {
+                const [roleBoutique, adminPlateforme] = await Promise.all([
+                    supabaseClient.rpc("has_shop_role", {
+                        p_shop_id: ADMIN_SHOP_ID,
+                        p_roles: ["owner", "admin", "manager"]
+                    }),
+                    supabaseClient.rpc("is_platform_admin")
+                ]);
+
+                if (generation !== verificationAdmin) return;
+
+                const autorise =
+                    (!roleBoutique.error && roleBoutique.data === true) ||
+                    (!adminPlateforme.error && adminPlateforme.data === true);
+
+                if (!autorise) {
+                    lienExistant?.remove();
+                    return;
+                }
+
+                if (lienExistant) return;
+
+                const lien = document.createElement("a");
+                lien.className = "dashboard-nav";
+                lien.href = "admin/#dashboard";
+                lien.dataset.accountAdminLink = "true";
+                lien.setAttribute("aria-label", "Ouvrir l’administration CALI29");
+
+                const icone = document.createElement("span");
+                icone.setAttribute("aria-hidden", "true");
+                icone.textContent = "⚙";
+                lien.append(icone, document.createTextNode("Administration"));
+                navigationCompte.appendChild(lien);
+            } catch (error) {
+                console.warn("CALI29 : vérification du lien administration impossible.", error);
+                if (generation === verificationAdmin) lienExistant?.remove();
+            }
+        }
+
+        if (typeof supabaseClient !== "undefined") {
+            supabaseClient.auth.onAuthStateChange((_event, session) => {
+                const userId = session?.user?.id || null;
+                window.setTimeout(() => {
+                    void actualiserAccesAdministration(userId);
+                }, 0);
+            });
+
+            supabaseClient.auth.getSession().then(({ data, error }) => {
+                if (error) throw error;
+                return actualiserAccesAdministration(data?.session?.user?.id || null);
+            }).catch((error) => {
+                console.warn("CALI29 : session admin non vérifiée.", error);
+            });
+        }
 
         const welcomeSlot = $(".dashboard-welcome-slot", dashboard);
         const ordersSlot = $(".dashboard-orders-slot", dashboard);
