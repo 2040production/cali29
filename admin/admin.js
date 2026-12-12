@@ -489,6 +489,13 @@ function actualiserGraphiqueVentes() {
     const zoneMessage = document.getElementById("graphique-ventes-vide");
     if (!canvas) return;
 
+    // Le graphique suit les changements de largeur (mobile, rotation, panneau latéral).
+    if (!canvas.dataset.resizeObserved && "ResizeObserver" in window) {
+        const observer = new ResizeObserver(() => actualiserGraphiqueVentes());
+        observer.observe(canvas.parentElement || canvas);
+        canvas.dataset.resizeObserved = "true";
+    }
+
     const periode = obtenirPeriodeVentes();
     const commandes = commandesDansPeriode(periode);
     if (!commandes.length) {
@@ -516,7 +523,7 @@ function actualiserGraphiqueVentes() {
 
     const contexte = canvas.getContext("2d");
     if (!contexte) return;
-    const largeur = Math.max(canvas.clientWidth || 600, 300);
+    const largeur = Math.max(Math.floor(canvas.clientWidth || 1), 1);
     const hauteur = Math.max(canvas.clientHeight || 260, 200);
     const ratio = window.devicePixelRatio || 1;
     canvas.width = largeur * ratio;
@@ -529,13 +536,13 @@ function actualiserGraphiqueVentes() {
 
     if (zoneMessage) zoneMessage.style.display = "none";
 
-    const marge = { haut: 18, droite: 18, bas: 36, gauche: 58 };
+    const marge = { haut: 18, droite: 12, bas: largeur < 360 ? 28 : 32, gauche: largeur < 360 ? 48 : 64 };
     const plotW = largeur - marge.gauche - marge.droite;
     const plotH = hauteur - marge.haut - marge.bas;
     const maximum = Math.max(...buckets.map(b => b.total), 1);
     const plafond = maximum * 1.15;
 
-    contexte.font = "12px Manrope, Arial, sans-serif";
+    contexte.font = `${largeur < 360 ? 10 : 11}px Manrope, Arial, sans-serif`;
     contexte.textAlign = "right";
     contexte.textBaseline = "middle";
     contexte.strokeStyle = "rgba(255,255,255,0.10)";
@@ -547,7 +554,8 @@ function actualiserGraphiqueVentes() {
         contexte.moveTo(marge.gauche, y);
         contexte.lineTo(largeur - marge.droite, y);
         contexte.stroke();
-        contexte.fillText(formatEuroAdmin(plafond * (1 - i / 4)).replace(/\s?€/g, "€"), marge.gauche - 8, y);
+        const valeurAxe = Math.round(plafond * (1 - i / 4)).toLocaleString("fr-FR");
+        contexte.fillText(`${valeurAxe} €`, marge.gauche - 7, y);
     }
 
     const points = buckets.map((bucket, index) => ({

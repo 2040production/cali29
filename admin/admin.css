@@ -1435,11 +1435,14 @@ tbody tr:last-child td {
 
 .graphique-conteneur {
     flex: 1 1 auto;
+    min-width: 0;
     min-height: 0;
     height: 285px;
+    overflow: hidden;
 }
 
 #ventes-chart {
+    max-width: 100%;
     width: 100%;
     height: 100%;
     min-height: 0;
@@ -1818,7 +1821,10 @@ tbody tr:last-child td {
     .admin-mobile-menu .admin-nav-section > .admin-nav-link { min-height:44px; margin-top:3px; border-radius:9px; }
     .admin-mobile-menu .admin-nav-section > .admin-nav-link.active { border:1px solid rgba(177,72,255,.25); background:linear-gradient(115deg,rgba(137,44,194,.24),rgba(73,24,106,.14)); color:#fff; }
     .admin-page.dashboard .dashboard-grid { gap:10px; }
+    .admin-page.dashboard .dashboard-colonne-droite { width:100%; min-width:0; align-self:stretch; }
     .admin-page.dashboard [data-dashboard-disclosure] { display:block; min-width:0; }
+    .admin-page.dashboard .dashboard-colonne-droite > [data-dashboard-disclosure],
+    .admin-page.dashboard > [data-dashboard-disclosure] { width:100%; box-sizing:border-box; }
     .admin-page.dashboard [data-dashboard-disclosure] > .dashboard-disclosure-summary { min-height:48px; margin:0; padding:2px; }
     .admin-page.dashboard [data-dashboard-disclosure] > .dashboard-disclosure-summary h3 { font-size:13px; }
     .admin-page.dashboard [data-dashboard-disclosure] > :not(summary) { margin-top:9px; }
