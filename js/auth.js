@@ -609,6 +609,7 @@
         for (const message of messages || []) {
             const carte = document.createElement("article");
             carte.className = "cali-chat-message";
+            carte.dataset.chatMessageId = String(message.id);
             carte.classList.toggle("is-own", message.sender_role === "customer" && message.sender_id === user.id);
             const auteur = document.createElement("strong");
             auteur.textContent = message.sender_role === "system" ? "CALI29" : (message.sender_role === "customer" && message.sender_id === user.id ? "Vous" : (message.sender_name || "Équipe CALI29"));
@@ -628,9 +629,21 @@
             const vide = document.createElement("p"); vide.className = "cali-chat-note";
             vide.textContent = "La discussion est ouverte. Tu peux envoyer ton premier message."; liste.appendChild(vide);
         }
-        if (previousList) previousList.replaceWith(liste);
-        else conteneur.appendChild(liste);
-        if (wasNearBottom) liste.scrollTop = liste.scrollHeight;
+        if (previousList) {
+            const currentIds = new Set([...previousList.querySelectorAll("[data-chat-message-id]")].map(node => node.dataset.chatMessageId));
+            const nextIds = new Set((messages || []).map(message => String(message.id)));
+            const removed = [...currentIds].some(id => !nextIds.has(id));
+            const added = [...liste.querySelectorAll("[data-chat-message-id]")].filter(node => !currentIds.has(node.dataset.chatMessageId));
+            if (removed) previousList.replaceChildren(...liste.childNodes);
+            else if (added.length) {
+                previousList.querySelector(".cali-chat-note")?.remove();
+                added.forEach(node => previousList.appendChild(node));
+            }
+            if ((removed || added.length) && wasNearBottom) previousList.scrollTop = previousList.scrollHeight;
+        } else {
+            conteneur.appendChild(liste);
+            if (wasNearBottom) liste.scrollTop = liste.scrollHeight;
+        }
     }
 
     async function chargerDiscussionCommande(commande, user, conteneur) {
