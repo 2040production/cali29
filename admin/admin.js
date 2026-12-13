@@ -1737,7 +1737,9 @@ async function afficherDiscussionAdmin(chat) {
                     const result = await supabaseClient.rpc("admin_send_order_chat_message", { p_chat_id: chat.id, p_body: message });
                     if (result.error) throw result.error;
                 }
-                await afficherDiscussionAdmin(chat); messagesHost.scrollTop = messagesHost.scrollHeight;
+                await afficherDiscussionAdmin(chat);
+                const updatedThread=host.querySelector(".cali-chat-admin-messages");if(updatedThread)updatedThread.scrollTop=updatedThread.scrollHeight;
+                host.querySelector(".cali-chat-admin-form textarea")?.focus({preventScroll:true});
             } catch (error) {
                 window.caliToast(error.message || "Le message ou la photo n’a pas pu être envoyé.", "error");
             } finally { send.disabled = false; send.textContent = "Envoyer"; }

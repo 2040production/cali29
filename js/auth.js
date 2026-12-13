@@ -7,6 +7,9 @@
 (() => {
     "use strict";
 
+    if (window.__caliAuthInitialized) return;
+    window.__caliAuthInitialized = true;
+
     const INSCRIPTION_FUNCTION = "auth-pseudo";
     const CONNEXION_FUNCTION = "connexion-pseudo";
 
@@ -570,6 +573,58 @@
 
     const discussionsSuivies = new Set();
     const discussionsMessagesSuivies = new Set();
+    const statutsDiscussionConnus = new Map();
+
+    // Actualise uniquement l’historique, en gardant le formulaire et le clavier
+    // mobile montés dans le DOM pendant les messages temps réel.
+    async function actualiserMessagesDiscussion(chat, user, conteneur) {
+        const { data: messages, error } = await supabaseClient
+            .from("order_chat_messages")
+            .select("id,sender_role,sender_id,sender_name,body,created_at,attachment_path")
+            .eq("chat_id", chat.id)
+            .order("created_at", { ascending: true })
+            .limit(500);
+        if (error) {
+            console.warn("CALI29 - Actualisation des messages :", error.message);
+            return;
+        }
+
+        const previousList = conteneur.querySelector(".cali-chat-messages");
+        const wasNearBottom = !previousList || previousList.scrollHeight - previousList.scrollTop - previousList.clientHeight < 48;
+        const liste = document.createElement("div");
+        liste.className = "cali-chat-messages";
+        const attachmentPaths = [...new Set((messages || []).map(message => message.attachment_path).filter(Boolean))];
+        const signedResult = attachmentPaths.length
+            ? await supabaseClient.storage.from("order-chat-attachments").createSignedUrls(attachmentPaths, 60 * 60)
+            : { data: [], error: null };
+        const signedUrls = new Map((signedResult.error ? [] : signedResult.data || []).map(file => [file.path, file.signedUrl]));
+
+        for (const message of messages || []) {
+            const carte = document.createElement("article");
+            carte.className = "cali-chat-message";
+            carte.classList.toggle("is-own", message.sender_role === "customer" && message.sender_id === user.id);
+            const auteur = document.createElement("strong");
+            auteur.textContent = message.sender_role === "system" ? "CALI29" : (message.sender_role === "customer" && message.sender_id === user.id ? "Vous" : (message.sender_name || "Équipe CALI29"));
+            const texte = document.createElement("p"); texte.textContent = message.body;
+            if (message.attachment_path && signedUrls.get(message.attachment_path)) {
+                const link = document.createElement("a"); link.className = "cali-chat-image-link";
+                link.href = signedUrls.get(message.attachment_path); link.target = "_blank"; link.rel = "noopener";
+                const image = document.createElement("img"); image.className = "cali-chat-attachment";
+                image.src = link.href; image.alt = "Photo envoyée dans la discussion"; image.loading = "lazy";
+                link.appendChild(image); carte.appendChild(link);
+            }
+            const horodatage = document.createElement("small");
+            horodatage.textContent = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(message.created_at));
+            carte.append(auteur, texte, horodatage); liste.appendChild(carte);
+        }
+        if (!messages?.length) {
+            const vide = document.createElement("p"); vide.className = "cali-chat-note";
+            vide.textContent = "La discussion est ouverte. Tu peux envoyer ton premier message."; liste.appendChild(vide);
+        }
+        if (previousList) previousList.replaceWith(liste);
+        else conteneur.appendChild(liste);
+        if (wasNearBottom) liste.scrollTop = liste.scrollHeight;
+    }
 
     async function chargerDiscussionCommande(commande, user, conteneur) {
         if (!conteneur || !commande?.id) return;
@@ -579,6 +634,7 @@
             .select("id,status,opened_at,closed_at,close_reason")
             .eq("order_id", commande.id)
             .maybeSingle();
+        if (chat?.status) statutsDiscussionConnus.set(commande.id, chat.status);
 
         conteneur.replaceChildren();
         const titre = document.createElement("h4");
@@ -599,7 +655,12 @@
             supabaseClient.channel(`cali-order-chat-${commande.id}`)
                 .on("postgres_changes", {
                     event: "*", schema: "public", table: "order_chats", filter: `order_id=eq.${commande.id}`
-                }, () => chargerDiscussionCommande(commande, user, conteneur))
+                }, payload => {
+                    const nextStatus = payload.new?.status;
+                    if (nextStatus && statutsDiscussionConnus.get(commande.id) === nextStatus) return;
+                    if (nextStatus) statutsDiscussionConnus.set(commande.id, nextStatus);
+                    void chargerDiscussionCommande(commande, user, conteneur);
+                })
                 .subscribe();
         }
 
@@ -622,74 +683,18 @@
                     : "Discussion terminée. L’historique et ses photos seront conservés 90 jours.";
         conteneur.appendChild(etat);
 
-        const { data: messages, error: messagesError } = await supabaseClient
-            .from("order_chat_messages")
-            .select("id,sender_role,sender_id,sender_name,body,created_at,attachment_path")
-            .eq("chat_id", chat.id)
-            .order("created_at", { ascending: true })
-            .limit(500);
-
-        if (messagesError) {
-            const erreur = document.createElement("p");
-            erreur.className = "cali-chat-error";
-            erreur.textContent = "Impossible de charger les messages.";
-            conteneur.appendChild(erreur);
-            return;
-        }
-
         await supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chat.id });
-
-        const liste = document.createElement("div");
-        liste.className = "cali-chat-messages";
-        const attachmentPaths = [...new Set((messages || []).map((message) => message.attachment_path).filter(Boolean))];
-        const signedResult = attachmentPaths.length
-            ? await supabaseClient.storage.from("order-chat-attachments").createSignedUrls(attachmentPaths, 60 * 60)
-            : { data: [], error: null };
-        const signedUrls = new Map((signedResult.error ? [] : signedResult.data || []).map((file) => [file.path, file.signedUrl]));
-        for (const message of (messages || [])) {
-            const carte = document.createElement("article");
-            carte.className = "cali-chat-message";
-            carte.classList.toggle("is-own", message.sender_role === "customer" && message.sender_id === user.id);
-            const auteur = document.createElement("strong");
-            auteur.textContent = message.sender_role === "system" ? "CALI29" : (message.sender_role === "customer" && message.sender_id === user.id ? "Vous" : (message.sender_name || "Équipe CALI29"));
-            const texte = document.createElement("p");
-            texte.textContent = message.body;
-            if (message.attachment_path) {
-                const signedUrl = signedUrls.get(message.attachment_path);
-                if (signedUrl) {
-                    const link = document.createElement("a");
-                    link.className = "cali-chat-image-link";
-                    link.href = signedUrl;
-                    link.target = "_blank";
-                    link.rel = "noopener";
-                    const image = document.createElement("img");
-                    image.className = "cali-chat-attachment";
-                    image.src = signedUrl;
-                    image.alt = "Photo envoyée dans la discussion";
-                    image.loading = "lazy";
-                    link.appendChild(image);
-                    carte.appendChild(link);
-                }
-            }
-            const horodatage = document.createElement("small");
-            horodatage.textContent = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(message.created_at));
-            carte.append(auteur, texte, horodatage);
-            liste.appendChild(carte);
-        }
-        if (!messages?.length) {
-            const vide = document.createElement("p");
-            vide.className = "cali-chat-note";
-            vide.textContent = "La discussion est ouverte. Tu peux envoyer ton premier message.";
-            liste.appendChild(vide);
-        }
-        conteneur.appendChild(liste);
+        await actualiserMessagesDiscussion(chat, user, conteneur);
 
         if (!discussionsMessagesSuivies.has(chat.id)) {
             discussionsMessagesSuivies.add(chat.id);
             supabaseClient.channel(`cali-order-chat-messages-${chat.id}`)
                 .on("postgres_changes", {
                     event: "*", schema: "public", table: "order_chat_messages", filter: `chat_id=eq.${chat.id}`
-                }, () => chargerDiscussionCommande(commande, user, conteneur))
+                }, () => {
+                    void actualiserMessagesDiscussion(chat, user, conteneur)
+                        .then(() => supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chat.id }));
+                })
                 .subscribe();
         }
 
@@ -751,12 +756,15 @@
                     }
                     saisie.value = "";
                     photo.value = "";
-                    await chargerDiscussionCommande(commande, user, conteneur);
+                    await actualiserMessagesDiscussion(chat, user, conteneur);
+                    saisie.focus({ preventScroll: true });
                 } catch (error) {
                     envoyer.disabled = false;
                     window.caliToast?.(error.message || "Le message ou la photo n’a pas pu être envoyé.", "error");
+                } finally {
+                    envoyer.disabled = false;
+                    envoyer.textContent = "Envoyer";
                 }
-                envoyer.textContent = "Envoyer";
             });
             conteneur.appendChild(formulaire);
         }
@@ -893,6 +901,8 @@
 
     window.setInterval(async () => {
         if (document.visibilityState !== "visible" || !connectedView || connectedView.hidden || historyLoading) return;
+        const chatInUse = document.activeElement?.closest?.(".cali-chat-form") || [...document.querySelectorAll(".cali-chat-form")].some(form => form.elements.message?.value || form.elements.image?.files?.length);
+        if (chatInUse) return;
         const { data } = await supabaseClient.auth.getUser();
         if (data?.user && data.user.id === historyRealtimeUserId) await chargerHistorique(data.user);
     }, 30000);
