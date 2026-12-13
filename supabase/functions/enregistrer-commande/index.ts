@@ -280,7 +280,12 @@ Deno.serve(async (req) => {
         quantity: quantite,
         unit_price: prixUnitaire,
         total_price: totalLigne,
-        stock_quantity: produit.track_stock ? (grammage ?? 1) * quantite : null,
+        // TOURNEO tracks these variants by gram even when CALI29 itself does
+        // not manage stock for the product. Preserve the selected grammage in
+        // the synchronization payload independently from CALI29 stock policy.
+        stock_quantity: grammage !== null
+          ? grammage * quantite
+          : produit.track_stock ? quantite : null,
       });
 
       sousTotal += totalLigne;
