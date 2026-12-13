@@ -1636,8 +1636,6 @@ async function chargerDiscussionsAdmin() {
         .eq("orders.shop_id", CALI29_SHOP_ID).order("updated_at", { ascending: false }).limit(200);
     if (error) { host.textContent = "Impossible de charger les discussions."; console.error("Discussions CALI29", error); return; }
     const chats = data || [];
-    const selectedChat = chats.find(chat => chat.id === chatAdminSelectionne);
-    if (selectedChat) chatAdminStatutSelectionne = selectedChat.status;
     host.replaceChildren();
     if (!chats.length) { host.textContent = "Aucune discussion. Elles s’ouvrent après validation d’une commande client authentifié."; return; }
     const messageResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat => chat.id));
