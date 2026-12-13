@@ -1,0 +1,37 @@
+.cali-install-dialog {
+  width: min(440px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(82dvh, 720px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  color: #f9f7ff;
+  background: linear-gradient(145deg, #1b1630, #100d1d 72%);
+  border: 1px solid rgba(192, 132, 252, .28);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+  font-family: Manrope, sans-serif;
+}
+.cali-install-dialog::backdrop { background: rgba(3, 2, 12, .78); backdrop-filter: blur(7px); }
+.cali-install-dialog__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cali-install-dialog__eyebrow { color: #d28aff; font-size: 10px; font-weight: 800; letter-spacing: 1.4px; }
+.cali-install-dialog__close { width: 40px; height: 40px; border: 1px solid rgba(192,132,252,.2); border-radius: 50%; color: #eee7f8; background: #151122; font-size: 23px; cursor: pointer; }
+.cali-install-dialog h2 { margin: 14px 0 8px; color: #fff; font-size: 22px; }
+.cali-install-dialog p { color: #c6bed9; font-size: 13px; line-height: 1.65; }
+.cali-install-dialog__steps { display: grid; gap: 10px; padding: 0; margin: 18px 0; list-style: none; }
+.cali-install-dialog__steps li { display: grid; grid-template-columns: 34px minmax(0,1fr); align-items: start; gap: 11px; padding: 12px; border: 1px solid rgba(192,132,252,.14); border-radius: 13px; background: rgba(21,17,34,.78); }
+.cali-install-dialog__steps li > span { width: 30px; height: 30px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg,#9200ff,#c026d3); border-radius: 9px; font-size: 12px; font-weight: 800; }
+.cali-install-dialog__steps strong,.cali-install-dialog__steps small { display: block; }
+.cali-install-dialog__steps strong { color: #fff; font-size: 13px; }
+.cali-install-dialog__steps small { margin-top: 4px; color: #b9b5cc; font-size: 11px; line-height: 1.5; }
+.cali-install-dialog__note { padding: 11px 12px; border-left: 2px solid #9200ff; background: rgba(146,0,255,.09); }
+.cali-install-dialog__actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+.cali-install-dialog__done { min-height: 46px; padding: 10px 19px; color: #fff; background: linear-gradient(120deg,#7c3aed,#a855f7); border: 1px solid rgba(210,154,255,.45); border-radius: 12px; font: 800 13px Manrope,sans-serif; cursor: pointer; }
+#dashboard-client .dashboard-quick > [data-cali-install] { min-height: 54px; border-radius: 10px; }
+#dashboard-client .dashboard-quick > [data-cali-install][hidden] { display: none; }
+@media (max-width: 600px) {
+  .cali-install-dialog { padding: 20px; padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+  .cali-install-dialog__actions { justify-content: stretch; }
+  .cali-install-dialog__done { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .cali-install-dialog { scroll-behavior: auto; } }

@@ -175,6 +175,12 @@
                                 <b>›</b>
                             </a>
 
+                            <button type="button" data-cali-install>
+                                <span class="dashboard-quick-icon" aria-hidden="true">↓</span>
+                                <span><strong>Installer CALI29</strong><small>Ajouter l’application à cet appareil</small></span>
+                                <b aria-hidden="true">›</b>
+                            </button>
+
                         </section>
                     </div>
 

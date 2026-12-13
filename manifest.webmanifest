@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "CALI29 — Boutique et espace client",
+  "short_name": "CALI29",
+  "description": "Retrouvez la boutique CALI29, vos commandes et vos discussions.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#050316",
+  "theme_color": "#050316",
+  "icons": [
+    { "src": "./assets/images/cali29-app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/images/cali29-app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/images/cali29-app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
