@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v1-install';
+const CACHE_NAME = 'cali29-pwa-v2-closed-chat-no-poll';
 const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',

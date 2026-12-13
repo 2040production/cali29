@@ -1942,7 +1942,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }, 20000);
     window.setInterval(() => {
-        if (!document.hidden && chatAdminSelectionne) void actualiserMessagesDiscussionAdmin(chatAdminSelectionne);
+        // Les discussions clôturées sont consultables en historique ; elles
+        // n’ont plus besoin d’un polling périodique.
+        if (!document.hidden && chatAdminSelectionne && document.querySelector('#admin-chat-detail .cali-chat-admin-form')) {
+            void actualiserMessagesDiscussionAdmin(chatAdminSelectionne);
+        }
     }, 12000);
 
     // Recherche
