@@ -1590,6 +1590,7 @@ function actualiserAffichage() {
 ========================================================= */
 
 let chatAdminSelectionne = null;
+let chatAdminStatutSelectionne = null;
 const notificationsAffichees = new Set();
 
 function formaterDateAdmin(date) {
@@ -1635,6 +1636,8 @@ async function chargerDiscussionsAdmin() {
         .eq("orders.shop_id", CALI29_SHOP_ID).order("updated_at", { ascending: false }).limit(200);
     if (error) { host.textContent = "Impossible de charger les discussions."; console.error("Discussions CALI29", error); return; }
     const chats = data || [];
+    const selectedChat = chats.find(chat => chat.id === chatAdminSelectionne);
+    if (selectedChat) chatAdminStatutSelectionne = selectedChat.status;
     host.replaceChildren();
     if (!chats.length) { host.textContent = "Aucune discussion. Elles s’ouvrent après validation d’une commande client authentifié."; return; }
     const messageResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat => chat.id));
@@ -1668,6 +1671,7 @@ async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) 
         .select("id,order_id,status,close_reason,orders!inner(order_number,customer_name,status,shop_id)")
         .eq("id", chatId).eq("orders.shop_id", CALI29_SHOP_ID).maybeSingle();
     if (chatError || !chat) return;
+    chatAdminStatutSelectionne = chat.status;
     if (chat.status !== "open" && host.querySelector(".cali-chat-admin-form")) {
         await afficherDiscussionAdmin(chat);
         return;
@@ -1715,6 +1719,7 @@ async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) 
 
 async function ouvrirDiscussionAdmin(chatId) {
     chatAdminSelectionne = chatId;
+    chatAdminStatutSelectionne = null;
     await afficherDiscussionAdmin(null);
     await supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chatId });
     await chargerDiscussionsAdmin();
@@ -1730,6 +1735,7 @@ async function afficherDiscussionAdmin(chat) {
         if (error || !data) { host.textContent = "Discussion inaccessible."; return; }
         chat = data;
     }
+    chatAdminStatutSelectionne = chat.status;
     const { data: messages, error } = await supabaseClient.from("order_chat_messages")
         .select("id,sender_role,sender_name,body,created_at,attachment_path").eq("chat_id", chat.id)
         .order("created_at", { ascending: true }).limit(500);
@@ -1944,7 +1950,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.setInterval(() => {
         // Les discussions clôturées sont consultables en historique ; elles
         // n’ont plus besoin d’un polling périodique.
-        if (!document.hidden && chatAdminSelectionne && document.querySelector('#admin-chat-detail .cali-chat-admin-form')) {
+        if (!document.hidden && chatAdminSelectionne && chatAdminStatutSelectionne === "open" && document.querySelector('#admin-chat-detail .cali-chat-admin-form')) {
             void actualiserMessagesDiscussionAdmin(chatAdminSelectionne);
         }
     }, 12000);
