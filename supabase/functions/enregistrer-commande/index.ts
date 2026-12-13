@@ -190,6 +190,7 @@ Deno.serve(async (req) => {
           quantity_min,
           quantity_max,
           total_price,
+          promo_price,
           city
         )
       `)
@@ -243,7 +244,7 @@ Deno.serve(async (req) => {
       }
 
       let prixUnitaire = Number(produit.price) || 0;
-      let description = produit.description || "";
+      let description = "";
 
       if (grammage !== null) {
         const tarifs = (produit.product_prices || []).filter(
@@ -261,10 +262,11 @@ Deno.serve(async (req) => {
           }, 400);
         }
 
-        prixUnitaire = Number(tarif.total_price);
-
-        description =
-          `${description}${description ? " — " : ""}${grammage} g`;
+        const prixPromo = tarif.promo_price === null || tarif.promo_price === undefined
+          ? null
+          : Number(tarif.promo_price);
+        prixUnitaire = Number.isFinite(prixPromo) ? prixPromo : Number(tarif.total_price);
+        description = `${grammage} g`;
       }
 
       if (!Number.isFinite(prixUnitaire) || prixUnitaire < 0) {

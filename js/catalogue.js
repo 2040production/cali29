@@ -100,6 +100,7 @@ async function obtenirCatalogue() {
                     quantity_min,
                     quantity_max,
                     total_price,
+                    promo_price,
                     city
                 )
             `)
@@ -121,7 +122,14 @@ async function obtenirCatalogue() {
             .map(tarif => ({
                 grammage: Number(tarif.quantity_min),
                 grammageMax: Number(tarif.quantity_max),
-                prix: Number(tarif.total_price)
+                prixNormal: Number(tarif.total_price),
+                prixPromo: tarif.promo_price === null || tarif.promo_price === undefined
+                    ? null
+                    : Number(tarif.promo_price),
+                prix: tarif.promo_price === null || tarif.promo_price === undefined
+                    ? Number(tarif.total_price)
+                    : Number(tarif.promo_price),
+                enPromo: tarif.promo_price !== null && tarif.promo_price !== undefined
             }))
             .sort((a, b) => a.grammage - b.grammage);
 
@@ -190,6 +198,10 @@ window.cataloguePret = obtenirCatalogue()
 ========================================== */
 
 function creerCarteProduit(produit) {
+    const promotions = (produit.tarifs || []).filter(tarif => tarif.enPromo);
+    const offres = promotions.map(tarif =>
+        `${echapperHTML(tarif.grammage)} g à ${formaterPrixCatalogue(tarif.prix)}`
+    ).join(" · ");
 
     return `
         <article class="carte-produit">
@@ -213,7 +225,7 @@ function creerCarteProduit(produit) {
 
                 <h3>${echapperHTML(produit.nom)}</h3>
 
-                <p>${echapperHTML(produit.description)}</p>
+                ${offres ? `<p class="catalogue-promo-badge">PROMO · ${offres}</p>` : ""}
 
                 <div class="prix-produit">
                     ${obtenirPrixAfficheCatalogue(produit)}
@@ -247,20 +259,23 @@ async function afficherCatalogue() {
 
         const categorie = sectionCategorie?.dataset.categorie;
 
-        const produitsAffiches = categorie
-            ? catalogue.filter(produit => produit.categorie === categorie)
-            : [...catalogue]
-                .sort((a, b) => b.popularite - a.popularite)
-                .slice(0, 4);
+        const produitsAffiches = categorie === "promotions"
+            ? catalogue.filter(produit =>
+                (produit.tarifs || []).some(tarif => tarif.enPromo)
+            )
+            : categorie
+                ? catalogue.filter(produit => produit.categorie === categorie)
+                : [...catalogue]
+                    .sort((a, b) => b.popularite - a.popularite)
+                    .slice(0, 4);
+
+        const messageVide = categorie === "promotions"
+            ? "Aucune promotion active pour le moment."
+            : "Aucun produit dans cette catégorie pour le moment.";
 
         conteneur.innerHTML = produitsAffiches.length
             ? produitsAffiches.map(creerCarteProduit).join("")
-            : `
-                <p class="catalogue-vide">
-                    Aucun produit dans cette catégorie pour le moment.
-                </p>
-            `;
-
+            : `<p class="catalogue-vide">${messageVide}</p>`;
     } catch (erreur) {
 
         console.error("Erreur affichage catalogue :", erreur);

@@ -484,9 +484,9 @@
                     ligne.className = "historique-article-ligne";
 
                     const produit = document.createElement("span");
-                    const description = article.product_description || "";
-                    produit.textContent = description
-                        ? `${article.product_name} – ${description}`
+                    const variation = String(article.product_description || "").match(/(\d+(?:[.,]\d+)?\s*g)\s*$/i)?.[1];
+                    produit.textContent = variation
+                        ? `${article.product_name} · ${variation}`
                         : article.product_name;
 
                     const quantite = document.createElement("span");

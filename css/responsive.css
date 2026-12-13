@@ -184,7 +184,8 @@
         align-items: flex-end;
     }
 
-    .hero-image img {
+    .hero-image img,
+    .hero-image .hero-video {
         object-position: 58% center;
     }
 

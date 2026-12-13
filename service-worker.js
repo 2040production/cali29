@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v4-closed-chat-status-guard';
+const CACHE_NAME = 'cali29-pwa-v7-dynamic-promos';
 const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',
@@ -29,6 +29,8 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  // Laisse les requêtes Range des vidéos au navigateur ; Cache API refuse les réponses 206.
+  if (request.headers.has('range')) return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;

@@ -130,6 +130,15 @@
     text-shadow: 0 0 10px #F000D955;
 }
 
+.fiche-prix-normal {
+    margin-left: 8px;
+    color: var(--gris);
+    font-size: .62em;
+    font-weight: 600;
+    text-shadow: none;
+    opacity: .8;
+}
+
 /* DESCRIPTION */
 
 .fiche-produit-description {

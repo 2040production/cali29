@@ -109,7 +109,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js?v=20261214-pwa-1', {
+      navigator.serviceWorker.register('./service-worker.js?v=20261214-promo-landing-1', {
         scope: './',
         updateViaCache: 'none'
       }).then(registration => {

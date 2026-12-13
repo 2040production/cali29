@@ -35,14 +35,31 @@
     height: 100%;
 }
 
-.hero-image img {
+.hero-image img,
+.hero-image .hero-video {
     display: block;
+    position: absolute;
+    inset: 0;
 
     width: 100%;
     height: 100%;
 
     object-fit: cover;
     object-position: center;
+}
+
+.hero-image img {
+    z-index: 0;
+}
+
+.hero-image .hero-video {
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 500ms ease;
+}
+
+.hero-image .hero-video.is-playing {
+    opacity: 1;
 }
 
 /* DÉGRADÉ : AU-DESSUS DE L'IMAGE */
@@ -56,16 +73,18 @@
     z-index: 1;
     pointer-events: none;
 
-    background: linear-gradient(
-        90deg,
-        #050316 0%,
-        rgba(5, 3, 22, 0.96) 12%,
-        rgba(5, 3, 22, 0.82) 25%,
-        rgba(5, 3, 22, 0.58) 40%,
-        rgba(5, 3, 22, 0.25) 55%,
-        rgba(5, 3, 22, 0.05) 72%,
-        transparent 100%
-    );
+    background:
+        linear-gradient(
+            90deg,
+            #08051B 0%,
+            rgba(12, 5, 28, 0.96) 12%,
+            rgba(23, 9, 38, 0.85) 25%,
+            rgba(26, 12, 43, 0.62) 40%,
+            rgba(36, 14, 54, 0.34) 58%,
+            rgba(50, 12, 60, 0.13) 76%,
+            rgba(29, 8, 42, 0.06) 100%
+        ),
+        linear-gradient(125deg, rgba(160, 52, 240, 0.30), rgba(103, 21, 148, 0.08) 42%, rgba(210, 91, 255, 0.17));
 }
 
 /* TEXTE : AU-DESSUS DU DÉGRADÉ */
@@ -587,6 +606,10 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
 
+    .hero-image .hero-video {
+        display: none !important;
+    }
+
     .hero-surtitre {
         animation: none;
     }
@@ -632,7 +655,8 @@ html {
         height: 100%;
     }
 
-    .hero-image img {
+    .hero-image img,
+    .hero-image .hero-video {
         display: block;
         position: absolute;
         inset: 0;
@@ -724,13 +748,15 @@ html {
         z-index: 1;
         pointer-events: none;
 
-        background: linear-gradient(
-            180deg,
-            rgba(5, 3, 22, 0.94) 0%,
-            rgba(5, 3, 22, 0.82) 30%,
-            rgba(5, 3, 22, 0.42) 55%,
-            rgba(5, 3, 22, 0.12) 100%
-        );
+        background:
+            linear-gradient(
+                180deg,
+                rgba(8, 5, 27, 0.92) 0%,
+                rgba(22, 8, 39, 0.86) 32%,
+                rgba(31, 11, 45, 0.58) 58%,
+                rgba(22, 7, 32, 0.18) 100%
+            ),
+            linear-gradient(125deg, rgba(161, 60, 238, 0.30), rgba(92, 20, 131, 0.08) 58%, rgba(209, 91, 245, 0.14));
     }
 }
 

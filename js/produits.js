@@ -18,7 +18,7 @@ const produits = [
     ],
     image: "assets/images/diamond.png",
     video: "assets/videos/diamondVid.mp4",
-    description: "Découvrez la Diamond OG, une variété au caractère affirmé et à l'identité remarquable. Elle séduit par ses magnifiques nuances, ses arômes intenses et son profil aromatique complexe, où se mêlent des notes terreuses, boisées et légèrement citronnées.",
+    description: "Profil aromatique boisé et terreux, relevé de notes citronnées.",
     popularite: 10
 },
 
@@ -38,7 +38,7 @@ const produits = [
     ],
     image: "assets/images/purple.png",
     video: "assets/videos/purpleVid.mp4",
-    description: "La Purple Majesty se distingue par son allure élégante et ses magnifiques nuances violacées. Son profil aromatique dévoile des notes douces et fruitées, accompagnées d'une légère touche florale.",
+    description: "Notes douces et fruitées, avec une légère touche florale.",
     popularite: 8
 },
 
@@ -46,7 +46,7 @@ const produits = [
 
 {
     id: "resine-001",
-    nom: "Royal mousse",
+    nom: "Cherry Slush",
     categorie: "resines",
     prix: 4.00,
     tarifs: [
@@ -57,7 +57,7 @@ const produits = [
     ],
     image: "assets/images/mousse.png",
     video: "assets/videos/royalVid.mp4",
-    description: "Description de la résine à compléter.",
+    description: "Résine aux notes fruitées et fraîches, proposée en plusieurs formats.",
     popularite: 10
 },
 
@@ -65,7 +65,7 @@ const produits = [
 
 {
     id: "resine-002",
-    nom: "RMF 73u",
+    nom: "Ice Cream Cake 73-160u (Farm hash)",
     categorie: "resines",
     prix: 10.00,
     tarifs: [
@@ -86,7 +86,7 @@ const produits = [
 
     image: "assets/images/filtre.png",
     video: "assets/videos/rmfvid.mp4",
-    description: "Description de la résine à compléter.",
+    description: "Résine aux notes douces et crémeuses, proposée en plusieurs formats.",
     popularite: 8
 },
 
@@ -105,7 +105,7 @@ const produits = [
 
     image: "assets/images/190-390u.png",
     video: "assets/videos/190-390u.mp4",
-    description: "Description de la résine à compléter.",
+    description: "Résine aux notes fraîches et citronnées, proposée en plusieurs formats.",
     popularite: 8
 },
 
@@ -123,7 +123,7 @@ const produits = [
     ],
     image: "assets/images/zip.png",
     video: "assets/videos/zipVid.mp4",
-    description: "Description de l'accessoire à compléter.",
+    description: "Format compact proposé en plusieurs options.",
     popularite: 10
 }
 

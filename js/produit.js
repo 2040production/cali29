@@ -148,7 +148,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 option.textContent =
                     tarif.grammage + " g — " +
-                    formaterPrix(tarif.prix);
+                    formaterPrix(tarif.prix) +
+                    (tarif.enPromo ? " (Promo)" : "");
 
                 selectGrammage.appendChild(option);
 
@@ -189,7 +190,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ================================== */
 
                 if (prixProduit) {
-                    prixProduit.textContent = formaterPrix(prixTotal);
+                    prixProduit.replaceChildren();
+                    prixProduit.append(document.createTextNode(formaterPrix(prixTotal)));
+                    if (tarifSelectionne.enPromo && Number.isFinite(Number(tarifSelectionne.prixNormal))) {
+                        const ancienPrix = document.createElement("del");
+                        ancienPrix.className = "fiche-prix-normal";
+                        ancienPrix.textContent = formaterPrix(tarifSelectionne.prixNormal);
+                        prixProduit.append(" ", ancienPrix);
+                    }
                 }
 
                 if (prixAuGramme) {

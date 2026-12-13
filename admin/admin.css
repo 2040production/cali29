@@ -1031,7 +1031,7 @@ tbody tr:last-child td {
 
 .ligne-tarif {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
     align-items: center;
     gap: 12px;
 
@@ -1043,7 +1043,8 @@ tbody tr:last-child td {
 }
 
 .tarif-grammage,
-.tarif-prix {
+.tarif-prix,
+.tarif-promo-prix {
     width: 100%;
     min-width: 0;
 

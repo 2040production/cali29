@@ -469,7 +469,7 @@ function verifierMinimumAvantCommande() {
    VALIDER LA LIVRAISON
 ========================================== */
 
-function validerLivraison(event) {
+async function validerLivraison(event) {
     event.preventDefault();
 
     if (!deliveryForm || !deliveryForm.reportValidity()) {
@@ -477,6 +477,11 @@ function validerLivraison(event) {
     }
 
     coordonneesLivraison = recupererCoordonneesLivraison();
+
+    if (!(await chargerConfigurationCommande())) {
+        window.caliToast("Impossible de vérifier les frais de livraison. Réessaie dans un instant.", "error");
+        return;
+    }
 
     if (!verifierMinimumAvantCommande()) {
         return;
@@ -584,9 +589,12 @@ function construireRecapitulatifEnregistre(resultat) {
     const ref = resultat?.order?.order_number || "Référence en attente";
     const lignes = Array.isArray(resultat?.items) ? resultat.items : [];
     const totals = resultat?.totals || {};
-    const produits = lignes.map(item =>
-        `• ${item.quantity} × ${item.product_name}${item.product_description ? ` — ${item.product_description}` : ""} · ${formatOrderPrice(item.unit_price)} / unité · ${formatOrderPrice(item.total_price)}`
-    );
+    const produits = lignes.map(item => {
+        const poids = Number(item.stock_quantity) > 0 && Number(item.quantity) > 0
+            ? ` — ${Number(item.stock_quantity) / Number(item.quantity)} g`
+            : "";
+        return `• ${item.quantity} × ${item.product_name}${poids} · ${formatOrderPrice(item.unit_price)} / unité · ${formatOrderPrice(item.total_price)}`;
+    });
     return [
         `CALI29 — COMMANDE ${ref}`,
         "",

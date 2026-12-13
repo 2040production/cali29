@@ -124,14 +124,14 @@ async function chargerCatalogueSupabaseAdmin() {
     if (sessionError) throw sessionError;
     if (!sessionData?.session?.user) throw new Error("Connecte-toi avec le compte administrateur pour gérer le catalogue.");
     const { data, error } = await supabaseClient.from("products")
-        .select(`id, legacy_id, name, slug, description, image_url, video_url, price, popularity, position, status, categories(name, slug), product_prices(quantity_min, quantity_max, total_price, city)`)
+        .select(`id, legacy_id, name, slug, description, image_url, video_url, price, popularity, position, status, categories(name, slug), product_prices(quantity_min, quantity_max, total_price, promo_price, city)`)
         .eq("shop_id", CALI29_SHOP_ID).neq("status", "archived").order("position", { ascending: true });
     if (error) throw error;
     catalogue = (data || []).map(p => ({
         id: p.legacy_id || p.id, uuid: p.id, nom: p.name, categorie: p.categories?.slug || "",
         prix: Number(p.price) || 0,
         tarifs: (p.product_prices || []).filter(t => t.city === null)
-            .map(t => ({ grammage: Number(t.quantity_min), prix: Number(t.total_price) }))
+            .map(t => ({ grammage: Number(t.quantity_min), prix: Number(t.total_price), prixPromo: t.promo_price == null ? null : Number(t.promo_price) }))
             .sort((a, b) => a.grammage - b.grammage),
         image: p.image_url || "", video: p.video_url || "", description: p.description || "",
         popularite: Number(p.popularity) || 0, status: p.status
@@ -147,7 +147,7 @@ async function enregistrerTarifsSupabase(productId, tarifs) {
     if (!tarifs.length) return;
     const { error } = await supabaseClient.from("product_prices").insert(tarifs.map(t => ({
         product_id: productId, quantity_min: t.grammage, quantity_max: t.grammage,
-        total_price: t.prix, city: null
+        total_price: t.prix, promo_price: t.prixPromo ?? null, city: null
     })));
     if (error) throw error;
 }
@@ -751,8 +751,8 @@ function afficherListeCommandes() {
                 articlesCommande.forEach(article => {
                     const item = document.createElement("li");
                     const nom = article.product_name || "Article";
-                    const variation = article.product_description &&
-                        article.product_description !== nom ? " · " + article.product_description : "";
+                    const variationLabel = String(article.product_description || "").match(/(\d+(?:[.,]\d+)?\s*g)\s*$/i)?.[1];
+                    const variation = variationLabel ? " · " + variationLabel : "";
                     item.textContent = `${nom}${variation} × ${article.quantity} — ${formatEuroAdmin(article.total_price)}`;
                     listeArticles.appendChild(item);
                 });
@@ -1208,7 +1208,7 @@ function fermerFormulaire() {
    11. GESTION DES TARIFS DÉGRESSIFS
 ========================================================= */
 
-function ajouterLigneTarif(grammage = "", prix = "") {
+function ajouterLigneTarif(grammage = "", prix = "", prixPromo = "") {
 
     const conteneur = document.getElementById(
         "lignes-tarifs"
@@ -1238,6 +1238,15 @@ function ajouterLigneTarif(grammage = "", prix = "") {
     champPrix.value = prix;
     champPrix.required = true;
 
+    const champPrixPromo = document.createElement("input");
+    champPrixPromo.type = "number";
+    champPrixPromo.className = "tarif-promo-prix";
+    champPrixPromo.placeholder = "Prix promo (€)";
+    champPrixPromo.min = "0.01";
+    champPrixPromo.step = "0.01";
+    champPrixPromo.value = prixPromo ?? "";
+    champPrixPromo.setAttribute("aria-label", `Prix promotionnel pour ${grammage || "ce grammage"} g (facultatif)`);
+
     const boutonSupprimer = document.createElement("button");
 
     boutonSupprimer.type = "button";
@@ -1251,6 +1260,7 @@ function ajouterLigneTarif(grammage = "", prix = "") {
     ligne.append(
         champGrammage,
         champPrix,
+        champPrixPromo,
         boutonSupprimer
     );
 
@@ -1310,15 +1320,18 @@ function recupererTarifs() {
         const prix = Number(
             ligne.querySelector(".tarif-prix").value
         );
+        const prixPromoTexte = ligne.querySelector(".tarif-promo-prix").value.trim();
+        const prixPromo = prixPromoTexte === "" ? null : Number(prixPromoTexte);
 
         if (
             !Number.isFinite(grammage) ||
             grammage <= 0 ||
             !Number.isFinite(prix) ||
             prix <= 0
+            || (prixPromo !== null && (!Number.isFinite(prixPromo) || prixPromo <= 0 || prixPromo >= prix))
         ) {
 
-            window.caliToast("Vérifie les grammages et les prix.");
+            window.caliToast("Vérifie les grammages, les prix et les prix promo (inférieurs au tarif normal).");
 
             return null;
 
@@ -1326,7 +1339,8 @@ function recupererTarifs() {
 
         tarifs.push({
             grammage: grammage,
-            prix: prix
+            prix: prix,
+            prixPromo: prixPromo
         });
 
     }
@@ -1509,7 +1523,8 @@ function modifierProduit(id) {
 
         ajouterLigneTarif(
             tarif.grammage,
-            tarif.prix
+            tarif.prix,
+            tarif.prixPromo
         );
 
     });

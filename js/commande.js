@@ -111,10 +111,16 @@ function obtenirArticlesCommande() {
 ========================================== */
 
 let configurationCommande = { minimums: {}, method: null, zones: [] };
+let configurationCommandePromise = null;
+let configurationCommandeChargee = false;
 
-async function chargerConfigurationCommande() {
-    if (typeof supabaseClient === "undefined") return;
-    try {
+function chargerConfigurationCommande() {
+    if (configurationCommandeChargee) return Promise.resolve(true);
+    if (configurationCommandePromise) return configurationCommandePromise;
+
+    configurationCommandePromise = (async () => {
+      try {
+        if (typeof supabaseClient === "undefined") throw new Error("Client Supabase indisponible.");
         const [settingsResult, methodsResult, zonesResult] = await Promise.all([
             supabaseClient.from("shop_settings").select("settings").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").maybeSingle(),
             supabaseClient.from("delivery_methods").select("name,fee,free_from").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").eq("active", true),
@@ -124,16 +130,29 @@ async function chargerConfigurationCommande() {
         if (methodsResult.error) throw methodsResult.error;
         if (zonesResult.error) throw zonesResult.error;
         const settings = settingsResult.data?.settings || {};
+        const method = (methodsResult.data || []).find(item => /domicile|livraison/i.test(item.name || ""))
+            || (methodsResult.data || []).find(item => !/retrait|collect/i.test(item.name || ""))
+            || null;
+        const zones = zonesResult.data || [];
+        if (!method || !zones.some(item => item.city === null)) {
+            throw new Error("Configuration des frais de livraison incomplète.");
+        }
+
         configurationCommande = {
             minimums: settings.minimum_order_by_city || {},
-            method: (methodsResult.data || []).find(item => /domicile|livraison/i.test(item.name || ""))
-                || (methodsResult.data || []).find(item => !/retrait|collect/i.test(item.name || ""))
-                || null,
-            zones: zonesResult.data || []
+            method,
+            zones
         };
-    } catch (error) {
-        console.warn("Règles de livraison non chargées; le serveur vérifiera les montants définitifs.", error);
-    }
+        configurationCommandeChargee = true;
+        return true;
+      } catch (error) {
+        console.warn("Règles de livraison non chargées; le récapitulatif doit attendre leur disponibilité.", error);
+        configurationCommandePromise = null;
+        return false;
+      }
+    })();
+
+    return configurationCommandePromise;
 }
 
 function obtenirMinimumCommande(livraison) {
