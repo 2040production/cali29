@@ -592,6 +592,22 @@
     font-weight: 800;
 }
 
+/* Teinte douce des commandes selon leur statut, dans la palette CALI29. */
+.historique-carte.statut-livree { background: linear-gradient(110deg, rgba(35, 185, 132, .09), rgba(7, 4, 18, .55)); border-color: rgba(67, 205, 157, .2); }
+.historique-carte.statut-en-livraison { background: linear-gradient(110deg, rgba(70, 145, 245, .10), rgba(7, 4, 18, .55)); border-color: rgba(100, 165, 255, .22); }
+.historique-carte.statut-en-cours { background: linear-gradient(110deg, rgba(160, 90, 235, .10), rgba(7, 4, 18, .55)); border-color: rgba(183, 118, 255, .22); }
+.historique-carte.statut-confirmee { background: linear-gradient(110deg, rgba(103, 116, 231, .09), rgba(7, 4, 18, .55)); border-color: rgba(130, 143, 255, .2); }
+.historique-carte.statut-attente { background: linear-gradient(110deg, rgba(233, 172, 65, .08), rgba(7, 4, 18, .55)); border-color: rgba(233, 172, 65, .19); }
+.historique-carte.statut-annulee,
+.historique-carte.statut-non-livree { background: linear-gradient(110deg, rgba(230, 83, 106, .09), rgba(7, 4, 18, .55)); border-color: rgba(230, 103, 123, .21); }
+.historique-statut.statut-livree { color: #8ce2bf; background: rgba(35, 185, 132, .12); border-color: rgba(67, 205, 157, .2); }
+.historique-statut.statut-en-livraison { color: #a9ccff; background: rgba(70, 145, 245, .13); border-color: rgba(100, 165, 255, .22); }
+.historique-statut.statut-en-cours { color: #d3b1ff; background: rgba(160, 90, 235, .13); border-color: rgba(183, 118, 255, .22); }
+.historique-statut.statut-confirmee { color: #c1c6ff; background: rgba(103, 116, 231, .12); border-color: rgba(130, 143, 255, .2); }
+.historique-statut.statut-attente { color: #f0cf91; background: rgba(233, 172, 65, .11); border-color: rgba(233, 172, 65, .2); }
+.historique-statut.statut-annulee,
+.historique-statut.statut-non-livree { color: #ffabb7; background: rgba(230, 83, 106, .12); border-color: rgba(230, 103, 123, .2); }
+
 .historique-carte-details {
     margin-top: 15px;
     padding-top: 12px;

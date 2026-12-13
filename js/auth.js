@@ -421,6 +421,12 @@
         commandes.forEach((commande, index) => {
             const carte = document.createElement("article");
             carte.className = "historique-carte";
+            const statutClasse = ({
+                pending: "attente", confirmed: "confirmee", preparing: "en-cours", ready: "en-cours",
+                delivering: "en-livraison", shipped: "en-livraison", not_delivered: "non-livree",
+                completed: "livree", rejected: "annulee", cancelled: "annulee"
+            })[String(commande.status || "").toLowerCase()];
+            if (statutClasse) carte.classList.add(`statut-${statutClasse}`);
             carte.dataset.orderId = commande.id;
 
             const details = document.createElement("details");
@@ -447,6 +453,7 @@
 
             const statut = document.createElement("span");
             statut.className = "historique-statut";
+            if (statutClasse) statut.classList.add(`statut-${statutClasse}`);
             statut.textContent = traduireStatut(commande.status);
 
             const total = document.createElement("strong");

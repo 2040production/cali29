@@ -564,6 +564,14 @@
     background: rgba(5, 2, 12, .35);
 }
 
+.dashboard-real-orders .historique-carte.statut-livree { background: linear-gradient(110deg, rgba(35, 185, 132, .09), rgba(5, 2, 12, .35)); border-color: rgba(67, 205, 157, .2); }
+.dashboard-real-orders .historique-carte.statut-en-livraison { background: linear-gradient(110deg, rgba(70, 145, 245, .10), rgba(5, 2, 12, .35)); border-color: rgba(100, 165, 255, .22); }
+.dashboard-real-orders .historique-carte.statut-en-cours { background: linear-gradient(110deg, rgba(160, 90, 235, .10), rgba(5, 2, 12, .35)); border-color: rgba(183, 118, 255, .22); }
+.dashboard-real-orders .historique-carte.statut-confirmee { background: linear-gradient(110deg, rgba(103, 116, 231, .09), rgba(5, 2, 12, .35)); border-color: rgba(130, 143, 255, .2); }
+.dashboard-real-orders .historique-carte.statut-attente { background: linear-gradient(110deg, rgba(233, 172, 65, .08), rgba(5, 2, 12, .35)); border-color: rgba(233, 172, 65, .19); }
+.dashboard-real-orders .historique-carte.statut-annulee,
+.dashboard-real-orders .historique-carte.statut-non-livree { background: linear-gradient(110deg, rgba(230, 83, 106, .09), rgba(5, 2, 12, .35)); border-color: rgba(230, 103, 123, .21); }
+
 .dashboard-real-account .adresse-client {
     margin: 0;
     padding: 18px;
