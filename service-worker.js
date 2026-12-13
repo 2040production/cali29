@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v2-closed-chat-no-poll';
+const CACHE_NAME = 'cali29-pwa-v3-chat-thread-stable';
 const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',

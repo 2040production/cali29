@@ -922,7 +922,14 @@
     window.setInterval(async () => {
         if (document.visibilityState !== "visible" || !connectedView || connectedView.hidden || historyLoading) return;
         const chatInUse = document.activeElement?.closest?.(".cali-chat-form") || [...document.querySelectorAll(".cali-chat-form")].some(form => form.elements.message?.value || form.elements.image?.files?.length);
-        if (chatInUse) return;
+        // L’historique est reconstruit de bout en bout par chargerHistorique.
+        // Ne pas le relancer tant qu’un fil est affiché, même s’il est clôturé
+        // et ne contient donc plus de formulaire de saisie.
+        const chatThreadVisible = [...document.querySelectorAll(".cali-chat-messages")].some(thread => {
+            const panel = thread.closest(".cali-order-chat, .dashboard-discussion-view");
+            return panel && !panel.hidden && panel.getClientRects().length > 0;
+        });
+        if (chatInUse || chatThreadVisible) return;
         const { data } = await supabaseClient.auth.getUser();
         if (data?.user && data.user.id === historyRealtimeUserId) await chargerHistorique(data.user);
     }, 30000);
