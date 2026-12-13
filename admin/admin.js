@@ -1657,7 +1657,51 @@ async function chargerDiscussionsAdmin() {
     });
     const badge = document.getElementById("admin-chat-unread");
     if (badge) { badge.hidden = totalUnread === 0; badge.textContent = String(totalUnread); }
-    if (chatAdminSelectionne && chats.some(chat => chat.id === chatAdminSelectionne)) void afficherDiscussionAdmin(chats.find(chat => chat.id === chatAdminSelectionne));
+}
+
+async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) {
+    if (!chatId || chatId !== chatAdminSelectionne || document.visibilityState !== "visible") return;
+    const host = document.getElementById("admin-chat-detail");
+    const previous = host?.querySelector(".cali-chat-admin-messages");
+    if (!previous) return;
+    const { data: chat, error: chatError } = await supabaseClient.from("order_chats")
+        .select("id,order_id,status,close_reason,orders!inner(order_number,customer_name,status,shop_id)")
+        .eq("id", chatId).eq("orders.shop_id", CALI29_SHOP_ID).maybeSingle();
+    if (chatError || !chat) return;
+    if (chat.status !== "open" && host.querySelector(".cali-chat-admin-form")) {
+        await afficherDiscussionAdmin(chat);
+        return;
+    }
+    const { data: messages, error } = await supabaseClient.from("order_chat_messages")
+        .select("id,sender_role,sender_name,body,created_at,attachment_path").eq("chat_id", chatId)
+        .order("created_at", { ascending: true }).limit(500);
+    if (error || chatId !== chatAdminSelectionne) return;
+    const nearBottom = previous.scrollHeight - previous.scrollTop - previous.clientHeight < 48;
+    const messagesHost = document.createElement("div"); messagesHost.className = "cali-chat-admin-messages";
+    const attachmentPaths = [...new Set((messages || []).map(message => message.attachment_path).filter(Boolean))];
+    const signedResult = attachmentPaths.length
+        ? await supabaseClient.storage.from("order-chat-attachments").createSignedUrls(attachmentPaths, 60 * 60)
+        : { data: [], error: null };
+    const signedUrls = new Map((signedResult.error ? [] : signedResult.data || []).map(file => [file.path, file.signedUrl]));
+    for (const message of messages || []) {
+        const bubble = document.createElement("article");
+        bubble.className = `cali-chat-admin-bubble ${message.sender_role === "customer" ? "from-customer" : "from-team"}`;
+        const sender = document.createElement("strong"); sender.textContent = message.sender_name || (message.sender_role === "system" ? "CALI29" : "Équipe CALI29");
+        const body = document.createElement("p"); body.textContent = message.body;
+        const time = document.createElement("small"); time.textContent = formaterDateAdmin(message.created_at);
+        if (message.attachment_path && signedUrls.has(message.attachment_path)) {
+            const link = document.createElement("a"); link.className = "cali-chat-admin-image-link";
+            link.href = signedUrls.get(message.attachment_path); link.target = "_blank"; link.rel = "noopener";
+            const image = document.createElement("img"); image.className = "cali-chat-admin-attachment";
+            image.src = link.href; image.alt = "Photo envoyée dans la discussion"; image.loading = "lazy";
+            link.appendChild(image); bubble.appendChild(link);
+        }
+        bubble.append(sender, body, time); messagesHost.appendChild(bubble);
+    }
+    if (!messages?.length) messagesHost.textContent = "Aucun message pour le moment.";
+    if (chatId !== chatAdminSelectionne || !previous.isConnected) return;
+    previous.replaceWith(messagesHost);
+    if (nearBottom) messagesHost.scrollTop = messagesHost.scrollHeight;
 }
 
 async function ouvrirDiscussionAdmin(chatId) {
@@ -1737,9 +1781,8 @@ async function afficherDiscussionAdmin(chat) {
                     const result = await supabaseClient.rpc("admin_send_order_chat_message", { p_chat_id: chat.id, p_body: message });
                     if (result.error) throw result.error;
                 }
-                await afficherDiscussionAdmin(chat);
-                const updatedThread=host.querySelector(".cali-chat-admin-messages");if(updatedThread)updatedThread.scrollTop=updatedThread.scrollHeight;
-                host.querySelector(".cali-chat-admin-form textarea")?.focus({preventScroll:true});
+                textarea.value = ""; photo.value = "";
+                await actualiserMessagesDiscussionAdmin(chat.id);
             } catch (error) {
                 window.caliToast(error.message || "Le message ou la photo n’a pas pu être envoyé.", "error");
             } finally { send.disabled = false; send.textContent = "Envoyer"; }
@@ -1818,7 +1861,10 @@ function initialiserTempsReelAdmin() {
             }
             void chargerNotificationsAdmin(); void chargerCommandesSupabase(); void chargerDiscussionsAdmin();
         })
-        .on("postgres_changes", { event: "*", schema: "public", table: "order_chat_messages" }, () => { void chargerDiscussionsAdmin(); })
+        .on("postgres_changes", { event: "*", schema: "public", table: "order_chat_messages" }, payload => {
+            void chargerDiscussionsAdmin();
+            if (payload.new?.chat_id === chatAdminSelectionne) void actualiserMessagesDiscussionAdmin(chatAdminSelectionne);
+        })
         .subscribe(status => {
             if (status === "SUBSCRIBED") { caliAdminRealtimeRetryAttempt = 0; return; }
             if (!["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) return;
@@ -1882,10 +1928,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!document.hidden) {
             void chargerCommandesSupabase();
             void chargerNotificationsAdmin();
-            void chargerDiscussionsAdmin();
             void synchroniserVersTourneo();
         }
     }, 20000);
+    window.setInterval(() => {
+        if (!document.hidden && chatAdminSelectionne) void actualiserMessagesDiscussionAdmin(chatAdminSelectionne);
+    }, 12000);
 
     // Recherche
     const recherche = document.getElementById(
