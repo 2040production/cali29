@@ -312,7 +312,7 @@ Deno.serve(async (request) => {
       return json({ chat, already_open: false });
     }
 
-      if (action === "messages" || action === "read" || action === "send" || action === "send_attachment" || action === "close") {
+      if (action === "messages" || action === "read" || action === "send" || action === "send_attachment" || action === "close" || action === "delete") {
       const order = await loadTourneoOrder(orderId);
       const { data: foundChat, error: chatError } = await cali
         .from("order_chats")
@@ -321,6 +321,26 @@ Deno.serve(async (request) => {
         .maybeSingle();
       if (chatError || !foundChat) return json({ error: "chat_not_found" }, 404);
       if (foundChat.deleted_at) return json({ error: "chat_deleted" }, 404);
+      if (action === "delete") {
+        if (!isAdmin) return json({ error: "admin_required" }, 403);
+        const now = new Date().toISOString();
+        const { data: deleted, error: deleteError } = await cali.from("order_chats")
+          .update({
+            deleted_at: now,
+            status: "closed",
+            close_reason: "admin",
+            closed_by: user.id,
+            closed_at: foundChat.closed_at || now,
+            updated_at: now,
+          })
+          .eq("id", foundChat.id)
+          .is("deleted_at", null)
+          .select("id")
+          .maybeSingle();
+        if (deleteError) throw new Error("chat_delete_failed");
+        if (!deleted) return json({ error: "chat_already_deleted" }, 404);
+        return json({ ok: true });
+      }
       let chat = await closeIfTerminal(foundChat, order.status);
 
       if (action === "close") {
