@@ -1686,6 +1686,7 @@ async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) 
     for (const message of messages || []) {
         const bubble = document.createElement("article");
         bubble.className = `cali-chat-admin-bubble ${message.sender_role === "customer" ? "from-customer" : "from-team"}`;
+        bubble.dataset.chatMessageId = String(message.id);
         const sender = document.createElement("strong"); sender.textContent = message.sender_name || (message.sender_role === "system" ? "CALI29" : "Équipe CALI29");
         const body = document.createElement("p"); body.textContent = message.body;
         const time = document.createElement("small"); time.textContent = formaterDateAdmin(message.created_at);
@@ -1700,8 +1701,16 @@ async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) 
     }
     if (!messages?.length) messagesHost.textContent = "Aucun message pour le moment.";
     if (chatId !== chatAdminSelectionne || !previous.isConnected) return;
-    previous.replaceWith(messagesHost);
-    if (nearBottom) messagesHost.scrollTop = messagesHost.scrollHeight;
+    const currentIds = new Set([...previous.querySelectorAll("[data-chat-message-id]")].map(node => node.dataset.chatMessageId));
+    const nextIds = new Set((messages || []).map(message => String(message.id)));
+    const removed = [...currentIds].some(id => !nextIds.has(id));
+    const added = [...messagesHost.querySelectorAll("[data-chat-message-id]")].filter(node => !currentIds.has(node.dataset.chatMessageId));
+    if (removed) previous.replaceChildren(...messagesHost.childNodes);
+    else if (added.length) {
+        previous.querySelector(".empty-state")?.remove();
+        added.forEach(node => previous.appendChild(node));
+    }
+    if ((removed || added.length) && nearBottom) previous.scrollTop = previous.scrollHeight;
 }
 
 async function ouvrirDiscussionAdmin(chatId) {
@@ -1739,6 +1748,7 @@ async function afficherDiscussionAdmin(chat) {
     for (const message of (messages || [])) {
         const bubble = document.createElement("article");
         bubble.className = `cali-chat-admin-bubble ${message.sender_role === "customer" ? "from-customer" : "from-team"}`;
+        bubble.dataset.chatMessageId = String(message.id);
         const sender = document.createElement("strong"); sender.textContent = message.sender_name || (message.sender_role === "system" ? "CALI29" : "Équipe CALI29");
         const body = document.createElement("p"); body.textContent = message.body;
         const time = document.createElement("small"); time.textContent = formaterDateAdmin(message.created_at);
