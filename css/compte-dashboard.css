@@ -841,10 +841,15 @@
 
     #dashboard-client .dashboard-nav-label {
         display: block;
+        width: auto;
         max-width: 100%;
+        flex: 0 1 auto;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        color: inherit;
+        font-size: inherit;
+        text-align: center;
     }
 
     #dashboard-client .dashboard-nav.active {

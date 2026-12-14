@@ -276,7 +276,7 @@
                 icone.textContent = "⚙";
                 const libelle = document.createElement("span");
                 libelle.className = "dashboard-nav-label";
-                libelle.textContent = "Administration";
+                libelle.textContent = "Admin";
                 lien.append(icone, libelle);
                 navigationCompte.appendChild(lien);
             } catch (error) {
