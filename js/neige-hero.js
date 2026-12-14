@@ -55,27 +55,6 @@
         "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    // =========================================
-    const heroVideo = hero.querySelector(".hero-video");
-    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    const saveVideoData = Boolean(
-        connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType || "")
-    );
-    if (heroVideo && !reducedMotion && !saveVideoData) {
-        heroVideo.addEventListener("playing", () => {
-            heroVideo.classList.add("is-playing");
-        }, { once: true });
-        const startHeroVideo = () => {
-            heroVideo.play().catch(() => {
-                // L’image poster reste visible si la lecture est bloquée.
-            });
-        };
-        if ("requestIdleCallback" in window) {
-            window.requestIdleCallback(startHeroVideo, { timeout: 1200 });
-        } else {
-            window.setTimeout(startHeroVideo, 250);
-        }
-    }
     // PREPARATION DU HERO
     // =========================================
 

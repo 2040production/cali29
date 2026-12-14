@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v7-dynamic-promos';
+const CACHE_NAME = 'cali29-pwa-v8-promo-image';
 const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',

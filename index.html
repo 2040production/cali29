@@ -18,7 +18,7 @@
     <!-- CSS GÉNÉRAL -->
     <link rel="stylesheet" href="css/style.css?v=20261122-2">
     <link rel="stylesheet" href="css/header.css?v=20261125-2">
-    <link rel="stylesheet" href="css/accueil.css?v=20261214-header-video-1">
+    <link rel="stylesheet" href="css/accueil.css?v=20261214-promo-image-1">
     <link rel="stylesheet" href="css/categories.css?v=20261122-2">
     <link rel="stylesheet" href="css/produits.css?v=20261122-2">
     <link rel="stylesheet" href="css/panier.css?v=20261122-3">
@@ -188,18 +188,6 @@
                     src="assets/images/hero-cali29.png"
                     alt=""
                 >
-                <video
-                    class="hero-video"
-                    muted
-                    loop
-                    playsinline
-                    preload="none"
-                    poster="assets/images/hero-cali29.png"
-                    tabindex="-1"
-                    aria-hidden="true"
-                >
-                    <source src="assets/videos/video-header.mp4" type="video/mp4">
-                </video>
             </div>
         </section>
 
@@ -586,32 +574,8 @@
     <script src="js/auth.js?v=20261213-product-detail-descriptions-1" defer></script>
 
     <!-- ANIMATION NEIGE + BRILLANCE LOGO CALI29 -->
-    <script src="js/neige-hero.js?v=20261214-header-video-1" defer></script>
+    <script src="js/neige-hero.js?v=20261214-promo-image-1" defer></script>
 
-
-    <!-- Lien direct vers la fiche Ice Cream Cake depuis le catalogue Supabase -->
-    <script>
-        window.addEventListener("DOMContentLoaded", async () => {
-            const bouton = document.getElementById("bouton-decouvrir-produit");
-
-            if (!bouton || !window.cataloguePret) return;
-
-            try {
-                const catalogue = await window.cataloguePret;
-                const produit = catalogue.find(item =>
-                    String(item.nom || "").toLowerCase().includes("ice cream cake")
-                );
-
-                if (produit) {
-                    bouton.href = "produit.html?id=" + encodeURIComponent(produit.id);
-                } else {
-                    console.warn("Ice Cream Cake introuvable dans le catalogue Supabase.");
-                }
-            } catch (erreur) {
-                console.error("Impossible de créer le lien vers Ice Cream Cake :", erreur);
-            }
-        });
-    </script>
 
     <script src="js/ui-feedback.js?v=20261211-1" defer></script>
     <script src="js/compte-dashboard.js?v=20261214-pwa-install-1" defer></script>

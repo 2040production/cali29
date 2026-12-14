@@ -459,6 +459,7 @@
     min-width: 0;
 }
 
+.page-promotions .promo-condition-content h2,
 .page-promotions .promo-condition-content h3 {
     margin: 0 !important;
 
@@ -732,13 +733,14 @@
         font-size: 13px;
     }
 
+    .page-promotions .promo-condition-content h2,
     .page-promotions .promo-condition-content h3 {
-        font-size: 9px !important;
+        font-size: 14px !important;
     }
 
     .page-promotions .promo-condition-content p {
         margin-top: 3px !important;
-        font-size: 8px !important;
+        font-size: 12px !important;
         line-height: 1.6 !important;
     }
 
@@ -771,6 +773,20 @@
 
         border-radius: 8px;
         font-size: 14px;
+    }
+}
+
+/* Les deux offres restent faciles à parcourir sur téléphone : une fiche par ligne. */
+@media (max-width: 600px) {
+    .page-promotions .promo-produits-container {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 14px;
+        max-width: 440px;
+        margin-inline: auto;
+    }
+
+    .page-promotions .promo-produits-container .carte-produit img {
+        height: clamp(190px, 58vw, 280px);
     }
 }
 

@@ -35,8 +35,7 @@
     height: 100%;
 }
 
-.hero-image img,
-.hero-image .hero-video {
+.hero-image img {
     display: block;
     position: absolute;
     inset: 0;
@@ -50,16 +49,6 @@
 
 .hero-image img {
     z-index: 0;
-}
-
-.hero-image .hero-video {
-    z-index: 1;
-    opacity: 0;
-    transition: opacity 500ms ease;
-}
-
-.hero-image .hero-video.is-playing {
-    opacity: 1;
 }
 
 /* DÉGRADÉ : AU-DESSUS DE L'IMAGE */
@@ -606,10 +595,6 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
 
-    .hero-image .hero-video {
-        display: none !important;
-    }
-
     .hero-surtitre {
         animation: none;
     }
@@ -655,8 +640,7 @@ html {
         height: 100%;
     }
 
-    .hero-image img,
-    .hero-image .hero-video {
+    .hero-image img {
         display: block;
         position: absolute;
         inset: 0;
