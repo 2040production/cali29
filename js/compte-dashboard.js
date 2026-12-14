@@ -44,24 +44,21 @@
                 <div class="dashboard-menu-label">ESPACE CLIENT</div>
 
                 <nav class="dashboard-navigation" aria-label="Navigation de l’espace client">
-                    <button class="dashboard-nav active" data-section="accueil" aria-current="page">
-                        <span>▦</span>
-                        Accueil
+                    <button type="button" class="dashboard-nav active" data-section="accueil" aria-current="page">
+                        <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                        <span class="dashboard-nav-label">Accueil</span>
                     </button>
-
-                    <button class="dashboard-nav" data-section="commandes">
-                        <span>▤</span>
-                        Mes commandes
+                    <button type="button" class="dashboard-nav" data-section="commandes">
+                        <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M9 9h6M9 13h6M9 17h4"/></svg>
+                        <span class="dashboard-nav-label">Commandes</span>
                     </button>
-
-                    <button class="dashboard-nav" data-section="discussions">
-                        <span>◉</span>
-                        Discussions
+                    <button type="button" class="dashboard-nav" data-section="discussions">
+                        <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+                        <span class="dashboard-nav-label">Discussions</span>
                     </button>
-
-                    <button class="dashboard-nav" data-section="profil">
-                        <span>♙</span>
-                        Mon compte
+                    <button type="button" class="dashboard-nav" data-section="profil">
+                        <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+                        <span class="dashboard-nav-label">Mon compte</span>
                     </button>
                 </nav>
 
@@ -273,9 +270,13 @@
                 lien.setAttribute("aria-label", "Ouvrir l’administration CALI29");
 
                 const icone = document.createElement("span");
+                icone.className = "dashboard-nav-admin-icon";
                 icone.setAttribute("aria-hidden", "true");
                 icone.textContent = "⚙";
-                lien.append(icone, document.createTextNode("Administration"));
+                const libelle = document.createElement("span");
+                libelle.className = "dashboard-nav-label";
+                libelle.textContent = "Administration";
+                lien.append(icone, libelle);
                 navigationCompte.appendChild(lien);
             } catch (error) {
                 console.warn("CALI29 : vérification du lien administration impossible.", error);
