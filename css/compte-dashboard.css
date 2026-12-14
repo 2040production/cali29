@@ -799,6 +799,7 @@
         inset-inline: max(8px, env(safe-area-inset-left));
         bottom: max(8px, env(safe-area-inset-bottom));
         display: flex;
+        flex-direction: row;
         grid-template-columns: none;
         gap: 4px;
         padding: 6px;
