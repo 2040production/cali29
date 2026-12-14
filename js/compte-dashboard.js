@@ -24,9 +24,10 @@
 
         const bienvenue = $(".compte-bienvenue", espace);
         const adresse = $(".adresse-client", espace);
+        const informationsCompte = $(".compte-informations", espace);
         const deconnexion = $("#bouton-deconnexion", espace);
 
-        if (!bienvenue || !adresse || !deconnexion) return;
+        if (!bienvenue || !deconnexion) return;
 
         const historique = $("#historique-commandes", espace);
 
@@ -317,7 +318,15 @@
 
         const profileSlot = $(".dashboard-profile-slot", dashboard);
         profileSlot?.appendChild(bienvenue);
-        addressSlot.appendChild(adresse);
+        if (informationsCompte) profileSlot?.appendChild(informationsCompte);
+        if (adresse) {
+            addressSlot.appendChild(adresse);
+        } else {
+            const noteAdresse = document.createElement("p");
+            noteAdresse.className = "dashboard-discussions-empty";
+            noteAdresse.textContent = "La gestion de l’adresse n’est pas disponible sur cette page.";
+            addressSlot.appendChild(noteAdresse);
+        }
 
         if (historique) {
             ordersSlot.appendChild(historique);
