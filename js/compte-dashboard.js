@@ -56,6 +56,7 @@
                     <button type="button" class="dashboard-nav" data-section="discussions">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
                         <span class="dashboard-nav-label">Discussions</span>
+                        <span class="dashboard-message-badge" data-customer-message-badge hidden aria-label="Messages non lus">0</span>
                     </button>
                     <button type="button" class="dashboard-nav" data-section="profil">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
@@ -379,14 +380,20 @@
                 .select("id,order_id,status,close_reason,customer_last_read_at,opened_at,closed_at,orders(order_number,status)")
                 .order("updated_at", { ascending: false }).limit(300);
             discussionsSlot.replaceChildren();
+            const badge=dashboard.querySelector("[data-customer-message-badge]");
+            const setUnreadBadge=count=>{if(!badge)return;badge.textContent=count>99?"99+":String(count);badge.hidden=count===0;badge.setAttribute("aria-label",`${count} message${count>1?"s":""} non lu${count>1?"s":""}`);};
             if (error) {
+                setUnreadBadge(0);
                 const note=document.createElement("p"); note.className="dashboard-discussions-empty"; note.textContent="Impossible de charger les discussions pour le moment."; discussionsSlot.appendChild(note); return;
             }
             if (!chats?.length) {
+                setUnreadBadge(0);
                 const note=document.createElement("p"); note.className="dashboard-discussions-empty"; note.textContent="Aucune discussion pour le moment. Une discussion privée apparaîtra après validation d’une commande."; discussionsSlot.appendChild(note); return;
             }
             const messagesResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat=>chat.id));
             const messages = messagesResult.data || [];
+            const unreadTotal=chats.reduce((total,chat)=>total+messages.filter(message=>message.chat_id===chat.id && message.sender_role!=="customer" && (!chat.customer_last_read_at || message.created_at>chat.customer_last_read_at)).length,0);
+            setUnreadBadge(unreadTotal);
             chats.forEach(chat => {
                 const unread=messages.filter(message=>message.chat_id===chat.id && message.sender_role!=="customer" && (!chat.customer_last_read_at || message.created_at>chat.customer_last_read_at)).length;
                 const card=document.createElement("article"); card.className="dashboard-discussion-card";
@@ -401,6 +408,7 @@
                     if(typeof window.cali29OpenCustomerChat!=="function"){discussionView.textContent="Recharge la page pour ouvrir la messagerie.";return;}
                     await window.cali29OpenCustomerChat(chat.order_id,discussionView);
                     discussionView.scrollIntoView({behavior:"smooth",block:"nearest"});
+                    await chargerDiscussionsCompte(context);
                 });
                 card.append(meta,button); discussionsSlot.appendChild(card);
             });

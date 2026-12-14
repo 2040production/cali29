@@ -869,3 +869,6 @@
 }
 
 @media (min-width:601px) { #dashboard-client .dashboard-nav-icon { display:block; flex:0 0 17px; width:17px; height:17px; color:#b76aff; } }
+
+.dashboard-message-badge{display:inline-grid;min-width:18px;height:18px;place-items:center;margin-left:auto;padding:0 5px;border:1px solid rgba(255,183,193,.8);border-radius:999px;background:linear-gradient(135deg,#ff6478,#d92948);box-shadow:0 0 12px rgba(235,50,78,.35);color:#fff;font-size:10px;font-weight:800;line-height:1}.dashboard-message-badge[hidden]{display:none!important}
+@media(max-width:720px){#dashboard-client .dashboard-message-badge{position:absolute;top:8px;right:calc(50% - 19px);min-width:16px;height:16px;margin:0;padding:0 4px;font-size:9px}.dashboard-navigation .dashboard-nav{position:relative}}
