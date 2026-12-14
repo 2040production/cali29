@@ -10,7 +10,7 @@
 
     <link rel="icon" type="image/x-icon" href="../assets/images/cali29-favicon.ico?v=1">
 
-    <link rel="stylesheet" href="admin.css?v=20261212-mobile-menu-polish-1">
+    <link rel="stylesheet" href="admin.css?v=20261214-bottom-nav-1">
     <link rel="stylesheet" href="../css/ui-feedback.css?v=20261211-1">
 </head>
 
@@ -754,6 +754,79 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
+            const bottomNavigation = document.createElement("nav");
+            bottomNavigation.id = "adminBottomNavigation";
+            bottomNavigation.className = "admin-bottom-navigation";
+            bottomNavigation.setAttribute("aria-label", "Navigation mobile administration");
+            const bottomMoreMenu = document.createElement("div");
+            bottomMoreMenu.id = "adminBottomMoreMenu";
+            bottomMoreMenu.className = "admin-bottom-more-menu";
+            bottomMoreMenu.setAttribute("aria-label", "Modules complémentaires");
+            bottomMoreMenu.hidden = true;
+            document.body.append(bottomNavigation, bottomMoreMenu);
+            const bottomMoreToggle = document.createElement("button");
+            bottomMoreToggle.type = "button";
+            bottomMoreToggle.className = "admin-bottom-more-toggle";
+            bottomMoreToggle.setAttribute("aria-label", "Plus, ouvrir les autres rubriques");
+            bottomMoreToggle.setAttribute("aria-haspopup", "true");
+            bottomMoreToggle.setAttribute("aria-expanded", "false");
+            bottomMoreToggle.innerHTML = '<span class="admin-bottom-more-icon" aria-hidden="true">•••</span><span class="admin-bottom-label">Plus</span>';
+
+            function creerLienMobile(id) {
+                const source = document.querySelector('[data-admin-tab="' + id + '"]');
+                if (!source) return null;
+                const lien = source.cloneNode(true);
+                lien.className = "admin-bottom-link";
+                const icone = lien.querySelector("span:first-child");
+                if (icone) icone.classList.add("admin-bottom-icon");
+                const badge = lien.querySelector(".admin-nav-badge");
+                if (badge) {
+                    badge.dataset.mobileBadgeSource = badge.id;
+                    badge.removeAttribute("id");
+                    badge.classList.add("admin-bottom-badge");
+                }
+                const libelle = document.createElement("span");
+                libelle.className = "admin-bottom-label";
+                libelle.textContent = Array.from(source.childNodes).find(function (node) { return node.nodeType === Node.TEXT_NODE && node.textContent.trim(); })?.textContent.trim() || source.textContent.trim();
+                Array.from(lien.childNodes).forEach(function (node) { if (node.nodeType === Node.TEXT_NODE) node.remove(); });
+                if (badge && badge.parentNode === lien) lien.insertBefore(libelle, badge);
+                else lien.appendChild(libelle);
+                lien.setAttribute("aria-label", libelle.textContent);
+                return lien;
+            }
+
+            ["dashboard", "produits", "commandes", "discussions"].forEach(function (id) {
+                const lien = creerLienMobile(id);
+                if (lien) bottomNavigation.appendChild(lien);
+            });
+            bottomNavigation.appendChild(bottomMoreToggle);
+            ["promotions", "faq"].forEach(function (id) {
+                const lien = creerLienMobile(id);
+                if (lien) bottomMoreMenu.appendChild(lien);
+            });
+
+            function actualiserBadgesMobiles() {
+                bottomNavigation.querySelectorAll("[data-mobile-badge-source]").forEach(function (badgeMobile) {
+                    const badgeSource = document.getElementById(badgeMobile.dataset.mobileBadgeSource);
+                    if (!badgeSource) return;
+                    badgeMobile.hidden = badgeSource.hidden;
+                    badgeMobile.textContent = badgeSource.textContent;
+                });
+            }
+            const badgeObserver = new MutationObserver(actualiserBadgesMobiles);
+            ["admin-order-unread", "admin-chat-unread"].forEach(function (id) {
+                const badge = document.getElementById(id);
+                if (badge) badgeObserver.observe(badge, { attributes: true, childList: true, characterData: true, subtree: true });
+            });
+            actualiserBadgesMobiles();
+
+            bottomMoreToggle.addEventListener("click", function () {
+                const ouvrir = bottomMoreMenu.hidden;
+                bottomMoreMenu.hidden = !ouvrir;
+                bottomMoreToggle.setAttribute("aria-expanded", String(ouvrir));
+                bottomMoreToggle.classList.toggle("is-open", ouvrir);
+            });
+
             const liensNavigation = document.querySelectorAll(
                 "[data-admin-tab]"
             );
@@ -796,6 +869,11 @@
                     else lien.removeAttribute("aria-current");
                 });
                 if (mobileMenuLabel) mobileMenuLabel.textContent = ongletLabels[nomOnglet] || "Administration";
+                const secondaires = nomOnglet === "promotions" || nomOnglet === "faq";
+                bottomMoreToggle.dataset.current = String(secondaires);
+                bottomMoreMenu.hidden = true;
+                bottomMoreToggle.setAttribute("aria-expanded", "false");
+                bottomMoreToggle.classList.remove("is-open");
             }
 
 
@@ -823,6 +901,10 @@
 
             document.addEventListener("click", function (event) {
                 if (mobileMenu && mobileMenu.open && mobileViewport.matches && !mobileMenu.contains(event.target)) mobileMenu.open = false;
+                if (!bottomNavigation.contains(event.target) && !bottomMoreMenu.contains(event.target)) { bottomMoreMenu.hidden = true; bottomMoreToggle.setAttribute("aria-expanded", "false"); bottomMoreToggle.classList.remove("is-open"); }
+            });
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && !bottomMoreMenu.hidden) { bottomMoreMenu.hidden = true; bottomMoreToggle.setAttribute("aria-expanded", "false"); bottomMoreToggle.focus({ preventScroll: true }); }
             });
             window.addEventListener("resize", function () { if (mobileMenu && !mobileViewport.matches) mobileMenu.open = true; });
 
