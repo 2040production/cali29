@@ -10,7 +10,7 @@
 
     <link rel="icon" type="image/x-icon" href="../assets/images/cali29-favicon.ico?v=1">
 
-    <link rel="stylesheet" href="admin.css?v=20261214-mobile-navigation-4">
+    <link rel="stylesheet" href="admin.css?v=20261215-notifications-1">
     <link rel="stylesheet" href="../css/ui-feedback.css?v=20261211-1">
 </head>
 
@@ -746,7 +746,7 @@
     <script src="../js/Supabase/client.js?v=20261211-case-fix-1"></script>
 
     <script src="../js/chat-media.js?v=20261212-chat-media-1"></script>
-    <script src="admin.js?v=20261213-variant-promos-1"></script>
+    <script src="admin.js?v=20261215-notifications-1"></script>
 
 
     <!-- NAVIGATION ENTRE LES ONGLETS -->
@@ -809,6 +809,12 @@
                 const lien = creerLienMobile(id);
                 if (lien) bottomNavigation.appendChild(lien);
             });
+            const moreBadge=document.createElement("span");
+            moreBadge.className="admin-nav-badge admin-bottom-badge";moreBadge.hidden=true;bottomMoreToggle.append(moreBadge);
+            function actualiserBadgePlus(){
+                const n=Array.from(bottomMoreMenu.querySelectorAll("[data-mobile-badge-source]")).filter(b=>!b.hidden).reduce((sum,b)=>sum+(parseInt(b.textContent,10)||0),0);
+                moreBadge.hidden=!n;moreBadge.textContent=n>99?"99+":String(n);
+            }
             bottomNavigation.appendChild(bottomMoreToggle);
             ["promotions", "faq"].forEach(function (id) {
                 const lien = creerLienMobile(id);
@@ -816,12 +822,14 @@
             });
 
             function actualiserBadgesMobiles() {
-                bottomNavigation.querySelectorAll("[data-mobile-badge-source]").forEach(function (badgeMobile) {
+                document.querySelectorAll("[data-mobile-badge-source]").forEach(function (badgeMobile) {
                     const badgeSource = document.getElementById(badgeMobile.dataset.mobileBadgeSource);
                     if (!badgeSource) return;
                     badgeMobile.hidden = badgeSource.hidden;
                     badgeMobile.textContent = badgeSource.textContent;
+                    badgeMobile.setAttribute("aria-label",badgeSource.getAttribute("aria-label")||"Notifications");
                 });
+                actualiserBadgePlus();
             }
             const badgeObserver = new MutationObserver(actualiserBadgesMobiles);
             ["admin-order-unread", "admin-chat-unread"].forEach(function (id) {

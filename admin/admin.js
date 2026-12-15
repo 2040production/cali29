@@ -982,7 +982,7 @@ async function chargerCommandesSupabase() {
 
         const commandesEnAttente = commandesSupabase.filter(item => item.status === "pending").length;
         const compteurAttente = document.getElementById("admin-order-unread");
-        if (compteurAttente) { compteurAttente.hidden = commandesEnAttente === 0; compteurAttente.textContent = String(commandesEnAttente); }
+        if (compteurAttente) { compteurAttente.hidden = commandesEnAttente === 0; compteurAttente.textContent = String(commandesEnAttente); compteurAttente.setAttribute("aria-label",commandesEnAttente+" commandes à traiter"); }
 
         lignesCommandesSupabase = [];
 
@@ -1672,7 +1672,7 @@ async function chargerDiscussionsAdmin() {
         host.appendChild(button);
     });
     const badge = document.getElementById("admin-chat-unread");
-    if (badge) { badge.hidden = totalUnread === 0; badge.textContent = String(totalUnread); }
+    if (badge) { badge.hidden = totalUnread === 0; badge.textContent = String(totalUnread); badge.setAttribute("aria-label",totalUnread+" messages non lus"); }
 }
 
 async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) {

@@ -52,6 +52,7 @@
                     <button type="button" class="dashboard-nav" data-section="commandes">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M9 9h6M9 13h6M9 17h4"/></svg>
                         <span class="dashboard-nav-label">Commandes</span>
+                        <span class="dashboard-message-badge" data-customer-order-badge hidden aria-label="Mises à jour des commandes">0</span>
                     </button>
                     <button type="button" class="dashboard-nav" data-section="discussions">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
@@ -373,6 +374,28 @@
                 afficherSection(button.dataset.section);
             });
         });
+
+        let orderNotificationContext=null;
+        function actualiserNotificationsCommandes(context) {
+            if(!context?.user?.id||!Array.isArray(context.commandes))return;
+            orderNotificationContext=context;
+            const badge=dashboard.querySelector("[data-customer-order-badge]");
+            if(!badge)return;
+            const key="cali29-order-seen-"+context.user.id;
+            let seen={};try{seen=JSON.parse(localStorage.getItem(key)||"null");}catch{}
+            const states=Object.fromEntries(context.commandes.map(o=>[String(o.id),String(o.status||"")]));
+            if(!seen){try{localStorage.setItem(key,JSON.stringify(states));}catch{}seen=states;}
+            const count=Object.keys(states).filter(id=>seen[id]!==states[id]).length;
+            badge.hidden=count===0;badge.textContent=count>99?"99+":String(count);
+        }
+        dashboard.querySelector('[data-section="commandes"]')?.addEventListener("click",()=>{
+            if(!orderNotificationContext)return;
+            const {user,commandes}=orderNotificationContext;
+            try{localStorage.setItem("cali29-order-seen-"+user.id,JSON.stringify(Object.fromEntries(commandes.map(o=>[String(o.id),String(o.status||"")]))));}catch{}
+            const badge=dashboard.querySelector("[data-customer-order-badge]");if(badge)badge.hidden=true;
+        });
+        window.addEventListener("cali29:orders-loaded",event=>actualiserNotificationsCommandes(event.detail));
+        if(window.cali29AccountChatContext)actualiserNotificationsCommandes(window.cali29AccountChatContext);
 
         async function chargerDiscussionsCompte(context) {
             if (!discussionsSlot || !context?.user || typeof supabaseClient === "undefined") return;
