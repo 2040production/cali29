@@ -416,9 +416,27 @@
             dashboard.querySelector(".dashboard-main")?.scrollTo({ top: 0, behavior: "smooth" });
         }
 
+        let discussionCheck = 0;
         dashboard.querySelectorAll("[data-section]").forEach((button) => {
             button.addEventListener("click", () => {
+                const check = ++discussionCheck;
                 afficherSection(button.dataset.section);
+                if (button.dataset.section !== "discussions") return;
+                void (async () => {
+                    if (typeof supabaseClient === "undefined" || !window.cali29AccountChatContext?.user) return;
+                    try {
+                        const { data, error } = await supabaseClient.from("order_chats")
+                            .select("id,status,deleted_at,orders!inner(status,customer_id)").eq("orders.customer_id", window.cali29AccountChatContext.user.id).eq("status", "open").is("deleted_at", null);
+                        if (check !== discussionCheck || error) return;
+                        const active = (data || []).some(chat =>
+                            ["preparing", "shipped", "not_delivered"].includes(chat.orders?.status));
+                        if (!active && window.caliAlert && !document.querySelector(".cali-dialog-backdrop")) {
+                            await window.caliAlert("Tu n’as pas de commande en cours attribuée à un livreur. La discussion s’ouvrira lorsque ta commande sera validée et affectée. Tes anciennes discussions restent consultables.", { title: "Aucune commande en cours" });
+                        }
+                    } catch (_) {
+                        window.caliToast?.("Impossible de vérifier tes discussions pour le moment. Réessaie dans un instant.", "error");
+                    }
+                })();
             });
         });
 
@@ -447,7 +465,7 @@
         async function chargerDiscussionsCompte(context) {
             if (!discussionsSlot || !context?.user || typeof supabaseClient === "undefined") return;
             const { data: chats, error } = await supabaseClient.from("order_chats")
-                .select("id,order_id,status,close_reason,customer_last_read_at,opened_at,closed_at,updated_at,orders(order_number,status)")
+                .select("id,order_id,status,close_reason,customer_last_read_at,opened_at,closed_at,updated_at,orders!inner(order_number,status,customer_id)").eq("orders.customer_id", context.user.id).is("deleted_at", null)
                 .order("updated_at", { ascending: false }).limit(300);
             discussionsSlot.replaceChildren();
             const badge=dashboard.querySelector("[data-customer-message-badge]");

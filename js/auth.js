@@ -718,7 +718,7 @@
                 .subscribe();
         }
 
-        if (chat.status === "open") {
+        if (chat.status === "open" && ["preparing", "shipped", "not_delivered"].includes(commande.status)) {
             const formulaire = document.createElement("form");
             formulaire.className = "cali-chat-form";
             const saisie = document.createElement("textarea");

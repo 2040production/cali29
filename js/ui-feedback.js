@@ -30,6 +30,44 @@
     window.setTimeout(() => toast.remove(), duration);
   };
 
+  window.caliAlert = (message, options = {}) => new Promise(resolve => {
+    const previousFocus = document.activeElement;
+    const backdrop = document.createElement("div");
+    backdrop.className = "cali-dialog-backdrop";
+    const dialog = document.createElement("section");
+    dialog.className = "cali-dialog";
+    dialog.setAttribute("role", "alertdialog");
+    dialog.setAttribute("aria-modal", "true");
+    const heading = document.createElement("h2");
+    heading.id = "cali-alert-title";
+    heading.textContent = options.title || "Information";
+    dialog.setAttribute("aria-labelledby", heading.id);
+    const body = document.createElement("p");
+    body.textContent = String(message ?? "");
+    const actions = document.createElement("div");
+    actions.className = "cali-dialog-actions";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.dataset.primary = "true";
+    close.textContent = "Compris";
+    actions.appendChild(close);
+    dialog.append(heading, body, actions);
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+    const finish = () => {
+      backdrop.remove();
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+      resolve();
+    };
+    close.addEventListener("click", finish);
+    backdrop.addEventListener("click", event => { if (event.target === backdrop) finish(); });
+    backdrop.addEventListener("keydown", event => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(); }
+      if (event.key === "Tab") { event.preventDefault(); close.focus(); }
+    });
+    close.focus();
+  });
+
   window.caliConfirm = (message, options = {}) => new Promise(resolve => {
     const previousFocus = document.activeElement;
     const backdrop = document.createElement("div");
