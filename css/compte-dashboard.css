@@ -917,3 +917,9 @@
 .snake-controls button:first-child{background:linear-gradient(115deg,#ab31e5,#652dd0);box-shadow:0 0 15px #8e36df55}
 .snake-side section{background:linear-gradient(145deg,#26143d,#120d24);border-color:#553477}
 @media(max-width:480px){.snake-board-panel{padding:8px}.snake-hud span{padding:6px}.snake-game .dashboard-section-title{padding:12px}}
+
+.dashboard-contact-driver{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;margin:0 0 16px;border:1px solid #9650d5;border-radius:12px;background:linear-gradient(120deg,#7528b7,#491773);color:#fff;font:700 14px Manrope,sans-serif;cursor:pointer}
+.dashboard-contact-driver:disabled{opacity:.6;cursor:wait}
+.dashboard-chat-recap{display:grid;gap:9px;padding:15px;border:1px solid #573476;border-radius:14px;background:linear-gradient(125deg,#241337,#141023);color:#f3eaff}
+.dashboard-chat-recap>div{display:flex;justify-content:space-between;gap:12px;font-size:13px;overflow-wrap:anywhere}
+.dashboard-chat-recap .dashboard-chat-total{border-top:1px solid #573476;padding-top:10px;color:#e3b2ff}

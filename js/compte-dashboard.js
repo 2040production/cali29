@@ -207,6 +207,7 @@
                         <div class="dashboard-section-title">
                             <div><span class="dashboard-eyebrow">MESSAGERIE</span><h3>Mes discussions</h3></div>
                         </div>
+                        <button type="button" class="dashboard-contact-driver" data-contact-driver>Contacter le livreur</button>
                         <div class="dashboard-discussions-list"><p class="dashboard-discussions-empty">Chargement de vos discussions…</p></div>
                         <div class="dashboard-discussion-view" hidden></div>
                     </section>
@@ -416,29 +417,64 @@
             dashboard.querySelector(".dashboard-main")?.scrollTo({ top: 0, behavior: "smooth" });
         }
 
-        let discussionCheck = 0;
         dashboard.querySelectorAll("[data-section]").forEach((button) => {
-            button.addEventListener("click", () => {
-                const check = ++discussionCheck;
-                afficherSection(button.dataset.section);
-                if (button.dataset.section !== "discussions") return;
-                void (async () => {
-                    if (typeof supabaseClient === "undefined" || !window.cali29AccountChatContext?.user) return;
-                    try {
-                        const { data, error } = await supabaseClient.from("order_chats")
-                            .select("id,status,deleted_at,orders!inner(status,customer_id)").eq("orders.customer_id", window.cali29AccountChatContext.user.id).eq("status", "open").is("deleted_at", null);
-                        if (check !== discussionCheck || error) return;
-                        const active = (data || []).some(chat =>
-                            ["preparing", "shipped", "not_delivered"].includes(chat.orders?.status));
-                        if (!active && window.caliAlert && !document.querySelector(".cali-dialog-backdrop")) {
-                            await window.caliAlert("Tu n’as pas de commande en cours attribuée à un livreur. La discussion s’ouvrira lorsque ta commande sera validée et affectée. Tes anciennes discussions restent consultables.", { title: "Aucune commande en cours" });
-                        }
-                    } catch (_) {
-                        window.caliToast?.("Impossible de vérifier tes discussions pour le moment. Réessaie dans un instant.", "error");
-                    }
-                })();
-            });
+            button.addEventListener("click", () => afficherSection(button.dataset.section));
         });
+
+        const contactDriver = dashboard.querySelector("[data-contact-driver]");
+        contactDriver?.addEventListener("click", async () => {
+            const user = window.cali29AccountChatContext?.user;
+            if (!user || typeof supabaseClient === "undefined") {
+                window.caliToast?.("Connecte-toi pour contacter un livreur.", "info"); return;
+            }
+            contactDriver.disabled = true;
+            try {
+                const { data, error } = await supabaseClient.from("order_chats")
+                    .select("id,order_id,orders!inner(status,customer_id)")
+                    .eq("orders.customer_id", user.id).eq("status", "open").is("deleted_at", null);
+                if (error) throw error;
+                const active = (data || []).filter(chat =>
+                    ["preparing", "shipped", "not_delivered"].includes(chat.orders?.status));
+                if (!active.length) {
+                    await window.caliAlert?.("Tu n’as pas de commande en cours attribuée à un livreur. Tu pourras le contacter ici dès que ta commande sera validée et affectée.", { title: "Aucune commande en cours" });
+                    return;
+                }
+                if (active.length === 1) {
+                    await ouvrirDiscussionClient(active[0].order_id);
+                } else {
+                    window.caliToast?.("Choisis la discussion correspondant à ta commande.", "info");
+                    dashboard.querySelector(".dashboard-discussions-list")?.scrollIntoView({behavior:"smooth",block:"nearest"});
+                }
+            } catch (_) {
+                window.caliToast?.("Impossible de vérifier tes commandes pour le moment. Réessaie.", "error");
+            } finally { contactDriver.disabled = false; }
+        });
+
+        async function ouvrirDiscussionClient(orderId) {
+            discussionView.hidden = false;
+            discussionView.replaceChildren();
+            const order = window.cali29AccountChatContext?.commandes?.find(o => String(o.id) === String(orderId));
+            if (order) {
+                const recap = document.createElement("section"); recap.className = "dashboard-chat-recap";
+                const title = document.createElement("strong"); title.textContent = "Récapitulatif · " + (order.order_number || "CALI29");
+                recap.appendChild(title);
+                const format = value => new Intl.NumberFormat("fr-FR", {style:"currency",currency:"EUR"}).format(Number(value)||0);
+                for (const item of order.order_items || []) {
+                    const row = document.createElement("div");
+                    const name = document.createElement("span"); name.textContent = (item.product_name || "Article") + " × " + item.quantity;
+                    const price = document.createElement("b"); price.textContent = format(item.total_price);
+                    row.append(name, price); recap.appendChild(row);
+                }
+                const row = document.createElement("div"); row.className = "dashboard-chat-total";
+                const label = document.createElement("strong"); label.textContent = "Total";
+                const price = document.createElement("strong"); price.textContent = format(order.total);
+                row.append(label, price); recap.appendChild(row); discussionView.appendChild(recap);
+            }
+            const host = document.createElement("div"); discussionView.appendChild(host);
+            if (typeof window.cali29OpenCustomerChat !== "function") { host.textContent = "Recharge la page pour ouvrir la messagerie."; return; }
+            await window.cali29OpenCustomerChat(orderId, host);
+            discussionView.scrollIntoView({behavior:"smooth",block:"nearest"});
+        }
 
         let orderNotificationContext=null;
         function actualiserNotificationsCommandes(context) {
@@ -500,13 +536,10 @@
                 const arrow=document.createElement("span");arrow.className="dashboard-discussion-arrow";arrow.textContent="›";arrow.setAttribute("aria-hidden","true");
                 card.append(meta,status,arrow);
                 card.addEventListener("click",async()=>{
-                    discussionView.hidden=false; discussionView.replaceChildren();
-                    if(typeof window.cali29OpenCustomerChat!=="function"){discussionView.textContent="Recharge la page pour ouvrir la messagerie.";return;}
                     try {
-                        await window.cali29OpenCustomerChat(chat.order_id,discussionView);
-                        discussionView.scrollIntoView({behavior:"smooth",block:"nearest"});
+                        await ouvrirDiscussionClient(chat.order_id);
                         await chargerDiscussionsCompte(context);
-                    } catch { discussionView.textContent="Impossible d’ouvrir la discussion pour le moment."; }
+                    } catch { window.caliToast?.("Impossible d’ouvrir la discussion pour le moment.", "error"); }
                 });
                 discussionsSlot.appendChild(card);
             });
