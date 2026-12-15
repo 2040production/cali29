@@ -225,21 +225,33 @@
 
                     <section class="snake-game" id="snakeGame" data-dashboard-view="snake" hidden>
                         <div class="dashboard-section-title"><div><span class="dashboard-eyebrow">ARCADE</span><h3>Neon Snake</h3></div></div>
-                        <div class="snake-layout">
-                          <div class="snake-board-panel">
-                            <div class="snake-hud"><span>Score <b id="snakeScore">0</b></span><span>Niveau <b id="snakeLevel">1</b></span><span>Record <b id="snakeBest">0</b></span></div>
+                        <div class="snake-topbar">
+                          <div><small>Mes vies</small><strong id="snakeLives">—</strong><small id="snakeRecharge">Chargement…</small></div>
+                          <div><small>Record personnel</small><strong id="snakeBest">0</strong></div>
+                        </div>
+                        <div class="snake-tabs" role="tablist" aria-label="Neon Snake">
+                          <button type="button" role="tab" id="snakePlayTab" aria-selected="true" aria-controls="snakePlayPanel">Jeu</button>
+                          <button type="button" role="tab" id="snakeRankTab" aria-selected="false" aria-controls="snakeRankPanel">Classement général</button>
+                        </div>
+                        <div id="snakePlayPanel" role="tabpanel" aria-labelledby="snakePlayTab" class="snake-board-panel">
+                          <div class="snake-hud"><span>Score <b id="snakeScore">0</b></span><span>Niveau <b id="snakeLevel">1</b></span></div>
+                          <div class="snake-arena">
                             <canvas id="snakeCanvas" aria-label="Terrain de jeu Neon Snake"></canvas>
-                            <div class="snake-controls"><button type="button" id="snakeStart" disabled>Jouer</button><button type="button" id="snakePause" disabled>Pause</button></div>
-                            <p id="snakeStatus" role="status">Prêt à jouer ? Utilise les flèches ou glisse sur le terrain.</p>
-                            <div class="snake-pad" aria-label="Commandes tactiles">
-                              <button type="button" data-snake-dir="0,-1" aria-label="Haut">↑</button>
-                              <button type="button" data-snake-dir="-1,0" aria-label="Gauche">←</button>
-                              <button type="button" data-snake-dir="0,1" aria-label="Bas">↓</button>
-                              <button type="button" data-snake-dir="1,0" aria-label="Droite">→</button>
+                            <div class="snake-overlay" id="snakeOverlay" hidden aria-live="polite">
+                              <div class="snake-overlay-card"><span id="snakeOverlayKicker">ARCADE</span><strong id="snakeOverlayTitle"></strong><p id="snakeOverlayText"></p><button type="button" id="snakeOverlayClose" hidden>Continuer</button></div>
                             </div>
                           </div>
-                          <aside class="snake-side"><section><h4>Mes vies</h4><strong id="snakeLives">—</strong><p id="snakeRecharge">Chargement…</p><small>Une vie par partie · recharge toutes les 30 min.</small></section>
-                          <section><h4>Classement</h4><ol id="snakeRanking"><li>Chargement…</li></ol></section></aside>
+                          <div class="snake-controls"><button type="button" id="snakeStart" disabled>Jouer</button><button type="button" id="snakePause" disabled>Pause</button></div>
+                          <p id="snakeStatus" role="status">Prêt à jouer ? Utilise les flèches ou glisse sur le terrain.</p>
+                          <div class="snake-pad" aria-label="Commandes tactiles">
+                            <button type="button" data-snake-dir="0,-1" aria-label="Haut">↑</button>
+                            <button type="button" data-snake-dir="-1,0" aria-label="Gauche">←</button>
+                            <button type="button" data-snake-dir="0,1" aria-label="Bas">↓</button>
+                            <button type="button" data-snake-dir="1,0" aria-label="Droite">→</button>
+                          </div>
+                        </div>
+                        <div id="snakeRankPanel" class="snake-board-panel" role="tabpanel" aria-labelledby="snakeRankTab" hidden>
+                          <h4>Classement général</h4><ol id="snakeRanking"><li>Chargement…</li></ol>
                         </div>
                     </section>
 
@@ -252,23 +264,17 @@
 
         espace.appendChild(dashboard);
         const snakeScript=document.createElement("script");
-        snakeScript.src="js/neon-snake.js?v=3";
+        snakeScript.src="js/neon-snake.js?v=5";
         document.body.appendChild(snakeScript);
         function installerClocheClient(context){
             if(!context?.user?.id)return;
             window.mountAccountBell?.({host:dashboard.querySelector('.dashboard-top-actions'),key:'cali-client:'+context.user.id,
                 load:async()=>{
                     const current=window.cali29AccountChatContext;if(current?.user?.id!==context.user.id)return [];
-                    const labels={pending:'En attente',confirmed:'Validée',validated:'Validée',assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée',cancelled:'Annulée',not_delivered:'Non livrée'};
-                    const rows=(current.commandes||[]).slice(0,40).map(o=>({id:'order:'+o.id+':'+o.status,title:'Commande '+(o.order_number||''),body:labels[o.status]||'Statut mis à jour',date:o.created_at,target:'commandes'}));
-                    if(!current.commandes?.length)return rows;
-                    const {data:chats,error}=await supabaseClient.from('order_chats').select('id,order_id,customer_last_read_at').in('order_id',(current.commandes||[]).map(o=>o.id));
-                    if(!error&&chats?.length){
-                        const {data:messages}=await supabaseClient.from('order_chat_messages').select('id,chat_id,sender_role,created_at').in('chat_id',chats.map(c=>c.id));
-                        for(const m of messages||[]){const c=chats.find(c=>c.id===m.chat_id);if(m.sender_role!=='customer'&&(!c.customer_last_read_at||m.created_at>c.customer_last_read_at))rows.unshift({id:'message:'+m.id,title:'Nouveau message',body:'Discussion de commande',date:m.created_at,target:'discussions'});}
-                    }
-                    return rows;
-                },navigate:r=>afficherSection(r.target)});
+                    const {data,error}=await supabaseClient.rpc('customer_account_notifications');
+                    if(error) throw error;
+                    return (data||[]).map(n=>({id:n.notice_id,title:n.title,body:n.body,date:n.occurred_at,target:n.target}));
+                },navigate:r=>{if(r.target==='catalogue'){document.querySelector('#compte-modal')?.querySelector('[data-fermer-compte]')?.click();window.location.href='index.html#categories';}else afficherSection(r.target);}});
         }
         window.addEventListener('cali29:orders-loaded',e=>{installerClocheClient(e.detail);window.accountBellRefresh?.();});
         installerClocheClient(window.cali29AccountChatContext);

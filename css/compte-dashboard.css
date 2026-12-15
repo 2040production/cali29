@@ -923,3 +923,25 @@
 .dashboard-chat-recap{display:grid;gap:9px;padding:15px;border:1px solid #573476;border-radius:14px;background:linear-gradient(125deg,#241337,#141023);color:#f3eaff}
 .dashboard-chat-recap>div{display:flex;justify-content:space-between;gap:12px;font-size:13px;overflow-wrap:anywhere}
 .dashboard-chat-recap .dashboard-chat-total{border-top:1px solid #573476;padding-top:10px;color:#e3b2ff}
+
+/* Neon Snake : vies, classement et animations */
+.snake-topbar{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:12px;border:1px solid #553477;border-radius:14px;background:linear-gradient(115deg,#291641,#120e24)}
+.snake-topbar>div{display:grid;gap:3px;min-width:0}.snake-topbar small{font-size:11px;color:#cab6dd}.snake-topbar strong{font-size:19px;color:#f3cbff}#snakeLives{color:#ff83c8}
+.snake-tabs{display:flex;gap:8px;margin:0 0 12px}.snake-game .snake-tabs button{min-height:42px;background:#1a102e;border:1px solid #533275;color:#cdb8e4}.snake-game .snake-tabs button[aria-selected="true"]{background:linear-gradient(120deg,#7621ba,#492187);color:#fff;border-color:#bc70fb}
+.snake-arena{position:relative;overflow:hidden;border-radius:12px}
+.snake-overlay[hidden],#snakePlayPanel[hidden],#snakeRankPanel[hidden],#snakeOverlayClose[hidden]{display:none!important}
+.snake-overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:2;background:rgba(10,4,27,.56);backdrop-filter:blur(2px);overflow:hidden}
+.snake-overlay-card{width:min(82%,340px);box-sizing:border-box;text-align:center;padding:20px;border:1px solid #bb72ff;border-radius:18px;background:linear-gradient(145deg,#392057,#150d2a);box-shadow:0 0 32px #9a35f077;color:#fff}
+.snake-overlay-card span{display:block;color:#e3a8ff;font-size:11px;letter-spacing:.18em;font-weight:800}.snake-overlay-card strong{display:block;font-size:clamp(30px,8vw,64px);line-height:1.15;text-shadow:0 0 22px #cf5bff}.snake-overlay-card p{margin:6px 0 10px;color:#e3d3f5}
+.snake-overlay-enter .snake-overlay-card{animation:snake-slide .35s cubic-bezier(.2,.8,.25,1) both}
+.snake-overlay[data-kind="crash"]{background:radial-gradient(circle,rgba(255,132,180,.7),rgba(17,5,30,.7) 55%);animation:snake-flash .42s ease-out both}
+.snake-overlay[data-kind="crash"] .snake-overlay-card{border-color:#ff86c1;animation:snake-slide .48s cubic-bezier(.18,.85,.25,1) both}
+@keyframes snake-slide{from{transform:translateY(-130%) scale(.94);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes snake-flash{0%{filter:brightness(2);opacity:.2}40%{opacity:1}100%{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.snake-overlay,.snake-overlay-card{animation:none!important}}
+
+.snake-overlay[data-kind="crash"]::before,.snake-overlay[data-kind="crash"]::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;border:3px solid #ffb0dd;border-radius:50%;pointer-events:none;animation:snake-burst .48s ease-out both}
+.snake-overlay[data-kind="crash"]::after{animation-delay:.08s;border-color:#a66bff}
+.snake-overlay-card{position:relative;z-index:1}
+@keyframes snake-burst{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-50%) scale(18);opacity:0}}
+@media(prefers-reduced-motion:reduce){.snake-overlay[data-kind="crash"]::before,.snake-overlay[data-kind="crash"]::after{animation:none}}

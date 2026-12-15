@@ -116,7 +116,7 @@
   }
   function schedule(){clearTimeout(timer);if(playing&&!paused)timer=setTimeout(step,speed());}
   function step(){
-    if(!playing||paused)return;
+    if(!playing||paused||introActive)return;
     previous=body.map(p=>[...p]);motionStart=performance.now();
     tick++;dir=next;queued=false;
     const head=[body[0][0]+dir[0],body[0][1]+dir[1]],eat=food&&same(head,food);
@@ -156,31 +156,63 @@
     }
     if(!rows?.length){const li=document.createElement('li');li.textContent='Aucun record pour le moment.';list.append(li);}
   }
+  const overlay=$('#snakeOverlay'),overlayTitle=$('#snakeOverlayTitle'),overlayText=$('#snakeOverlayText'),overlayKicker=$('#snakeOverlayKicker'),overlayClose=$('#snakeOverlayClose');
+  let introTimer=null, introActive=false;
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  function showOverlay(kind,kicker,title,description,closable=false){
+    overlay.dataset.kind=kind;overlayKicker.textContent=kicker;overlayTitle.textContent=title;
+    overlayText.textContent=description;overlayClose.hidden=!closable;overlay.hidden=false;
+    overlay.classList.remove('snake-overlay-enter');void overlay.offsetWidth;overlay.classList.add('snake-overlay-enter');
+  }
+  overlayClose.onclick=()=>{overlay.hidden=true;start.focus();};
+  async function intro(){
+    introActive=true;
+    for(const word of ['3','2','1','GO !']){
+      showOverlay('intro','NEON SNAKE',word,'Prépare-toi !');
+      await wait(word==='GO !'?380:530);
+    }
+    overlay.hidden=true;introActive=false;
+  }
+  function crashEffect(){
+    showOverlay('crash','VIE PERDUE','Crash !',score+' points · Une vie utilisée.',true);
+    overlayClose.focus({preventScroll:true});
+  }
+  function selectTab(rank){
+    const play=$('#snakePlayPanel'),rankingPanel=$('#snakeRankPanel');
+    play.hidden=rank;rankingPanel.hidden=!rank;
+    $('#snakePlayTab').setAttribute('aria-selected',String(!rank));
+    $('#snakeRankTab').setAttribute('aria-selected',String(rank));
+    if(rank){if(playing&&!paused&&!introActive)pause();void ranking().catch(()=>{ $('#snakeRanking').textContent='Classement indisponible pour le moment.'; });}
+  }
+  $('#snakePlayTab').onclick=()=>selectTab(false);
+  $('#snakeRankTab').onclick=()=>selectTab(true);
   async function begin(){
     if(busy||playing)return;busy=true;start.disabled=true;
     try{
       const result=await rpc('snake_start');run=result.run_id;updateState(result.state);
       body=[[7,9],[6,9],[5,9]];dir=[1,0];next=[1,0];score=0;level=1;tick=0;obstacles=[];queued=false;
-      playing=true;paused=false;placeFood();status.textContent='Partie en cours';$('#snakePause').disabled=false;
+      playing=true;paused=false;placeFood();status.textContent='Partie en cours';$('#snakePause').disabled=true;
+      await intro();
+      $('#snakePause').disabled=false;
       previous=body.map(p=>[...p]);motionStart=performance.now();
       $('#snakePause').textContent='Pause';draw();schedule();animate();
     }catch{status.textContent='Impossible de démarrer. Vérifie tes vies et ta connexion.';await refresh();}
     finally{busy=false;start.disabled=playing||!state?.lives;}
   }
   async function finish(){
-    if(!playing)return;playing=false;clearTimeout(timer);busy=true;$('#snakePause').disabled=true;
-    cancelAnimationFrame(frame);draw();
+    if(!playing)return;clearTimeout(timer);busy=true;$('#snakePause').disabled=true;
+    cancelAnimationFrame(frame);draw();playing=false;crashEffect();
     const id=run;run=null;status.textContent='Fin de partie · '+score+' points';
     try{const before=state?.best_score;updateState(await rpc('snake_finish',{p_run:id,p_food:score/10}));
       if(score>before)status.textContent='Nouveau record ! '+score+' points';await ranking();}
     catch{status.textContent+=' · Score non enregistré.';}
     finally{busy=false;start.disabled=!state?.lives;}
   }
-  function pause(){if(!playing)return;paused=!paused;clearTimeout(timer);cancelAnimationFrame(frame);$('#snakePause').textContent=paused?'Reprendre':'Pause';if(!paused){motionStart=performance.now();schedule();animate();}else draw();}
+  function pause(){if(!playing||introActive)return;paused=!paused;clearTimeout(timer);cancelAnimationFrame(frame);$('#snakePause').textContent=paused?'Reprendre':'Pause';if(!paused){motionStart=performance.now();schedule();animate();}else draw();}
   start.onclick=begin;$('#snakePause').onclick=pause;
   document.querySelectorAll('[data-snake-dir]').forEach(b=>b.onclick=()=>turn(...b.dataset.snakeDir.split(',').map(Number)));
   document.addEventListener('keydown',e=>{
-    if(panel.hidden||!playing)return;
+    if(panel.hidden||!playing||introActive)return;
     const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
     if(d){e.preventDefault();turn(...d);}
   });
@@ -189,7 +221,7 @@
   canvas.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;
     if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
     if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);else turn(0,Math.sign(dy));},{passive:true});
-  function suspend(){if(playing&&!paused)pause();}
+  function suspend(){if(playing&&!paused&&!introActive)pause();}
   window.addEventListener('cali29:snake-hide',suspend);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(!panel.hidden)void refresh();});
   window.addEventListener('cali29:snake-show',()=>{draw();void refresh();});

@@ -1,7 +1,7 @@
-const CACHE_NAME = 'cali29-pwa-v15-contact-driver';
+const CACHE_NAME = 'cali29-pwa-v17-customer-notifications';
 const APP_SHELL = [
   './index.html',
-  './js/neon-snake.js?v=3',
+  './js/neon-snake.js?v=5',
   './js/role-bell.js?v=1',
   './css/role-bell.css?v=1',
   './manifest.webmanifest',
