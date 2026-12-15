@@ -930,8 +930,12 @@
             return panel && !panel.hidden && panel.getClientRects().length > 0;
         });
         if (chatInUse || chatThreadVisible) return;
-        const { data } = await supabaseClient.auth.getUser();
-        if (data?.user && data.user.id === historyRealtimeUserId) await chargerHistorique(data.user);
+        // Le contexte du compte connecté évite un appel /auth/v1/user à chaque cycle.
+        // Les lectures restent protégées par les règles Supabase.
+        const user = window.cali29AccountChatContext?.user;
+        if (!user || user.id !== historyRealtimeUserId || !navigator.onLine) return;
+        try { await chargerHistorique(user); } catch (_) {}
+
     }, 30000);
 
     /* ==========================================

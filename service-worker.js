@@ -1,7 +1,7 @@
-const CACHE_NAME = 'cali29-pwa-v11-neon-snake';
+const CACHE_NAME = 'cali29-pwa-v13-arcade-polish';
 const APP_SHELL = [
   './index.html',
-  './js/neon-snake.js?v=1',
+  './js/neon-snake.js?v=3',
   './js/role-bell.js?v=1',
   './css/role-bell.css?v=1',
   './manifest.webmanifest',

@@ -893,3 +893,27 @@
 @media(max-width:850px){.snake-layout{grid-template-columns:minmax(0,1fr)}.snake-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.snake-board-panel,.snake-side section{padding:9px}.snake-side{grid-template-columns:1fr}}
 @media(pointer:coarse){.snake-pad{display:grid}}
+
+/* Discussions : cartes entièrement cliquables */
+#dashboard-client .dashboard-discussion-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#f4edff;cursor:pointer;padding:14px 16px;border:1px solid rgba(192,132,252,.22);border-radius:14px;background:linear-gradient(115deg,#21142f,#100d1d);transition:border-color .18s,background .18s;}
+#dashboard-client .dashboard-discussion-card[data-state="closed"]{background:linear-gradient(115deg,#191625,#100d1d);border-color:rgba(167,149,190,.18);}
+#dashboard-client .dashboard-discussion-card:hover{border-color:#b56df1;}
+.dashboard-discussion-meta{display:grid;gap:4px;flex:1;min-width:0;}
+.dashboard-discussion-meta small{color:#c6bed9;font-size:12px;}
+.dashboard-discussion-status{font-size:11px;font-weight:700;color:#e3c2ff;background:#38204f;border-radius:20px;padding:5px 9px;white-space:nowrap;}
+[data-state="closed"] .dashboard-discussion-status{color:#c6bed9;background:#292333;}
+.dashboard-discussion-arrow{font-size:23px;color:#ce99ff;}
+@media(max-width:620px){#dashboard-client .dashboard-discussion-card{flex-direction:row;align-items:center;gap:8px;padding:12px;}.dashboard-discussion-status{white-space:normal;max-width:38%;}}
+
+/* Arcade */
+.snake-game{color:#f5eaff}
+.snake-game .dashboard-section-title{padding:16px 18px;border:1px solid #553477;border-radius:16px;background:radial-gradient(ellipse at 90% 0%,#592c83 0%,transparent 55%),linear-gradient(120deg,#211231,#111023)}
+.snake-game .dashboard-section-title h3{font-size:clamp(23px,4vw,36px);letter-spacing:-.045em;color:#f5d6ff;text-shadow:0 0 22px #9742c880}
+.snake-board-panel{background:linear-gradient(145deg,#24143b,#100e24);border-color:#65428d;box-shadow:0 8px 26px #09061566}
+#snakeCanvas{border:2px solid #8050bc;border-radius:12px;box-shadow:0 0 20px #803ce044}
+.snake-hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.snake-hud span{padding:8px 10px;background:#1a102e;border:1px solid #4f306d;border-radius:10px}
+.snake-hud b{color:#f0c3ff}
+.snake-controls button:first-child{background:linear-gradient(115deg,#ab31e5,#652dd0);box-shadow:0 0 15px #8e36df55}
+.snake-side section{background:linear-gradient(145deg,#26143d,#120d24);border-color:#553477}
+@media(max-width:480px){.snake-board-panel{padding:8px}.snake-hud span{padding:6px}.snake-game .dashboard-section-title{padding:12px}}

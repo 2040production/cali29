@@ -251,7 +251,7 @@
 
         espace.appendChild(dashboard);
         const snakeScript=document.createElement("script");
-        snakeScript.src="js/neon-snake.js?v=1";
+        snakeScript.src="js/neon-snake.js?v=3";
         document.body.appendChild(snakeScript);
         function installerClocheClient(context){
             if(!context?.user?.id)return;
@@ -447,7 +447,7 @@
         async function chargerDiscussionsCompte(context) {
             if (!discussionsSlot || !context?.user || typeof supabaseClient === "undefined") return;
             const { data: chats, error } = await supabaseClient.from("order_chats")
-                .select("id,order_id,status,close_reason,customer_last_read_at,opened_at,closed_at,orders(order_number,status)")
+                .select("id,order_id,status,close_reason,customer_last_read_at,opened_at,closed_at,updated_at,orders(order_number,status)")
                 .order("updated_at", { ascending: false }).limit(300);
             discussionsSlot.replaceChildren();
             const badge=dashboard.querySelector("[data-customer-message-badge]");
@@ -466,21 +466,31 @@
             setUnreadBadge(unreadTotal);
             chats.forEach(chat => {
                 const unread=messages.filter(message=>message.chat_id===chat.id && message.sender_role!=="customer" && (!chat.customer_last_read_at || message.created_at>chat.customer_last_read_at)).length;
-                const card=document.createElement("article"); card.className="dashboard-discussion-card";
-                const meta=document.createElement("div");
-                const ref=document.createElement("strong"); ref.textContent=chat.orders?.order_number || "Commande CALI29";
-                const state=document.createElement("small"); state.textContent=`${chat.status==="open"?"Discussion active":"Historique en lecture seule"} · ${chat.orders?.status || "Commande"}`;
-                meta.append(ref,state);
-                const button=document.createElement("button"); button.type="button"; button.className="historique-recommander"; button.textContent=chat.status==="open"?"Ouvrir la discussion":"Consulter";
+                const card=document.createElement("button"); card.type="button";
+                card.className="dashboard-discussion-card";
+                card.dataset.state=chat.status==="open"?"open":"closed";
+                const meta=document.createElement("span"); meta.className="dashboard-discussion-meta";
+                const ref=document.createElement("strong"); ref.textContent=chat.orders?.order_number ? `Commande ${chat.orders.order_number}` : "Discussion CALI29";
+                const date=document.createElement("small");
+                const latest=messages.filter(m=>m.chat_id===chat.id).reduce((d,m)=>m.created_at>d?m.created_at:d,chat.updated_at||chat.opened_at||"");
+                const parsed=new Date(latest); date.textContent=latest && !Number.isNaN(parsed.getTime()) ? `Dernière activité · ${parsed.toLocaleDateString("fr-FR",{day:"2-digit",month:"short",year:"numeric"})}` : "Date indisponible";
+                meta.append(ref,date);
+                const labels={pending:"En attente",confirmed:"Confirmée",preparing:"Affectée à une tournée",ready:"Prête",delivering:"En livraison",shipped:"En livraison",delivered:"Livrée",completed:"Livrée",rejected:"Refusée",cancelled:"Annulée",canceled:"Annulée",not_delivered:"Non livrée"};
+                const status=document.createElement("span"); status.className="dashboard-discussion-status";
+                status.textContent=chat.status==="open" ? (labels[chat.orders?.status] || "Discussion active") : "Discussion clôturée";
                 if(unread){const count=document.createElement("span");count.className="dashboard-discussion-unread";count.textContent=`${unread} nouveau${unread>1?"x":""}`;meta.appendChild(count);}
-                button.addEventListener("click",async()=>{
+                const arrow=document.createElement("span");arrow.className="dashboard-discussion-arrow";arrow.textContent="›";arrow.setAttribute("aria-hidden","true");
+                card.append(meta,status,arrow);
+                card.addEventListener("click",async()=>{
                     discussionView.hidden=false; discussionView.replaceChildren();
                     if(typeof window.cali29OpenCustomerChat!=="function"){discussionView.textContent="Recharge la page pour ouvrir la messagerie.";return;}
-                    await window.cali29OpenCustomerChat(chat.order_id,discussionView);
-                    discussionView.scrollIntoView({behavior:"smooth",block:"nearest"});
-                    await chargerDiscussionsCompte(context);
+                    try {
+                        await window.cali29OpenCustomerChat(chat.order_id,discussionView);
+                        discussionView.scrollIntoView({behavior:"smooth",block:"nearest"});
+                        await chargerDiscussionsCompte(context);
+                    } catch { discussionView.textContent="Impossible d’ouvrir la discussion pour le moment."; }
                 });
-                card.append(meta,button); discussionsSlot.appendChild(card);
+                discussionsSlot.appendChild(card);
             });
         }
 
