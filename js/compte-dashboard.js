@@ -226,6 +226,24 @@
         `;
 
         espace.appendChild(dashboard);
+        function installerClocheClient(context){
+            if(!context?.user?.id)return;
+            window.mountAccountBell?.({host:dashboard.querySelector('.dashboard-top-actions'),key:'cali-client:'+context.user.id,
+                load:async()=>{
+                    const current=window.cali29AccountChatContext;if(current?.user?.id!==context.user.id)return [];
+                    const labels={pending:'En attente',confirmed:'Validée',validated:'Validée',assigned:'Attribuée',in_delivery:'En livraison',delivered:'Livrée',cancelled:'Annulée',not_delivered:'Non livrée'};
+                    const rows=(current.commandes||[]).slice(0,40).map(o=>({id:'order:'+o.id+':'+o.status,title:'Commande '+(o.order_number||''),body:labels[o.status]||'Statut mis à jour',date:o.created_at,target:'commandes'}));
+                    if(!current.commandes?.length)return rows;
+                    const {data:chats,error}=await supabaseClient.from('order_chats').select('id,order_id,customer_last_read_at').in('order_id',(current.commandes||[]).map(o=>o.id));
+                    if(!error&&chats?.length){
+                        const {data:messages}=await supabaseClient.from('order_chat_messages').select('id,chat_id,sender_role,created_at').in('chat_id',chats.map(c=>c.id));
+                        for(const m of messages||[]){const c=chats.find(c=>c.id===m.chat_id);if(m.sender_role!=='customer'&&(!c.customer_last_read_at||m.created_at>c.customer_last_read_at))rows.unshift({id:'message:'+m.id,title:'Nouveau message',body:'Discussion de commande',date:m.created_at,target:'discussions'});}
+                    }
+                    return rows;
+                },navigate:r=>afficherSection(r.target)});
+        }
+        window.addEventListener('cali29:orders-loaded',e=>{installerClocheClient(e.detail);window.accountBellRefresh?.();});
+        installerClocheClient(window.cali29AccountChatContext);
         espace.classList.add("has-dashboard");
 
         const navigationCompte = $(".dashboard-navigation", dashboard);

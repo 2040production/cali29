@@ -1,6 +1,8 @@
-const CACHE_NAME = 'cali29-pwa-v8-promo-image';
+const CACHE_NAME = 'cali29-pwa-v9-role-bells';
 const APP_SHELL = [
   './index.html',
+  './js/role-bell.js?v=1',
+  './css/role-bell.css?v=1',
   './manifest.webmanifest',
   './assets/images/cali29-app-icon-192.png',
   './assets/images/cali29-app-icon-512.png',

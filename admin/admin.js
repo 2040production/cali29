@@ -979,6 +979,7 @@ async function chargerCommandesSupabase() {
         commandesSupabase = Array.isArray(commandes)
             ? commandes
             : [];
+        window.accountBellRefresh?.();
 
         const commandesEnAttente = commandesSupabase.filter(item => item.status === "pending").length;
         const compteurAttente = document.getElementById("admin-order-unread");
@@ -1671,6 +1672,7 @@ async function chargerDiscussionsAdmin() {
         button.addEventListener("click", () => ouvrirDiscussionAdmin(chat.id));
         host.appendChild(button);
     });
+    window.accountBellRefresh?.();
     const badge = document.getElementById("admin-chat-unread");
     if (badge) { badge.hidden = totalUnread === 0; badge.textContent = String(totalUnread); badge.setAttribute("aria-label",totalUnread+" messages non lus"); }
 }
