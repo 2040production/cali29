@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v9-role-bells';
+const CACHE_NAME = 'cali29-pwa-v10-useful-bells';
 const APP_SHELL = [
   './index.html',
   './js/role-bell.js?v=1',

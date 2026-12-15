@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
     load:async()=>{
       const {data:events,error}=await supabaseClient.from('admin_notifications').select('id,event_type,order_id,chat_id,title,body,created_at').eq('shop_id',CALI29_SHOP_ID).order('created_at',{ascending:false}).limit(50);
       if(error)throw error;
-      const rows=(events||[]).map(n=>({id:'event:'+n.id,title:n.title,body:n.body,date:n.created_at,target:n.chat_id?'discussions':'commandes'}));
+      const rows=(events||[]).filter(n=>n.event_type==='new_message').map(n=>({id:'event:'+n.id,title:n.title,body:n.body,date:n.created_at,target:'discussions'}));
       for(const o of (typeof commandesSupabase!=='undefined'?commandesSupabase:[])){
         if(o.status==='pending')rows.unshift({id:'order:'+o.id,title:'Commande '+o.order_number,body:'En attente',date:o.created_at,target:'commandes'});
         if(o.chatUnread)rows.unshift({id:'chat:'+o.id+':'+o.chatUnread,title:'Discussion · '+o.order_number,body:o.chatUnread+' message(s) non lu(s)',target:'discussions'});
