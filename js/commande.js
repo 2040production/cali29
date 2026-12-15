@@ -31,7 +31,8 @@ function normaliserVilleCommande(ville) {
         .trim()
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 
 
@@ -40,7 +41,15 @@ function normaliserVilleCommande(ville) {
    TARIFS STANDARDS SUPABASE
 ========================================== */
 
-function obtenirPrixArticleCommande(article) {
+function prixTarifPourVille(tarif, ville) {
+    const villes = Array.isArray(tarif.villesPromo) ? tarif.villesPromo : [];
+    if (tarif.enPromo && villes.length && !villes.some(v => normaliserVilleCommande(v) === normaliserVilleCommande(ville))) {
+        return Number(tarif.prixNormal);
+    }
+    return Number(tarif.prix);
+}
+
+function obtenirPrixArticleCommande(article, ville = null) {
     const catalogue = Array.isArray(window.produits)
         ? window.produits
         : [];
@@ -59,7 +68,7 @@ function obtenirPrixArticleCommande(article) {
         );
 
         if (tarif) {
-            return Number(tarif.prix);
+            return prixTarifPourVille(tarif, ville);
         }
     }
 
@@ -71,7 +80,7 @@ function obtenirPrixArticleCommande(article) {
    PRÉPARER LES ARTICLES DE COMMANDE
 ========================================== */
 
-function obtenirArticlesCommande() {
+function obtenirArticlesCommande(ville = null) {
     if (!Array.isArray(panier)) {
         return [];
     }
@@ -83,7 +92,7 @@ function obtenirArticlesCommande() {
             article.id !== null
         )
         .map(article => {
-            const prix = obtenirPrixArticleCommande(article);
+            const prix = obtenirPrixArticleCommande(article, ville);
             const quantite = Math.floor(Number(article.quantite));
 
             if (
@@ -210,7 +219,7 @@ function calculerFraisLivraison(livraison) {
     const zone = configurationCommande.zones.find(item =>
         item.city && normaliserVilleCommande(item.city) === ville
     ) || configurationCommande.zones.find(item => item.city === null);
-    const subtotal = (typeof obtenirArticlesCommande === "function" ? obtenirArticlesCommande() : [])
+    const subtotal = (typeof obtenirArticlesCommande === "function" ? obtenirArticlesCommande(livraison.ville) : [])
         .reduce((sum, item) => sum + (Number(item.sousTotal) || 0), 0);
     if (method?.free_from != null && subtotal >= Number(method.free_from)) return 0;
     return Math.max(0, Number(method?.fee || 0) + Number(zone?.surcharge || 0));
@@ -230,7 +239,7 @@ function calculerDetailsCommande(livraison = null) {
         return null;
     }
 
-    const articles = obtenirArticlesCommande();
+    const articles = obtenirArticlesCommande(livraison?.ville);
 
     if (articles.length === 0) {
         return null;

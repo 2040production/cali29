@@ -23,7 +23,8 @@ function normaliserVille(ville: string) {
     .trim()
     .toLowerCase()
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
 
 function arrondir(montant: number) {
@@ -191,6 +192,7 @@ Deno.serve(async (req) => {
           quantity_max,
           total_price,
           promo_price,
+          promo_cities,
           city
         )
       `)
@@ -262,10 +264,13 @@ Deno.serve(async (req) => {
           }, 400);
         }
 
-        const prixPromo = tarif.promo_price === null || tarif.promo_price === undefined
-          ? null
-          : Number(tarif.promo_price);
-        prixUnitaire = Number.isFinite(prixPromo) ? prixPromo : Number(tarif.total_price);
+        const prixPromo = tarif.promo_price == null ? null : Number(tarif.promo_price);
+        const villesPromo = Array.isArray(tarif.promo_cities) ? tarif.promo_cities : [];
+        const promoAutorisee = villesPromo.length === 0 || villesPromo.some(
+          (ville: string) => normaliserVille(ville) === normaliserVille(livraison.ville)
+        );
+        prixUnitaire = prixPromo !== null && Number.isFinite(prixPromo) && promoAutorisee
+          ? prixPromo : Number(tarif.total_price);
         description = `${grammage} g`;
       }
 
@@ -314,13 +319,11 @@ Deno.serve(async (req) => {
       || (methods || []).find((m: any) => !/retrait|collect/i.test(m.name || ""));
     if (!deliveryMethod) return response({ success: false, error: "Aucun mode de livraison n’est disponible actuellement." }, 409);
 
-    const { data: exactZone, error: zoneError } = await supabase.from("delivery_zones")
-      .select("city,surcharge").eq("shop_id", SHOP_ID).eq("active", true)
-      .ilike("city", String(livraison.ville).trim()).maybeSingle();
+    const { data: zones, error: zoneError } = await supabase.from("delivery_zones")
+      .select("city,surcharge").eq("shop_id", SHOP_ID).eq("active", true);
     if (zoneError) throw new Error(`Impossible de vérifier la zone de livraison : ${zoneError.message}`);
-    const { data: defaultZone, error: defaultZoneError } = await supabase.from("delivery_zones")
-      .select("surcharge").eq("shop_id", SHOP_ID).eq("active", true).is("city", null).maybeSingle();
-    if (defaultZoneError) throw new Error(`Impossible de vérifier la zone de livraison : ${defaultZoneError.message}`);
+    const exactZone = (zones || []).find((zone: any) => zone.city && normaliserVille(zone.city) === villeNormalisee);
+    const defaultZone = (zones || []).find((zone: any) => zone.city === null);
     if (!exactZone && !defaultZone) return response({ success: false, error: `La livraison n’est pas encore configurée à ${livraison.ville}.` }, 400);
     const surcharge = Number(exactZone?.surcharge ?? defaultZone?.surcharge ?? 0);
     const gratuiteDepuis = deliveryMethod.free_from == null ? null : Number(deliveryMethod.free_from);

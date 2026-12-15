@@ -101,6 +101,7 @@ async function obtenirCatalogue() {
                     quantity_max,
                     total_price,
                     promo_price,
+                    promo_cities,
                     city
                 )
             `)
@@ -129,6 +130,7 @@ async function obtenirCatalogue() {
                 prix: tarif.promo_price === null || tarif.promo_price === undefined
                     ? Number(tarif.total_price)
                     : Number(tarif.promo_price),
+                villesPromo: Array.isArray(tarif.promo_cities) ? tarif.promo_cities : [],
                 enPromo: tarif.promo_price !== null && tarif.promo_price !== undefined
             }))
             .sort((a, b) => a.grammage - b.grammage);
