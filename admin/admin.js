@@ -1842,7 +1842,7 @@ async function afficherDiscussionAdmin(chat) {
 async function chargerPromotionsAdmin() {
     const host = document.getElementById("cali-promo-list");
     if (!host) return;
-    const { data, error } = await supabaseClient.from("cali29_discount_codes").select("id,code,discount_type,discount_value,minimum_subtotal,is_active,starts_at,ends_at").eq("shop_id", CALI29_SHOP_ID).order("code");
+    const { data, error } = await supabaseClient.from("cali29_discount_codes").select("id,code,discount_type,discount_value,minimum_subtotal,is_active,starts_at,ends_at,restricted_to_accounts").eq("shop_id", CALI29_SHOP_ID).order("code");
     host.replaceChildren();
     if (error) { host.textContent = "Gestion des promotions indisponible."; return; }
     (data || []).forEach(promo => {
@@ -1851,7 +1851,44 @@ async function chargerPromotionsAdmin() {
         const condition = document.createElement("small"); condition.textContent = `Minimum : ${promo.minimum_subtotal} € · ${promo.is_active ? "Active" : "Désactivée"}`;
         const toggle = document.createElement("button"); toggle.type = "button"; toggle.textContent = promo.is_active ? "Désactiver" : "Activer";
         toggle.addEventListener("click", async () => { const result=await supabaseClient.from("cali29_discount_codes").update({is_active:!promo.is_active,updated_at:new Date().toISOString()}).eq("id",promo.id); if(result.error){window.caliToast("Modification impossible.","error");return;} await chargerPromotionsAdmin(); });
-        row.append(label, condition, toggle); host.appendChild(row);
+        row.append(label, condition, toggle);
+        const access = document.createElement("button"); access.type="button";
+        access.textContent=promo.restricted_to_accounts ? "Gérer les comptes" : "Réserver aux comptes";
+        access.onclick=async()=>{
+            if (!promo.restricted_to_accounts) {
+                if (!await window.caliConfirm("Ce code sera réservé aux comptes attribués.",{title:"Restreindre le code"})) return;
+                const {error}=await supabaseClient.from("cali29_discount_codes").update({restricted_to_accounts:true}).eq("id",promo.id);
+                if(error){window.caliToast("Modification impossible.","error");return;}
+                await chargerPromotionsAdmin();return;
+            }
+            const existing=row.querySelector(".promo-accounts"); if(existing){existing.remove();return;}
+            const box=document.createElement("div");box.className="promo-accounts";row.append(box);
+            const input=document.createElement("input");input.placeholder="Rechercher un pseudo (2 caractères)";input.setAttribute("aria-label","Rechercher un compte");
+            const results=document.createElement("div"), assigned=document.createElement("div");box.append(input,results,assigned);
+            const refresh=async()=>{
+                const {data,error}=await supabaseClient.rpc("admin_discount_accounts",{p_code_id:promo.id});
+                assigned.replaceChildren();if(error){assigned.textContent="Chargement impossible.";return;}
+                const ids=new Set((data||[]).map(a=>a.id));box.dataset.ids=JSON.stringify([...ids]);
+                const info=document.createElement("small");info.textContent=ids.size+" compte(s) attribué(s)";assigned.append(info);
+                for(const account of data||[]){
+                    const id=account.id;
+                    const remove=document.createElement("button");remove.type="button";remove.textContent="Retirer "+account.pseudo;
+                    remove.onclick=async()=>{const res=await supabaseClient.from("cali29_discount_accounts").delete().eq("code_id",promo.id).eq("user_id",id);if(res.error)window.caliToast("Retrait impossible.","error");else await refresh();};assigned.append(remove);
+                }
+            };
+            let timer,serial=0;
+            input.oninput=()=>{clearTimeout(timer);const version=++serial;results.replaceChildren();if(input.value.trim().length<2)return;
+                timer=setTimeout(async()=>{const {data,error}=await supabaseClient.rpc("admin_search_discount_accounts",{p_search:input.value.trim()});
+                    if(version!==serial)return;if(error){results.textContent="Recherche indisponible.";return;}
+                    for(const user of data||[]){const button=document.createElement("button");button.type="button";button.textContent="Attribuer à "+user.pseudo;
+                        button.onclick=async()=>{const res=await supabaseClient.from("cali29_discount_accounts").insert({code_id:promo.id,user_id:user.id});
+                            if(res.error){window.caliToast(res.error.code==="23505"?"Déjà attribué.":"Attribution impossible.","error");return;}
+                            window.caliToast("Code attribué à "+user.pseudo,"success");await refresh();};results.append(button);}
+                },250);
+            };
+            await refresh();
+        };
+        row.append(access); host.appendChild(row);
     });
 }
 
@@ -1914,7 +1951,7 @@ function initialiserTempsReelAdmin() {
 function initialiserFormulairesAutonomes() {
     document.getElementById("cali-promo-form")?.addEventListener("submit", async event => {
         event.preventDefault(); const f=event.currentTarget; const form=new FormData(f);
-        const record={shop_id:CALI29_SHOP_ID,code:String(form.get("code")).trim().toUpperCase(),discount_type:form.get("discount_type"),discount_value:Number(form.get("discount_value")),minimum_subtotal:Number(form.get("minimum_subtotal")||0),is_active:true};
+        const record={shop_id:CALI29_SHOP_ID,code:String(form.get("code")).trim().toUpperCase(),discount_type:form.get("discount_type"),discount_value:Number(form.get("discount_value")),minimum_subtotal:Number(form.get("minimum_subtotal")||0),restricted_to_accounts:form.get("restricted")==="private",is_active:true};
         const {error}=await supabaseClient.from("cali29_discount_codes").insert(record);
         if(error){window.caliToast(error.code==="23505"?"Ce code existe déjà.":"Code promo non enregistré.","error");return;}
         f.reset(); window.caliToast("Code promo ajouté.","success"); await chargerPromotionsAdmin();

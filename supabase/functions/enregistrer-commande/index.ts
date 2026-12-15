@@ -336,11 +336,16 @@ Deno.serve(async (req) => {
     if (codePromo) {
       const now = new Date().toISOString();
       const { data: promo, error: promoError } = await supabase.from("cali29_discount_codes")
-        .select("code,discount_type,discount_value,minimum_subtotal,starts_at,ends_at,is_active")
+        .select("id,code,discount_type,discount_value,minimum_subtotal,starts_at,ends_at,is_active,restricted_to_accounts")
         .eq("shop_id", SHOP_ID).eq("code", codePromo).maybeSingle();
       if (promoError) throw new Error(`Impossible de vérifier le code promo : ${promoError.message}`);
       if (!promo || !promo.is_active || (promo.starts_at && promo.starts_at > now) || (promo.ends_at && promo.ends_at < now)) {
         return response({ success: false, error: "Code promo invalide ou expiré." }, 400);
+      }
+      if (promo.restricted_to_accounts) {
+        const { data: assignment, error: assignmentError } = await supabase.from("cali29_discount_accounts")
+          .select("user_id").eq("code_id", promo.id).eq("user_id", user.id).maybeSingle();
+        if (assignmentError || !assignment) return response({ success: false, error: "Ce code n’est pas attribué à ton compte." }, 403);
       }
       if (sousTotal < Number(promo.minimum_subtotal || 0)) {
         return response({ success: false, error: `Montant minimum requis pour ce code : ${Number(promo.minimum_subtotal).toFixed(2)} €.` }, 400);

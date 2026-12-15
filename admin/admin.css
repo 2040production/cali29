@@ -1866,3 +1866,5 @@ tbody tr:last-child td {
 }
 
 .cali-admin-bell-host{position:fixed;top:18px;right:22px;z-index:90}.cali-admin-bell-host:empty{display:none}@media(max-width:700px){.cali-admin-bell-host{top:12px;right:14px}}
+
+.promo-accounts{width:100%;display:grid;gap:10px;padding:12px;border-top:1px solid var(--bordure)}.promo-accounts>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.promo-accounts button{flex:0 1 auto}

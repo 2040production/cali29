@@ -8,50 +8,24 @@
    1. CODES PROMO
 ========================================== */
 
-let PROMOTIONS = [
-    {
-        code: "BIENVENUE10",
-        actif: true,
-        type: "pourcentage",
-        valeur: 10,
-        montantMinimum: 0,
-        villesAutorisees: [],
-        produitsAutorises: [],
-        categoriesAutorisees: [],
-        dateDebut: null,
-        dateFin: null
-    }
-];
-
+let PROMOTIONS = [];
 async function chargerPromotionsSupabase() {
     if (typeof supabaseClient === "undefined") return;
-    const { data, error } = await supabaseClient
-        .from("cali29_discount_codes")
-        .select("code,discount_type,discount_value,minimum_subtotal,starts_at,ends_at,is_active")
-        .eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc")
-        .eq("is_active", true);
-    if (error) {
-        console.warn("Codes promotionnels CALI29 non actualisés :", error.message);
-        return;
-    }
+    const { data, error } = await supabaseClient.rpc("available_customer_discount_codes");
+    if (error) { PROMOTIONS = []; return; }
     PROMOTIONS = (data || []).map(promo => ({
-        code: promo.code,
-        actif: promo.is_active,
+        code: promo.code, actif: promo.is_active,
         type: promo.discount_type === "percentage" ? "pourcentage" : "fixe",
-        valeur: Number(promo.discount_value),
-        montantMinimum: Number(promo.minimum_subtotal || 0),
-        villesAutorisees: [],
-        produitsAutorises: [],
-        categoriesAutorisees: [],
-        dateDebut: promo.starts_at ? String(promo.starts_at).slice(0, 10) : null,
-        dateFin: promo.ends_at ? String(promo.ends_at).slice(0, 10) : null
+        valeur: Number(promo.discount_value), montantMinimum: Number(promo.minimum_subtotal || 0),
+        villesAutorisees: [], produitsAutorises: [], categoriesAutorisees: [],
+        dateDebut: promo.starts_at ? String(promo.starts_at).slice(0,10) : null,
+        dateFin: promo.ends_at ? String(promo.ends_at).slice(0,10) : null
     }));
 }
-
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { void chargerPromotionsSupabase(); });
-} else {
-    void chargerPromotionsSupabase();
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { void chargerPromotionsSupabase(); });
+else void chargerPromotionsSupabase();
+if (typeof supabaseClient !== "undefined") {
+    supabaseClient.auth.onAuthStateChange(() => { setTimeout(() => { void chargerPromotionsSupabase(); }, 0); });
 }
 
 /* ==========================================

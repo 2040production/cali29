@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v18-network-recovery';
+const CACHE_NAME = 'cali29-pwa-v19-private-promos';
 const APP_SHELL = [
   './index.html',
   './js/neon-snake.js?v=5',

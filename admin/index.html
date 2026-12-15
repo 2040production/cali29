@@ -10,7 +10,7 @@
 
     <link rel="icon" type="image/x-icon" href="../assets/images/cali29-favicon.ico?v=1">
 
-    <link rel="stylesheet" href="admin.css?v=20261215-useful-bells-1">
+    <link rel="stylesheet" href="admin.css?v=20261215-private-promos-1">
     <link rel="stylesheet" href="../css/ui-feedback.css?v=20261211-1">
 <link rel="stylesheet" href="../css/role-bell.css?v=1"><script src="../js/role-bell.js?v=1" defer></script><script src="bell-admin.js?v=2" defer></script></head>
 
@@ -494,6 +494,7 @@
                             <label>Type<select name="discount_type"><option value="percentage">Pourcentage</option><option value="fixed">Montant fixe (€)</option></select></label>
                             <label>Valeur<input name="discount_value" type="number" min="0.01" step="0.01" required></label>
                             <label>Minimum de panier<input name="minimum_subtotal" type="number" min="0" step="0.01" value="0"></label>
+                            <label>Accès<select name="restricted"><option value="private">Comptes sélectionnés</option><option value="public">Tous les comptes</option></select></label>
                             <button class="bouton-principal" type="submit">Ajouter le code promo</button>
                         </form>
                     </details>
@@ -746,7 +747,7 @@
     <script src="../js/Supabase/client.js?v=20261211-case-fix-1"></script>
 
     <script src="../js/chat-media.js?v=20261212-chat-media-1"></script>
-    <script src="admin.js?v=20261215-useful-bells-1"></script>
+    <script src="admin.js?v=20261215-private-promos-1"></script>
 
 
     <!-- NAVIGATION ENTRE LES ONGLETS -->
