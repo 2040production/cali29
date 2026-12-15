@@ -796,11 +796,10 @@
         const historique = preparerHistorique();
         const liste = historique.querySelector("#historique-liste");
 
-        liste.innerHTML = `
-            <p class="historique-chargement">
-                Chargement de vos commandes...
-            </p>
-        `;
+        const previous = window.cali29AccountChatContext;
+        const hasHistory = previous?.user?.id === user.id && Array.isArray(previous.commandes);
+        if (!hasHistory) liste.innerHTML = '<p class="historique-chargement">Chargement de vos commandes...</p>';
+        try {
 
         const { data, error } = await supabaseClient
             .from("orders")
@@ -827,15 +826,7 @@
             .order("created_at", { ascending: false })
 
         if (error) {
-            console.error("CALI29 - Erreur historique :", error);
-
-            liste.innerHTML = `
-                <p class="historique-erreur">
-                    Impossible de charger vos commandes.
-                </p>
-            `;
-            historyLoading = false;
-            return;
+            throw error;
         }
 
         const commandes = data || [];
@@ -880,7 +871,20 @@
                     if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(state)) console.warn("Realtime CALI29 interrompu; le rafraîchissement périodique prendra le relais.");
                 });
         }
-        historyLoading = false;
+        } catch (error) {
+            if (!hasHistory) {
+                liste.innerHTML = '<p class="historique-erreur">Connexion interrompue. Tes commandes seront actualisées dès que possible.</p>';
+            }
+            // Conserver les données affichées et laisser le prochain cycle réessayer.
+            if (navigator.onLine && connectedView && !connectedView.hidden) {
+                clearTimeout(historyRefreshTimer);
+                historyRefreshTimer = setTimeout(() => {
+                    if (connectedView && !connectedView.hidden) void chargerHistorique(user);
+                }, 15000);
+            }
+        } finally {
+            historyLoading = false;
+        }
     }
 
     /* ==========================================
@@ -897,6 +901,7 @@
         const user = data?.session?.user;
 
         if (!user) {
+            window.cali29AccountChatContext = null;
             if (historyRealtimeChannel) void supabaseClient.removeChannel(historyRealtimeChannel);
             historyRealtimeChannel = null;
             historyRealtimeUserId = null;
@@ -918,6 +923,12 @@
         afficherProfil(profil, user);
         await chargerHistorique(user);
     }
+
+    window.addEventListener("online", () => {
+        const user = window.cali29AccountChatContext?.user;
+        if (user && connectedView && !connectedView.hidden) void chargerHistorique(user);
+        else if (connectedView && !connectedView.hidden) void actualiserEtatCompte();
+    });
 
     window.setInterval(async () => {
         if (document.visibilityState !== "visible" || !connectedView || connectedView.hidden || historyLoading) return;
