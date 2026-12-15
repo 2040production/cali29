@@ -63,6 +63,10 @@
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
                         <span class="dashboard-nav-label">Mon compte</span>
                     </button>
+                    <button type="button" class="dashboard-nav" data-section="snake">
+                        <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 8h10a5 5 0 0 1 5 5v3a3 3 0 0 1-5 2l-3-3h-4l-3 3a3 3 0 0 1-5-2v-3a5 5 0 0 1 5-5Z"/><path d="M7 10v5m-2.5-2.5h5m5-1h1m2 3h1"/></svg>
+                        <span class="dashboard-nav-label">Neon Snake</span>
+                    </button>
                 </nav>
 
                 <div class="dashboard-sidebar-bottom">
@@ -218,6 +222,26 @@
                         <div class="dashboard-address-slot"></div>
                     </section>
 
+                    <section class="snake-game" id="snakeGame" data-dashboard-view="snake" hidden>
+                        <div class="dashboard-section-title"><div><span class="dashboard-eyebrow">ARCADE</span><h3>Neon Snake</h3></div></div>
+                        <div class="snake-layout">
+                          <div class="snake-board-panel">
+                            <div class="snake-hud"><span>Score <b id="snakeScore">0</b></span><span>Niveau <b id="snakeLevel">1</b></span><span>Record <b id="snakeBest">0</b></span></div>
+                            <canvas id="snakeCanvas" aria-label="Terrain de jeu Neon Snake"></canvas>
+                            <div class="snake-controls"><button type="button" id="snakeStart" disabled>Jouer</button><button type="button" id="snakePause" disabled>Pause</button></div>
+                            <p id="snakeStatus" role="status">Prêt à jouer ? Utilise les flèches ou glisse sur le terrain.</p>
+                            <div class="snake-pad" aria-label="Commandes tactiles">
+                              <button type="button" data-snake-dir="0,-1" aria-label="Haut">↑</button>
+                              <button type="button" data-snake-dir="-1,0" aria-label="Gauche">←</button>
+                              <button type="button" data-snake-dir="0,1" aria-label="Bas">↓</button>
+                              <button type="button" data-snake-dir="1,0" aria-label="Droite">→</button>
+                            </div>
+                          </div>
+                          <aside class="snake-side"><section><h4>Mes vies</h4><strong id="snakeLives">—</strong><p id="snakeRecharge">Chargement…</p><small>Une vie par partie · recharge toutes les 30 min.</small></section>
+                          <section><h4>Classement</h4><ol id="snakeRanking"><li>Chargement…</li></ol></section></aside>
+                        </div>
+                    </section>
+
                     <footer class="dashboard-footer">
                         CALI29 CLIENT SPACE <span>•</span> Votre espace personnel
                     </footer>
@@ -226,6 +250,9 @@
         `;
 
         espace.appendChild(dashboard);
+        const snakeScript=document.createElement("script");
+        snakeScript.src="js/neon-snake.js?v=1";
+        document.body.appendChild(snakeScript);
         function installerClocheClient(context){
             if(!context?.user?.id)return;
             window.mountAccountBell?.({host:dashboard.querySelector('.dashboard-top-actions'),key:'cali-client:'+context.user.id,
@@ -378,12 +405,14 @@
                 accueil: "Tableau de bord",
                 commandes: "Mes commandes",
                 discussions: "Discussions",
+                snake: "Neon Snake",
                 profil: "Mon compte"
             };
 
             const titre = $("h2", dashboard);
             if (titre) titre.textContent = titres[section] || titres.accueil;
 
+            window.dispatchEvent(new Event(section === "snake" ? "cali29:snake-show" : "cali29:snake-hide"));
             dashboard.querySelector(".dashboard-main")?.scrollTo({ top: 0, behavior: "smooth" });
         }
 

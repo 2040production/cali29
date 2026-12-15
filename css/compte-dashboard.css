@@ -872,3 +872,24 @@
 
 .dashboard-message-badge{display:inline-grid;min-width:18px;height:18px;place-items:center;margin-left:auto;padding:0 5px;border:1px solid rgba(255,183,193,.8);border-radius:999px;background:linear-gradient(135deg,#ff6478,#d92948);box-shadow:0 0 12px rgba(235,50,78,.35);color:#fff;font-size:10px;font-weight:800;line-height:1}.dashboard-message-badge[hidden]{display:none!important}
 @media(max-width:720px){#dashboard-client .dashboard-message-badge{position:absolute;top:8px;right:calc(50% - 19px);min-width:16px;height:16px;margin:0;padding:0 4px;font-size:9px}.dashboard-navigation .dashboard-nav{position:relative}}
+
+/* Neon Snake */
+.snake-game[hidden]{display:none!important}
+.snake-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,220px);gap:14px;align-items:start}
+.snake-board-panel,.snake-side section{border:1px solid #543273;border-radius:16px;background:linear-gradient(145deg,#211032,#100c22);padding:14px;min-width:0;color:#f5eaff}
+.snake-hud,.snake-controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.snake-hud span{font-size:12px;color:#c5b2d8}.snake-hud b{display:block;color:#db9cff;font-size:19px}
+#snakeCanvas{display:block;width:100%;height:auto;border:1px solid #7245a5;border-radius:10px;touch-action:none}
+.snake-controls{justify-content:flex-start;margin:12px 0 0}
+.snake-game button{border:1px solid #7342a1;border-radius:10px;padding:9px 16px;background:linear-gradient(135deg,#7323bd,#49177c);color:white;cursor:pointer;font:inherit;font-weight:650}
+.snake-game button:disabled{opacity:.5;cursor:default}
+.snake-game button:focus-visible{outline:2px solid #e1a3ff;outline-offset:2px}
+.snake-game p,.snake-side small{color:#c5b2d8;font-size:12px;line-height:1.5}
+.snake-side{display:grid;gap:10px}.snake-side h4{margin:0 0 9px;color:#f0d7ff}
+#snakeLives{color:#f18ddb;font-size:18px}#snakeRanking{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+#snakeRanking li{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:#d9c9e8}#snakeRanking strong{color:#c58dff}
+.snake-pad{display:none;grid-template-columns:repeat(3,44px);gap:5px;justify-content:center;margin-top:10px}
+.snake-pad button{padding:7px;min-height:42px}.snake-pad button:first-child{grid-column:2}.snake-pad button:nth-child(2){grid-column:1}
+@media(max-width:850px){.snake-layout{grid-template-columns:minmax(0,1fr)}.snake-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.snake-board-panel,.snake-side section{padding:9px}.snake-side{grid-template-columns:1fr}}
+@media(pointer:coarse){.snake-pad{display:grid}}
