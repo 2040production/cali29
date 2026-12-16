@@ -1692,9 +1692,10 @@ async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) 
         return;
     }
     const { data: messages, error } = await supabaseClient.from("order_chat_messages")
-        .select("id,sender_role,sender_name,body,created_at,attachment_path").eq("chat_id", chatId)
+        .select("id,sender_role,sender_id,sender_name,body,created_at,attachment_path").eq("chat_id", chatId)
         .order("created_at", { ascending: true }).limit(500);
     if (error || chatId !== chatAdminSelectionne) return;
+    if(!document.hidden && previous.getClientRects().length)void supabaseClient.rpc("mark_order_chat_read",{p_chat_id:chatId});
     const nearBottom = previous.scrollHeight - previous.scrollTop - previous.clientHeight < 48;
     const messagesHost = document.createElement("div"); messagesHost.className = "cali-chat-admin-messages";
     const attachmentPaths = [...new Set((messages || []).map(message => message.attachment_path).filter(Boolean))];
@@ -1716,7 +1717,14 @@ async function actualiserMessagesDiscussionAdmin(chatId = chatAdminSelectionne) 
             image.src = link.href; image.alt = "Photo envoyée dans la discussion"; image.loading = "lazy";
             link.appendChild(image); bubble.appendChild(link);
         }
-        bubble.append(sender, body, time); messagesHost.appendChild(bubble);
+        bubble.classList.toggle("is-own",message.sender_role !== "customer" && message.sender_role !== "system");
+        bubble.append(sender, body, time);
+        if(bubble.classList.contains("is-own")){
+            const holder=document.createElement("span");
+            holder.innerHTML=window.chatReceipt("cali",message.id);
+            bubble.append(holder.firstElementChild);
+        }
+        messagesHost.appendChild(bubble);
     }
     if (!messages?.length) messagesHost.textContent = "Aucun message pour le moment.";
     if (chatId !== chatAdminSelectionne || !previous.isConnected) return;
@@ -1752,7 +1760,7 @@ async function afficherDiscussionAdmin(chat) {
     }
     chatAdminStatutSelectionne = chat.status;
     const { data: messages, error } = await supabaseClient.from("order_chat_messages")
-        .select("id,sender_role,sender_name,body,created_at,attachment_path").eq("chat_id", chat.id)
+        .select("id,sender_role,sender_id,sender_name,body,created_at,attachment_path").eq("chat_id", chat.id)
         .order("created_at", { ascending: true }).limit(500);
     host.replaceChildren();
     if (error) { host.textContent = "Impossible de charger les messages."; return; }
@@ -1783,7 +1791,14 @@ async function afficherDiscussionAdmin(chat) {
                 link.appendChild(image); bubble.appendChild(link);
             }
         }
-        bubble.append(sender, body, time); messagesHost.appendChild(bubble);
+        bubble.classList.toggle("is-own",message.sender_role !== "customer" && message.sender_role !== "system");
+        bubble.append(sender, body, time);
+        if(bubble.classList.contains("is-own")){
+            const holder=document.createElement("span");
+            holder.innerHTML=window.chatReceipt("cali",message.id);
+            bubble.append(holder.firstElementChild);
+        }
+        messagesHost.appendChild(bubble);
     }
     if (!messages?.length) messagesHost.textContent = "Aucun message pour le moment.";
     host.append(header, messagesHost);

@@ -316,7 +316,7 @@ Deno.serve(async (request) => {
       const order = await loadTourneoOrder(orderId);
       const { data: foundChat, error: chatError } = await cali
         .from("order_chats")
-        .select("id,order_id,tourneo_order_id,tourneo_order_reference,tourneo_driver_id,driver_last_read_at,deleted_at,status,opened_at,closed_at,close_reason")
+        .select("id,order_id,tourneo_order_id,tourneo_order_reference,tourneo_driver_id,driver_last_read_at,admin_last_read_at,customer_last_read_at,deleted_at,status,opened_at,closed_at,close_reason")
         .eq("tourneo_order_id", order.id)
         .maybeSingle();
       if (chatError || !foundChat) return json({ error: "chat_not_found" }, 404);
@@ -431,9 +431,9 @@ Deno.serve(async (request) => {
         return json({ message: sent });
       }
 
-      if (action === "read" && isDriver) {
+      if (action === "read" && (isDriver || isAdmin)) {
         const { error } = await cali.from("order_chats")
-          .update({ driver_last_read_at: new Date().toISOString() }).eq("id", chat.id);
+          .update(isDriver ? { driver_last_read_at: new Date().toISOString() } : { admin_last_read_at: new Date().toISOString() }).eq("id", chat.id);
         if (error) throw new Error("chat_read_update_failed");
       }
 
@@ -447,7 +447,13 @@ Deno.serve(async (request) => {
       if (chat.closed_at && new Date(chat.closed_at).getTime() < Date.now() - 90 * 24 * 60 * 60 * 1000) {
         return json({ error: "chat_expired" }, 404);
       }
-      return json({ chat, messages: await withSignedAttachmentUrls(messages || []) });
+      const ids=(messages||[]).map(m=>m.id);
+      const {data:reads,error:readError}=ids.length ? await cali.from("order_message_first_reads")
+        .select("message_id,reader_role,read_at").in("message_id",ids).order("read_at",{ascending:true}) : {data:[],error:null};
+      if(readError)throw new Error("receipt_unavailable");
+      const enriched=(messages||[]).map(m=>({...m,read_at:(reads||[]).find(r=>r.message_id===m.id &&
+        (m.sender_role==="customer"?r.reader_role!=="customer":r.reader_role==="customer"))?.read_at||null}));
+      return json({ chat, messages: await withSignedAttachmentUrls(enriched) });
     }
 
     return json({ error: "action_not_supported" }, 400);

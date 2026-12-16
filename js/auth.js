@@ -596,7 +596,11 @@
             return;
         }
 
+        const {data:readState}=await supabaseClient.from("order_chats").select("admin_last_read_at,driver_last_read_at").eq("id",chat.id).maybeSingle();
+        if(readState)Object.assign(chat,readState);
         const previousList = conteneur.querySelector(".cali-chat-messages");
+        if(previousList && !document.hidden && previousList.getClientRects().length)
+            void supabaseClient.rpc("mark_order_chat_read",{p_chat_id:chat.id});
         const wasNearBottom = !previousList || previousList.scrollHeight - previousList.scrollTop - previousList.clientHeight < 48;
         const liste = document.createElement("div");
         liste.className = "cali-chat-messages";
@@ -623,13 +627,23 @@
             }
             const horodatage = document.createElement("small");
             horodatage.textContent = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" }).format(new Date(message.created_at));
-            carte.append(auteur, texte, horodatage); liste.appendChild(carte);
+            carte.append(auteur, texte, horodatage);
+            if(message.sender_role === "customer" && message.sender_id === user.id && window.chatReceipt){
+                const holder=document.createElement("span");
+                holder.innerHTML=window.chatReceipt("cali",message.id);
+                carte.append(holder.firstElementChild);
+            }
+            liste.appendChild(carte);
         }
         if (!messages?.length) {
             const vide = document.createElement("p"); vide.className = "cali-chat-note";
             vide.textContent = "La discussion est ouverte. Tu peux envoyer ton premier message."; liste.appendChild(vide);
         }
         if (previousList) {
+            for (const node of liste.querySelectorAll(".chat-receipt")) {
+                const old=previousList.querySelector('[data-chat-message-id="'+node.closest("[data-chat-message-id]").dataset.chatMessageId+'"] .chat-receipt');
+                if(old){old.textContent=node.textContent;old.className=node.className;}
+            }
             const currentIds = new Set([...previousList.querySelectorAll("[data-chat-message-id]")].map(node => node.dataset.chatMessageId));
             const nextIds = new Set((messages || []).map(message => String(message.id)));
             const removed = [...currentIds].some(id => !nextIds.has(id));
@@ -651,7 +665,7 @@
 
         const { data: chat, error: chatError } = await supabaseClient
             .from("order_chats")
-            .select("id,status,opened_at,closed_at,close_reason")
+            .select("id,status,opened_at,closed_at,close_reason,admin_last_read_at,driver_last_read_at")
             .eq("order_id", commande.id)
             .maybeSingle();
         if (chat?.status) statutsDiscussionConnus.set(commande.id, chat.status);
@@ -706,6 +720,13 @@
         await supabaseClient.rpc("mark_order_chat_read", { p_chat_id: chat.id });
         await actualiserMessagesDiscussion(chat, user, conteneur);
 
+        clearInterval(conteneur._receiptTimer);
+        conteneur._receiptTimer=setInterval(()=>{
+            if(!conteneur.isConnected){clearInterval(conteneur._receiptTimer);return;}
+            if(!document.hidden && conteneur.getClientRects().length){
+                void actualiserMessagesDiscussion(chat,user,conteneur);
+            }
+        },30000);
         if (!discussionsMessagesSuivies.has(chat.id)) {
             discussionsMessagesSuivies.add(chat.id);
             supabaseClient.channel(`cali-order-chat-messages-${chat.id}`)
