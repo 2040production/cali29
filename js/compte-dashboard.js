@@ -191,7 +191,12 @@
 
                         </section>
                     </div>
-
+                    <div class="dashboard-home-logout">
+                        <button type="button" class="dashboard-sidebar-logout" data-home-logout>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+                            Déconnexion
+                        </button>
+                    </div>
                 </section>
 
                     <section class="dashboard-real-orders" data-dashboard-view="commandes" hidden>
@@ -446,8 +451,8 @@
 
         const logoutSlot = $(".dashboard-sidebar-logout", dashboard);
 
-        logoutSlot.addEventListener("click", () => {
-            deconnexion.click();
+        dashboard.querySelectorAll(".dashboard-sidebar-logout, [data-home-logout]").forEach(button => {
+            button.addEventListener("click", () => deconnexion.click());
         });
 
         function afficherSection(section) {

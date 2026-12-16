@@ -963,3 +963,8 @@
 .snake-overlay-card{position:relative;z-index:1}
 @keyframes snake-burst{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-50%) scale(18);opacity:0}}
 @media(prefers-reduced-motion:reduce){.snake-overlay[data-kind="crash"]::before,.snake-overlay[data-kind="crash"]::after{animation:none}}
+
+#dashboard-client .dashboard-home-logout{display:flex;justify-content:flex-end;margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.09)}
+#dashboard-client .dashboard-home-logout button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;font-size:13px;border-color:rgba(255,70,100,.32)}
+#dashboard-client .dashboard-home-logout svg{width:18px;height:18px}
+@media(max-width:600px){#dashboard-client .dashboard-home-logout button{width:100%}}
