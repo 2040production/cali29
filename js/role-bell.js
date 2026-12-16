@@ -10,9 +10,13 @@
     const toggle=root.querySelector('button'),panel=root.querySelector('section'),list=root.querySelector('.account-bell-list'),badge=root.querySelector('.account-bell-count'),status=root.querySelector('p');
     const storage='account-bell-read:'+key;let read=new Set(),rows=[],busy=false;
     try{read=new Set(JSON.parse(localStorage.getItem(storage)||'[]'));}catch{}
+    function majAppBadge(unread){
+      if(typeof navigator.setAppBadge!=='function')return;
+      try{Promise.resolve(unread>0?navigator.setAppBadge(unread):navigator.clearAppBadge?.()).catch(()=>{});}catch{}
+    }
     const save=()=>{try{localStorage.setItem(storage,JSON.stringify([...read].slice(-1500)));}catch{}};
     function render(){
-      const unread=rows.filter(r=>!read.has(r.id)).length;badge.hidden=!unread;badge.textContent=unread>99?'99+':String(unread);toggle.setAttribute('aria-label',`Notifications, ${unread} non lues`);
+      const unread=rows.filter(r=>!read.has(r.id)).length;badge.hidden=!unread;badge.textContent=unread>99?'99+':String(unread);toggle.setAttribute('aria-label',`Notifications, ${unread} non lues`);majAppBadge(unread);
       root.querySelector('[data-read]').disabled=!unread;
       list.innerHTML=rows.map(r=>`<button type="button" data-notice="${esc(r.id)}" class="${read.has(r.id)?'is-read':''}"><i></i><span><strong>${esc(r.title)}</strong><small>${esc(r.body||'')}</small>${r.date?`<time>${esc(new Date(r.date).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}))}</time>`:''}</span></button>`).join('');
       status.textContent=rows.length?'':'Aucune notification pour le moment.';

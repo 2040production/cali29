@@ -209,6 +209,7 @@ Deno.serve(async (req) => {
 
     const lignesCommande = [];
     let sousTotal = 0;
+    let promoProduitAppliquee = false;
 
     // 5. Vérifier chaque ligne du panier
     for (const item of items) {
@@ -271,6 +272,7 @@ Deno.serve(async (req) => {
         );
         prixUnitaire = prixPromo !== null && Number.isFinite(prixPromo) && promoAutorisee
           ? prixPromo : Number(tarif.total_price);
+        if (prixPromo !== null && promoAutorisee && prixPromo < Number(tarif.total_price)) promoProduitAppliquee = true;
         description = `${grammage} g`;
       }
 
@@ -355,6 +357,22 @@ Deno.serve(async (req) => {
         : arrondir(Math.min(sousTotal, Number(promo.discount_value)));
     }
 
+    // A loyalty reward is automatic on every tenth validated order, but never
+    // stacks with a code or a product promotion. The SQL wrapper reserves it
+    // in the same transaction as the order.
+    let loyaltyMilestone: number | null = null;
+    if (!codePromo && !promoProduitAppliquee && user) {
+      const { data: loyalty, error: loyaltyError } = await supabase.rpc("_cali29_loyalty_snapshot", { p_user_id: user.id });
+      if (loyaltyError) throw new Error(`Impossible de vérifier la fidélité : ${loyaltyError.message}`);
+      if (loyalty?.eligible_next_order && loyalty.available_reward_milestone) {
+        loyaltyMilestone = Number(loyalty.available_reward_milestone);
+        reduction = arrondir(reduction + 10);
+      }
+    }
+    if (sousTotal - reduction < minimum) {
+      return response({ success: false, error: `Après remise, le minimum de commande à ${livraison.ville} n’est plus atteint (${minimum} €).` }, 400);
+    }
+
     const total = Math.max(
       0,
       arrondir(sousTotal - reduction + fraisLivraison)
@@ -386,6 +404,7 @@ Deno.serve(async (req) => {
         p_discount: reduction,
         p_total: total,
         p_items: lignesCommande,
+        p_loyalty_milestone: loyaltyMilestone,
       }
     );
 

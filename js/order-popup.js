@@ -38,6 +38,8 @@ let commandeEnCours = false;
 let commandeEnregistree = null;
 let cleIdempotenceCheckout = sessionStorage.getItem("cali29CheckoutKey") || "";
 let recapitulatifEnregistre = "";
+let remiseFideliteCheckout = 0;
+let palierFideliteCheckout = null;
 
 
 /* ==========================================
@@ -227,6 +229,8 @@ function afficherRecapitulatifPopup() {
         }
     }
 
+    if (remiseFideliteCheckout > 0) ajouterLigneRecapitulatif("Récompense fidélité", "-" + formatOrderPrice(remiseFideliteCheckout), "order-popup-promo");
+
     const texteLivraison =
         details.fraisLivraison === 0
             ? "Gratuite"
@@ -234,7 +238,7 @@ function afficherRecapitulatifPopup() {
 
     ajouterLigneRecapitulatif("Livraison", texteLivraison);
 
-    orderTotal.textContent = formatOrderPrice(details.total);
+    orderTotal.textContent = formatOrderPrice(Math.max(0, details.total - remiseFideliteCheckout));
 
     if (coordonneesLivraison) {
         ajouterTitreRecapitulatif("COORDONNÉES DE LIVRAISON");
@@ -487,6 +491,27 @@ async function validerLivraison(event) {
         return;
     }
 
+    remiseFideliteCheckout = 0; palierFideliteCheckout = null;
+    const detailsFidelite = calculerDetailsCommande(coordonneesLivraison);
+    const promoVariante = (panier || []).some(article => {
+        const produit = (window.produits || []).find(p => String(p.id) === String(article.id));
+        const tarif = produit?.tarifs?.find(t => Number(t.grammage) === Number(article.grammage));
+        if (!tarif?.enPromo) return false;
+        const villes = tarif.villesPromo || [];
+        const ville = String(coordonneesLivraison.ville || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        return !villes.length || villes.some(v => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() === ville);
+    });
+    const sessionFidelite = await recupererSessionClient().catch(() => null);
+    if (sessionFidelite?.user && !promoVariante && !detailsFidelite?.codePromo && !(Number(detailsFidelite?.montantReductionOffres) > 0)) {
+        const {data:fid,error:fidError}=await supabaseClient.rpc("customer_loyalty_progress");
+        if (!fidError && fid?.eligible_next_order && fid.available_reward_milestone) {
+            if (detailsFidelite.sousTotal - 10 < detailsFidelite.minimumCommande) {
+                window.caliToast(`Après la remise fidélité, le minimum de commande à ${coordonneesLivraison.ville} ne serait plus atteint.`,"error"); return;
+            }
+            remiseFideliteCheckout=10; palierFideliteCheckout=Number(fid.available_reward_milestone);
+        }
+    }
+
     if (!afficherRecapitulatifPopup()) {
         window.caliToast("Impossible de récupérer le panier. Vérifie son contenu.");
         return;
@@ -690,6 +715,7 @@ async function enregistrerCommandeServeur(session) {
         livraison: coordonneesLivraison,
         idempotencyKey: obtenirCleIdempotenceCheckout(),
         codePromo: typeof codePromoActif !== "undefined" ? codePromoActif : ""
+        ,loyaltyMilestone: palierFideliteCheckout
     };
     const options = { body };
     if (session?.access_token) options.headers = { Authorization: `Bearer ${session.access_token}` };

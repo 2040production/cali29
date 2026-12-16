@@ -10,9 +10,9 @@
 
     <link rel="icon" type="image/x-icon" href="../assets/images/cali29-favicon.ico?v=1">
 
-    <link rel="stylesheet" href="admin.css?v=20261215-private-promos-1">
+    <link rel="stylesheet" href="admin.css?v=20261216-loyalty-1">
     <link rel="stylesheet" href="../css/ui-feedback.css?v=20261211-1">
-<link rel="stylesheet" href="../css/role-bell.css?v=1"><script src="../js/role-bell.js?v=1" defer></script><script src="bell-admin.js?v=2" defer></script></head>
+<link rel="stylesheet" href="../css/role-bell.css?v=1"><script src="../js/role-bell.js?v=20261216-app-badge-1" defer></script><script src="bell-admin.js?v=2" defer></script></head>
 
 <body>
 
@@ -498,6 +498,18 @@
                             <button class="bouton-principal" type="submit">Ajouter le code promo</button>
                         </form>
                     </details>
+                    <details class="admin-module-disclosure cali-loyalty-admin" id="cali-loyalty-admin">
+                        <summary class="admin-module-summary"><span>Carte de fidélité · anciennes cartes</span><span class="dashboard-disclosure-indicator" aria-hidden="true"></span></summary>
+                        <p class="admin-note">Recherche un compte et saisis le nombre de commandes déjà validées sur son ancienne carte. Les commandes déjà livrées sur CALI29 sont ajoutées automatiquement.</p>
+                        <label class="cali-loyalty-search-label">Rechercher un client<input id="cali-loyalty-customer-search" type="search" autocomplete="off" placeholder="Pseudo du compte, 2 caractères minimum"></label>
+                        <div id="cali-loyalty-customer-results" class="cali-admin-list" aria-live="polite"></div>
+                        <form id="cali-loyalty-credit-form" class="cali-admin-form" hidden>
+                            <strong id="cali-loyalty-selected-customer"></strong>
+                            <p id="cali-loyalty-customer-totals" class="admin-note"></p>
+                            <label>Commandes déjà acquises sur l’ancienne carte<input name="legacy_order_count" type="number" min="0" max="100000" step="1" required value="0"></label>
+                            <button class="bouton-principal" type="submit">Enregistrer la carte</button>
+                        </form>
+                    </details>
                     <div id="cali-promo-list" class="cali-admin-list"></div>
 
                 </section>
@@ -747,7 +759,7 @@
     <script src="../js/Supabase/client.js?v=20261211-case-fix-1"></script>
 
     <script src="../js/chat-media.js?v=20261212-chat-media-1"></script>
-    <script src="admin.js?v=20261215-private-promos-1"></script>
+    <script src="admin.js?v=20261216-loyalty-1"></script>
 
 
     <!-- NAVIGATION ENTRE LES ONGLETS -->

@@ -59,6 +59,10 @@
                         <span class="dashboard-nav-label">Discussions</span>
                         <span class="dashboard-message-badge" data-customer-message-badge hidden aria-label="Messages non lus">0</span>
                     </button>
+                    <button type="button" class="dashboard-nav" data-section="fidelite">
+                        <svg class="dashboard-nav-icon dashboard-loyalty-nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.76 5.59 6.17.9-4.46 4.35 1.05 6.14L12 16.88l-5.52 2.9 1.05-6.14L3.07 9.3l6.17-.9L12 2.8Z"/></svg>
+                        <span class="dashboard-nav-label">Fidélité</span>
+                    </button>
                     <button type="button" class="dashboard-nav" data-section="profil">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
                         <span class="dashboard-nav-label">Mon compte</span>
@@ -212,6 +216,25 @@
                         <div class="dashboard-discussion-view" hidden></div>
                     </section>
 
+                    <section class="dashboard-loyalty" data-dashboard-view="fidelite" hidden>
+                        <div class="dashboard-section-title">
+                            <div><span class="dashboard-eyebrow">VOTRE COMPTE</span><h3>Ma fidélité</h3></div>
+                        </div>
+                        <article class="dashboard-loyalty-card" aria-live="polite">
+                            <div class="dashboard-loyalty-heading">
+                                <span class="dashboard-loyalty-star" aria-hidden="true">★</span>
+                                <div><h4>Votre fidélité récompensée</h4><p>À votre 10e commande, profitez automatiquement de 10 € de remise.</p></div>
+                            </div>
+                            <div class="dashboard-loyalty-progress-track" role="progressbar" aria-label="Progression vers la prochaine récompense" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span data-loyalty-progress-bar></span></div>
+                            <strong class="dashboard-loyalty-count" data-loyalty-count>Chargement de votre progression…</strong>
+                            <small class="dashboard-loyalty-hint" data-loyalty-hint>Les commandes livrées sont prises en compte.</small>
+                        </article>
+                        <aside class="dashboard-loyalty-rules">
+                            <p><span aria-hidden="true">◇</span> La remise ne se cumule pas avec une autre promotion.</p>
+                            <p><span aria-hidden="true">⌖</span> Hors Brest, le minimum de commande reste applicable après remise.</p>
+                        </aside>
+                    </section>
+
                     <section class="dashboard-real-account" data-dashboard-view="profil" hidden>
                         <div class="dashboard-profile-slot"></div>
                         <div class="dashboard-section-title">
@@ -359,6 +382,41 @@
         const addressSlot = $(".dashboard-address-slot", dashboard);
         const discussionsSlot = $(".dashboard-discussions-list", dashboard);
         const discussionView = $(".dashboard-discussion-view", dashboard);
+        const loyaltyView = $(".dashboard-loyalty", dashboard);
+
+        async function actualiserFidelite(user) {
+            const count = loyaltyView?.querySelector("[data-loyalty-count]");
+            const bar = loyaltyView?.querySelector("[data-loyalty-progress-bar]");
+            const track = loyaltyView?.querySelector("[role='progressbar']");
+            const hint = loyaltyView?.querySelector("[data-loyalty-hint]");
+            if (!count || !bar || !track || !hint) return;
+            if (!user?.id || typeof supabaseClient === "undefined") {
+                count.textContent = "Connecte-toi pour consulter ta progression.";
+                return;
+            }
+            count.textContent = "Actualisation…";
+            const { data, error } = await supabaseClient.rpc("customer_loyalty_progress");
+            if (error || !data) {
+                count.textContent = "Progression temporairement indisponible.";
+                hint.textContent = "Réessaie un peu plus tard.";
+                return;
+            }
+            const current = Math.max(0, Math.min(10, Number(data.progress_count) || 0));
+            bar.style.width = `${current * 10}%`;
+            track.setAttribute("aria-valuenow", String(current));
+            if (data.reward_reserved) {
+                count.textContent = "Votre remise est réservée à une commande en cours.";
+                hint.textContent = "La prochaine progression reprendra après livraison.";
+            } else if (data.eligible_next_order) {
+                count.textContent = "Votre remise de 10 € sera appliquée automatiquement à une prochaine commande sans promotion.";
+                hint.textContent = "Une seule promotion peut être utilisée par commande.";
+            } else {
+                count.textContent = `${current} / 10 commandes validées`;
+                hint.textContent = `Encore ${Number(data.orders_remaining) || 10} commande${Number(data.orders_remaining) === 1 ? "" : "s"} avant votre récompense.`;
+            }
+        }
+        window.addEventListener("cali29:orders-loaded", event => { void actualiserFidelite(event.detail?.user); });
+        if (window.cali29AccountChatContext?.user) void actualiserFidelite(window.cali29AccountChatContext.user);
 
         // L'historique est souvent créé après le rendu du dashboard, au retour
         // de la session Supabase. On le replace dès qu'il apparaît.
@@ -398,6 +456,10 @@
             vues.forEach((vue) => {
                 vue.hidden = vue.dataset.dashboardView !== section;
             });
+
+            if (section === "fidelite") {
+                void actualiserFidelite(window.cali29AccountChatContext?.user);
+            }
 
             dashboard.querySelectorAll("[data-section]").forEach((button) => {
                 const active = button.dataset.section === section;

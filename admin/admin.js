@@ -1962,6 +1962,36 @@ function initialiserFormulairesAutonomes() {
         const {error}=await supabaseClient.from("faq_entries").insert(record);if(error){window.caliToast("Réponse FAQ non enregistrée.","error");return;}
         f.reset();window.caliToast("Réponse ajoutée au chatbot.","success");await chargerFAQAdmin();
     });
+    const loyaltySearch=document.getElementById("cali-loyalty-customer-search");
+    const loyaltyResults=document.getElementById("cali-loyalty-customer-results");
+    const loyaltyForm=document.getElementById("cali-loyalty-credit-form");
+    const loyaltyName=document.getElementById("cali-loyalty-selected-customer");
+    const loyaltyTotals=document.getElementById("cali-loyalty-customer-totals");
+    let loyaltyTimer=0,loyaltyQuery=0,loyaltyCustomer=null;
+    loyaltySearch?.addEventListener("input",()=>{
+        clearTimeout(loyaltyTimer); const query=++loyaltyQuery; loyaltyResults?.replaceChildren();
+        if(loyaltySearch.value.trim().length<2)return;
+        loyaltyTimer=window.setTimeout(async()=>{
+            const {data,error}=await supabaseClient.rpc("admin_search_discount_accounts",{p_search:loyaltySearch.value.trim()});
+            if(query!==loyaltyQuery)return;
+            if(error){loyaltyResults.textContent="Recherche de compte indisponible.";return;}
+            (data||[]).forEach(user=>{const btn=document.createElement("button");btn.type="button";btn.className="cali-admin-secondary";btn.textContent=user.pseudo;
+                btn.onclick=async()=>{loyaltyCustomer=user;loyaltyName.textContent=user.pseudo;loyaltyForm.hidden=false;loyaltyTotals.textContent="Chargement des commandes…";
+                    const {data:snapshot,error:readError}=await supabaseClient.rpc("admin_customer_loyalty_snapshot",{p_user_id:user.id});
+                    if(readError){loyaltyTotals.textContent="Impossible de lire la fidélité du compte.";return;}
+                    loyaltyForm.elements.legacy_order_count.value=Number(snapshot?.legacy_order_count)||0;
+                    loyaltyTotals.textContent=`${Number(snapshot?.completed_order_count)||0} commande(s) déjà validée(s) sur CALI29 · ${Number(snapshot?.total_order_count)||0} au total.`;
+                };loyaltyResults.append(btn);});
+            if(!(data||[]).length)loyaltyResults.textContent="Aucun compte trouvé.";
+        },250);
+    });
+    loyaltyForm?.addEventListener("submit",async event=>{event.preventDefault();if(!loyaltyCustomer)return;
+        const count=Number(loyaltyForm.elements.legacy_order_count.value);
+        const {data,error}=await supabaseClient.rpc("admin_set_customer_loyalty_credit",{p_user_id:loyaltyCustomer.id,p_legacy_order_count:count});
+        if(error){window.caliToast(error.message?.includes("below_rewards_used")?"Ce nombre est inférieur aux récompenses déjà utilisées.":"Carte de fidélité non enregistrée.","error");return;}
+        loyaltyTotals.textContent=`${Number(data?.completed_order_count)||0} commande(s) validée(s) sur CALI29 · ${Number(data?.total_order_count)||0} au total.`;
+        window.caliToast("Carte de fidélité mise à jour.","success");
+    });
     void chargerNotificationsAdmin(); void chargerDiscussionsAdmin(); void chargerPromotionsAdmin(); void chargerFAQAdmin(); initialiserTempsReelAdmin();
 }
 
