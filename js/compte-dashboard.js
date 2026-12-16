@@ -299,7 +299,8 @@
             window.mountAccountBell?.({host:dashboard.querySelector('.dashboard-top-actions'),key:'cali-client:'+context.user.id,
                 load:async()=>{
                     const current=window.cali29AccountChatContext;if(current?.user?.id!==context.user.id)return [];
-                    const {data,error}=await supabaseClient.rpc('customer_account_notifications');
+                    const [{data,error},{data:holds}]=await Promise.all([supabaseClient.rpc('customer_account_notifications'),supabaseClient.rpc('customer_hold_notifications')]);
+                    if(!error&&holds&&Array.isArray(data))data.push(...holds);
                     if(error) throw error;
                     return (data||[]).map(n=>({id:n.notice_id,title:n.title,body:n.body,date:n.occurred_at,target:n.target}));
                 },navigate:r=>{if(r.target==='catalogue'){document.querySelector('#compte-modal')?.querySelector('[data-fermer-compte]')?.click();window.location.href='index.html#categories';}else afficherSection(r.target);}});
