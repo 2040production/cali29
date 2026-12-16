@@ -1,8 +1,8 @@
-const CACHE_NAME = 'cali29-pwa-v19-private-promos';
+const CACHE_NAME = 'cali29-pwa-v20-loyalty-network-fallback';
 const APP_SHELL = [
   './index.html',
   './js/neon-snake.js?v=5',
-  './js/role-bell.js?v=1',
+  './js/role-bell.js?v=20261216-app-badge-1',
   './css/role-bell.css?v=1',
   './manifest.webmanifest',
   './assets/images/cali29-app-icon-192.png',
@@ -39,18 +39,25 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await caches.match(request, { ignoreSearch: true });
+    let cached = null;
+    try { cached = await caches.match(request, { ignoreSearch: true }); } catch (_) {}
     try {
       const response = await fetch(request);
-      if (response && response.ok) await cache.put(request, response.clone());
+      if (response && response.ok) {
+        // A cache write failure must not turn a successful network response
+        // into a failed fetch event.
+        try { const cache = await caches.open(CACHE_NAME); await cache.put(request, response.clone()); } catch (_) {}
+      }
       return response;
     } catch (_) {
       if (cached) return cached;
       if (request.mode === 'navigate') {
-        return (await caches.match('./index.html')) || Response.error();
+        try { const fallback = await caches.match('./index.html'); if (fallback) return fallback; } catch (_) {}
       }
-      return Response.error();
+      return new Response('Connexion indisponible. Vérifie ton réseau puis réessaie.', {
+        status: 503,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
     }
   })());
 });
