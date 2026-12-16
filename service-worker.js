@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v20-loyalty-network-fallback';
+const CACHE_NAME = 'cali29-pwa-v21-loyalty-tier';
 const APP_SHELL = [
   './index.html',
   './js/neon-snake.js?v=5',

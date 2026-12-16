@@ -362,11 +362,11 @@ Deno.serve(async (req) => {
     // in the same transaction as the order.
     let loyaltyMilestone: number | null = null;
     if (!codePromo && !promoProduitAppliquee && user) {
-      const { data: loyalty, error: loyaltyError } = await supabase.rpc("_cali29_loyalty_snapshot", { p_user_id: user.id });
+      const { data: loyalty, error: loyaltyError } = await supabase.rpc("_cali29_loyalty_quote", { p_user_id: user.id, p_subtotal: sousTotal });
       if (loyaltyError) throw new Error(`Impossible de vérifier la fidélité : ${loyaltyError.message}`);
       if (loyalty?.eligible_next_order && loyalty.available_reward_milestone) {
         loyaltyMilestone = Number(loyalty.available_reward_milestone);
-        reduction = arrondir(reduction + 10);
+        reduction = arrondir(reduction + Number(loyalty.reward_amount_cents) / 100);
       }
     }
     if (sousTotal - reduction < minimum) {

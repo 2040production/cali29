@@ -503,12 +503,13 @@ async function validerLivraison(event) {
     });
     const sessionFidelite = await recupererSessionClient().catch(() => null);
     if (sessionFidelite?.user && !promoVariante && !detailsFidelite?.codePromo && !(Number(detailsFidelite?.montantReductionOffres) > 0)) {
-        const {data:fid,error:fidError}=await supabaseClient.rpc("customer_loyalty_progress");
+        const {data:fid,error:fidError}=await supabaseClient.rpc("customer_loyalty_quote", {p_subtotal: detailsFidelite.sousTotal});
         if (!fidError && fid?.eligible_next_order && fid.available_reward_milestone) {
-            if (detailsFidelite.sousTotal - 10 < detailsFidelite.minimumCommande) {
+            const montantFidelite = Number(fid.reward_amount_cents) / 100;
+            if (detailsFidelite.sousTotal - montantFidelite < detailsFidelite.minimumCommande) {
                 window.caliToast(`Après la remise fidélité, le minimum de commande à ${coordonneesLivraison.ville} ne serait plus atteint.`,"error"); return;
             }
-            remiseFideliteCheckout=10; palierFideliteCheckout=Number(fid.available_reward_milestone);
+            remiseFideliteCheckout=montantFidelite; palierFideliteCheckout=Number(fid.available_reward_milestone);
         }
     }
 

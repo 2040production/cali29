@@ -228,7 +228,7 @@
                         <article class="dashboard-loyalty-card" aria-live="polite">
                             <div class="dashboard-loyalty-heading">
                                 <span class="dashboard-loyalty-star" aria-hidden="true">★</span>
-                                <div><h4>Votre fidélité récompensée</h4><p>À votre 10e commande, profitez automatiquement de 10 € de remise.</p></div>
+                                <div><h4>Votre fidélité récompensée</h4><p>À chaque carte de 10 commandes, profitez automatiquement de 10 € ou 20 € de remise selon votre carte.</p></div>
                             </div>
                             <div class="dashboard-loyalty-progress-track" role="progressbar" aria-label="Progression vers la prochaine récompense" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span data-loyalty-progress-bar></span></div>
                             <strong class="dashboard-loyalty-count" data-loyalty-count>Chargement de votre progression…</strong>
@@ -414,7 +414,7 @@
                 count.textContent = "Votre remise est réservée à une commande en cours.";
                 hint.textContent = "La prochaine progression reprendra après livraison.";
             } else if (data.eligible_next_order) {
-                count.textContent = "Votre remise de 10 € sera appliquée automatiquement à une prochaine commande sans promotion.";
+                count.textContent = "Votre remise fidélité sera appliquée automatiquement à une prochaine commande sans promotion.";
                 hint.textContent = "Une seule promotion peut être utilisée par commande.";
             } else {
                 count.textContent = `${current} / 10 commandes validées`;
