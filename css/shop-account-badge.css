@@ -1,0 +1,3 @@
+.bouton-compte,.menu-mobile-compte{position:relative}
+.shop-account-notice-badge{position:absolute;top:-7px;right:-6px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 4px;border:2px solid #160b26;border-radius:20px;background:#e83e66;color:white;font-size:10px;font-weight:800;line-height:1;box-shadow:0 2px 8px #0006;pointer-events:none}
+.shop-account-notice-badge[hidden]{display:none!important}

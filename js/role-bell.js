@@ -14,7 +14,7 @@
       if(typeof navigator.setAppBadge!=='function')return;
       try{Promise.resolve(unread>0?navigator.setAppBadge(unread):navigator.clearAppBadge?.()).catch(()=>{});}catch{}
     }
-    const save=()=>{try{localStorage.setItem(storage,JSON.stringify([...read].slice(-1500)));}catch{}};
+    const save=()=>{try{localStorage.setItem(storage,JSON.stringify([...read].slice(-1500)));window.dispatchEvent(new Event('account-bell:read'));}catch{}};
     function render(){
       const unread=rows.filter(r=>!read.has(r.id)).length;badge.hidden=!unread;badge.textContent=unread>99?'99+':String(unread);toggle.setAttribute('aria-label',`Notifications, ${unread} non lues`);majAppBadge(unread);
       root.querySelector('[data-read]').disabled=!unread;
