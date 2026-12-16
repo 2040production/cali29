@@ -1995,7 +1995,6 @@ function initialiserFormulairesAutonomes() {
                     const {data:snapshot,error:readError}=await supabaseClient.rpc("admin_customer_loyalty_snapshot",{p_user_id:user.id});
                     if(readError){loyaltyTotals.textContent="Impossible de lire la fidélité du compte.";return;}
                     loyaltyForm.elements.legacy_order_count.value=Number(snapshot?.legacy_order_count)||0;
-                    loyaltyForm.elements.legacy_cycle_spend.value=(Number(snapshot?.legacy_cycle_spend_cents)||0)/100;
                     loyaltyTotals.textContent=`${Number(snapshot?.completed_order_count)||0} commande(s) déjà validée(s) sur CALI29 · ${Number(snapshot?.total_order_count)||0} au total.`;
                 };loyaltyResults.append(btn);});
             if(!(data||[]).length)loyaltyResults.textContent="Aucun compte trouvé.";
@@ -2003,8 +2002,7 @@ function initialiserFormulairesAutonomes() {
     });
     loyaltyForm?.addEventListener("submit",async event=>{event.preventDefault();if(!loyaltyCustomer)return;
         const count=Number(loyaltyForm.elements.legacy_order_count.value);
-        const cents=Math.round(Number(loyaltyForm.elements.legacy_cycle_spend.value)*100);
-        const {data,error}=await supabaseClient.rpc("admin_set_customer_loyalty_credit_with_spend",{p_user_id:loyaltyCustomer.id,p_legacy_order_count:count,p_legacy_cycle_spend_cents:cents});
+        const {data,error}=await supabaseClient.rpc("admin_set_customer_loyalty_credit",{p_user_id:loyaltyCustomer.id,p_legacy_order_count:count});
         if(error){window.caliToast(error.message?.includes("below_rewards_used")?"Ce nombre est inférieur aux récompenses déjà utilisées.":"Carte de fidélité non enregistrée.","error");return;}
         loyaltyTotals.textContent=`${Number(data?.completed_order_count)||0} commande(s) validée(s) sur CALI29 · ${Number(data?.total_order_count)||0} au total.`;
         window.caliToast("Carte de fidélité mise à jour.","success");
