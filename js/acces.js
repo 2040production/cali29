@@ -63,7 +63,13 @@
 
     function sessionAutorisee() {
         try {
-            return sessionStorage.getItem(CLE_SESSION) === ACCES_AUTORISE;
+            if (localStorage.getItem(CLE_SESSION) === ACCES_AUTORISE) return true;
+            if (sessionStorage.getItem(CLE_SESSION) === ACCES_AUTORISE) {
+                localStorage.setItem(CLE_SESSION, ACCES_AUTORISE);
+                sessionStorage.removeItem(CLE_SESSION);
+                return true;
+            }
+            return false;
         } catch (error) {
             console.error(
                 "CALI29 - Impossible de vérifier la session :",
@@ -80,7 +86,7 @@
 
     function enregistrerSession() {
         try {
-            sessionStorage.setItem(CLE_SESSION, ACCES_AUTORISE);
+            localStorage.setItem(CLE_SESSION, ACCES_AUTORISE);
             return true;
 
         } catch (error) {

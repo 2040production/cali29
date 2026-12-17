@@ -1182,7 +1182,7 @@
         bouton.disabled = true;
 
         await window.tourneoPush?.disable().catch(()=>{});
-        const { error } = await supabaseClient.auth.signOut();
+        const { error } = await supabaseClient.auth.signOut({scope:'local'});
 
         bouton.disabled = false;
 

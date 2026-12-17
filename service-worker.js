@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v24-web-push';
+const CACHE_NAME = 'cali29-pwa-v25-web-push';
 const APP_SHELL = [
   './index.html',
   './js/web-push-config.js?v=1',
