@@ -1,6 +1,7 @@
 (() => {
   const config=window.TOURNEO_PUSH_CONFIG;
-  if(!config || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))return;
+  if(!config)return;
+  const supported='serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const client=()=>typeof supabaseClient!=='undefined'?supabaseClient:null;
   const bytes=s=>Uint8Array.from(atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
   async function register(){
@@ -55,6 +56,6 @@
   document.addEventListener('DOMContentLoaded',()=>{mount();new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});
     void showPushInfo();
     const db=client();if(db)db.auth.onAuthStateChange((event,session)=>{if(session&&event==='SIGNED_IN')setTimeout(()=>void showPushInfo(),0);});
-    if(localStorage.getItem(config.storage)&&Notification.permission==='granted')void register().catch(()=>{});
+    if(supported&&localStorage.getItem(config.storage)&&Notification.permission==='granted')void register().catch(()=>{});
   });
 })();

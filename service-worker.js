@@ -2,7 +2,7 @@ const CACHE_NAME = 'cali29-pwa-v24-web-push';
 const APP_SHELL = [
   './index.html',
   './js/web-push-config.js?v=1',
-  './js/web-push.js?v=2',
+  './js/web-push.js?v=3',
   './js/neon-snake.js?v=5',
   './js/role-bell.js?v=20261216-app-badge-1',
   './css/role-bell.css?v=1',
