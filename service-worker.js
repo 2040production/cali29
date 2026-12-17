@@ -1,6 +1,8 @@
-const CACHE_NAME = 'cali29-pwa-v21-loyalty-tier';
+const CACHE_NAME = 'cali29-pwa-v22-web-push';
 const APP_SHELL = [
   './index.html',
+  './js/web-push-config.js?v=1',
+  './js/web-push.js?v=1',
   './js/neon-snake.js?v=5',
   './js/role-bell.js?v=20261216-app-badge-1',
   './css/role-bell.css?v=1',
@@ -59,5 +61,23 @@ self.addEventListener('fetch', event => {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
     }
+  })());
+});
+
+self.addEventListener('push', event => {
+  let payload={};
+  try { payload=event.data?.json() || {}; } catch (_) {}
+  const icon=new URL('assets/images/cali29-app-icon-192.png',self.registration.scope).href;
+  event.waitUntil(self.registration.showNotification(payload.title||'Nouvelle notification',{
+    body:payload.body||'Une mise à jour est disponible.',icon,tag:payload.tag,data:{url:self.registration.scope}
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target=new URL(self.registration.scope);
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const existing=windows.find(c=>c.url.startsWith(target.href));
+    return existing ? existing.focus() : self.clients.openWindow(target.href);
   })());
 });

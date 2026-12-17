@@ -1181,6 +1181,7 @@
 
         bouton.disabled = true;
 
+        await window.tourneoPush?.disable().catch(()=>{});
         const { error } = await supabaseClient.auth.signOut();
 
         bouton.disabled = false;

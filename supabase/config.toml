@@ -6,3 +6,6 @@ verify_jwt = true
 
 [functions.cali29-chat-bridge]
 verify_jwt = false
+
+[functions.web-push-dispatch]
+verify_jwt = true
