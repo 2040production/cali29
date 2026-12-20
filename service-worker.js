@@ -1,6 +1,9 @@
-const CACHE_NAME = 'cali29-pwa-v25-web-push';
+const CACHE_NAME = 'cali29-pwa-v26-loyalty';
 const APP_SHELL = [
   './index.html',
+  './js/compte-dashboard.js?v=20261220-gloss',
+  './css/compte-dashboard.css?v=20261220-gloss-2',
+  './assets/images/cali29-loyalty-satin.png',
   './js/web-push-config.js?v=1',
   './js/web-push.js?v=3',
   './js/neon-snake.js?v=5',
@@ -16,7 +19,7 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      .then(cache => cache.addAll(APP_SHELL.map(path => new Request(path, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -41,10 +44,12 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith((async () => {
+    const navigation = request.mode === 'navigate';
+    const dashboard = /\/compte-dashboard\.(js|css)$/.test(url.pathname);
     let cached = null;
-    try { cached = await caches.match(request, { ignoreSearch: true }); } catch (_) {}
+    try { cached = await caches.match(request, { ignoreSearch: !dashboard }); } catch (_) {}
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, navigation ? { cache: 'no-cache' } : {});
       if (response && response.ok) {
         // A cache write failure must not turn a successful network response
         // into a failed fetch event.
