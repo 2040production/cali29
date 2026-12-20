@@ -14,7 +14,7 @@ const produits = [
         { grammage: 10, prix: 90.00 },
         { grammage: 20, prix: 160.00 }
     ],
-    image: "assets/images/cali29-app-icon-512.png",
+    image: "assets/images/royal-purple-ice.png",
     video: "assets/videos/diamondVid.mp4?v=4175A76365",
     description: "Fleur CBD disponible en 5 g, 10 g et 20 g, en quantité limitée.",
     popularite: 10
