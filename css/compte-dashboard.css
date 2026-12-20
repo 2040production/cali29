@@ -618,20 +618,54 @@
 #dashboard-client .dashboard-nav.active .dashboard-loyalty-nav-icon,
 #dashboard-client .dashboard-nav:hover .dashboard-loyalty-nav-icon { color: #ffe579; }
 #dashboard-client .dashboard-loyalty { display: grid; gap: 18px; max-width: 860px; }
-#dashboard-client .dashboard-loyalty-card { display: grid; gap: 18px; padding: clamp(18px,4vw,30px); border: 1px solid rgba(220,154,255,.78); border-radius: 20px; background: radial-gradient(ellipse at 16% 0%,rgba(231,174,255,.4),transparent 58%),linear-gradient(125deg,#573078 0%,#38204f 52%,#241832 100%); box-shadow: inset 0 1px rgba(255,255,255,.16); color: #fff; }
-#dashboard-client .dashboard-loyalty-heading { display: flex; align-items: flex-start; gap: 16px; }
-#dashboard-client .dashboard-loyalty-heading h4 { margin: 0 0 7px; color: #fff; font-size: clamp(18px,3vw,24px); font-weight: 800; }
-#dashboard-client .dashboard-loyalty-heading p { max-width: 600px; margin: 0; color: #eee2ff; line-height: 1.55; }
-#dashboard-client .dashboard-loyalty-star { display: grid; flex: 0 0 54px; width: 54px; height: 54px; place-items: center; border: 1px solid rgba(255,238,156,.9); border-radius: 16px; background: linear-gradient(145deg,#81651d,#634b13); color: #fff09a; font-size: 30px; text-shadow: 0 0 15px rgba(255,231,123,.72); }
-#dashboard-client .dashboard-loyalty-progress-track { height: 14px; overflow: hidden; border: 1px solid rgba(240,213,255,.62); border-radius: 99px; background: rgba(25,13,38,.68); }
-#dashboard-client .dashboard-loyalty-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#bd4cff,#f0bdff); box-shadow: 0 0 14px rgba(212,106,255,.62); transition: width .45s ease; }
-#dashboard-client .dashboard-loyalty-count { color: #fff; font-size: clamp(16px,2.4vw,20px); line-height: 1.45; }
-#dashboard-client .dashboard-loyalty-hint { color: #e2d4f5; font-size: 14px; }
-#dashboard-client .dashboard-loyalty-rules { display: grid; gap: 8px; padding: 16px 18px; border: 1px solid rgba(205,158,236,.48); border-radius: 16px; background: linear-gradient(120deg,rgba(73,43,99,.9),rgba(40,28,54,.96)); }
-#dashboard-client .dashboard-loyalty-rules p { display: flex; gap: 10px; align-items: flex-start; margin: 0; color: #eee7f8; line-height: 1.5; }
-#dashboard-client .dashboard-loyalty-rules p span { flex: 0 0 18px; color: #f5cd4f; font-weight: 900; }
-@media(max-width:600px){#dashboard-client .dashboard-loyalty-card{gap:15px;padding:17px;border-radius:16px}#dashboard-client .dashboard-loyalty-heading{gap:12px}#dashboard-client .dashboard-loyalty-star{flex-basis:46px;width:46px;height:46px;font-size:26px}#dashboard-client .dashboard-loyalty-rules{padding:14px}}
 
+#dashboard-client .dashboard-loyalty-card { display:grid; gap:14px; container-type:inline-size; color:white; }
+/* Frame the card within the original 910 x 1727 mockup. */
+#dashboard-client .loyalty-pass {
+    position:relative; isolation:isolate; overflow:hidden; width:100%;
+    aspect-ratio:846 / 486; border-radius:5.7cqi;
+    background:#e4c4fa url("../assets/images/cali29-loyalty-satin.png") 50% 31.1845% / 107.565% auto no-repeat;
+}
+#dashboard-client .loyalty-pass[data-amount="20"]::before {
+    content:"20 €"; position:absolute; inset:24% auto auto 3%;
+    box-sizing:border-box; width:44%; height:31%; padding-left:2.4%;
+    color:#12041b; font:1000 18.5cqi/1 "Arial Black",Arial,sans-serif;
+    letter-spacing:-.06em; white-space:nowrap;
+    background:linear-gradient(110deg,#eacbfb,#e2c5f6);
+    box-shadow:0 0 1.2cqi 0.6cqi #e6c8f9;
+}
+@media (prefers-reduced-motion:no-preference) {
+    #dashboard-client .loyalty-pass::after {
+        content:""; position:absolute; inset:-30% 0; pointer-events:none;
+        background:linear-gradient(110deg,transparent 34%,#ffffff18 43%,#ffffff65 50%,#fff2 55%,transparent 66%);
+        animation:loyaltySheen 20s ease-in-out infinite;
+    }
+}
+@keyframes loyaltySheen {
+    0% { transform:translateX(-100%); }
+    13.6% { transform:translateX(100%); animation-timing-function:step-end; }
+    18% { transform:translateX(-100%); }
+    31.6% { transform:translateX(100%); animation-timing-function:step-end; }
+    40% { transform:translateX(-100%); }
+    53.6% { transform:translateX(100%); animation-timing-function:step-end; }
+    59% { transform:translateX(-100%); }
+    72.6% { transform:translateX(100%); animation-timing-function:step-end; }
+    81% { transform:translateX(-100%); }
+    94.6% { transform:translateX(100%); animation-timing-function:step-end; }
+    100% { transform:translateX(-100%); }
+}
+#dashboard-client .dashboard-loyalty-count { display:flex; justify-content:space-between; margin-top:8px; font-size:clamp(15px,4.6cqi,20px); }
+#dashboard-client .dashboard-loyalty-count span { white-space:nowrap; }
+#dashboard-client .dashboard-loyalty-progress-track { height:12px; overflow:hidden; border-radius:99px; background:#513060; }
+#dashboard-client .dashboard-loyalty-progress-track span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#ebc1ff,#ae38f5); transition:width .45s ease; }
+#dashboard-client .dashboard-loyalty-hint { color:#e2d4f5; font-size:14px; }
+#dashboard-client .dashboard-loyalty-rules details { border-top:1px solid #ffffff30; }
+#dashboard-client .dashboard-loyalty-rules summary { display:flex; align-items:center; gap:12px; cursor:pointer; padding:17px 0; color:white; font-weight:600; }
+#dashboard-client .dashboard-loyalty-rules summary::-webkit-details-marker { display:none; }
+#dashboard-client .dashboard-loyalty-rules summary::before { content:"✧"; color:#e5b4ff; font-size:22px; }
+#dashboard-client .dashboard-loyalty-rules summary::after { content:""; margin-left:auto; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+#dashboard-client .dashboard-loyalty-rules details[open] summary::after { transform:rotate(225deg); }
+#dashboard-client .dashboard-loyalty-rules p { margin:0 0 16px; color:#e2d4f5; line-height:1.5; }
 #dashboard-client .dashboard-nav:focus-visible,
 #dashboard-client button:focus-visible,
 #dashboard-client a:focus-visible {

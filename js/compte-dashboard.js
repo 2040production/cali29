@@ -226,17 +226,18 @@
                             <div><span class="dashboard-eyebrow">VOTRE COMPTE</span><h3>Ma fidélité</h3></div>
                         </div>
                         <article class="dashboard-loyalty-card" aria-live="polite">
-                            <div class="dashboard-loyalty-heading">
-                                <span class="dashboard-loyalty-star" aria-hidden="true">★</span>
-                                <div><h4>Votre fidélité récompensée</h4><p>À chaque carte de 10 commandes, profitez automatiquement de 10 € ou 20 € de remise selon votre carte.</p></div>
-                            </div>
+                            <div class="loyalty-pass" role="img" aria-label="CALI29 fidélité, 10 € de remise après 10 commandes"></div>
+                            <strong class="dashboard-loyalty-count" data-loyalty-count>Chargement…</strong>
                             <div class="dashboard-loyalty-progress-track" role="progressbar" aria-label="Progression vers la prochaine récompense" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span data-loyalty-progress-bar></span></div>
-                            <strong class="dashboard-loyalty-count" data-loyalty-count>Chargement de votre progression…</strong>
                             <small class="dashboard-loyalty-hint" data-loyalty-hint>Les commandes livrées sont prises en compte.</small>
                         </article>
                         <aside class="dashboard-loyalty-rules">
-                            <p><span aria-hidden="true">◇</span> La remise ne se cumule pas avec une autre promotion.</p>
-                            <p><span aria-hidden="true">⌖</span> Hors Brest, le minimum de commande reste applicable après remise.</p>
+                            <details><summary>Comment ça marche ?</summary>
+                                <p>Chaque carte de 10 commandes donne droit à 10 € ou 20 € de remise selon le montant cumulé. La remise s’applique automatiquement sur une commande éligible.</p>
+                            </details>
+                            <details><summary>Conditions de la remise</summary>
+                                <p>La remise ne se cumule pas avec une autre promotion. Hors Brest, le minimum de commande reste applicable après remise.</p>
+                            </details>
                         </aside>
                     </section>
 
@@ -396,6 +397,12 @@
             const track = loyaltyView?.querySelector("[role='progressbar']");
             const hint = loyaltyView?.querySelector("[data-loyalty-hint]");
             if (!count || !bar || !track || !hint) return;
+            const pass = loyaltyView.querySelector(".loyalty-pass");
+            function showReward(amount) {
+                pass.dataset.amount = String(amount);
+                pass.setAttribute("aria-label", `CALI29 fidélité, ${amount} € de remise après 10 commandes`);
+            }
+            showReward(10);
             if (!user?.id || typeof supabaseClient === "undefined") {
                 count.textContent = "Connecte-toi pour consulter ta progression.";
                 return;
@@ -410,6 +417,7 @@
             const current = Math.max(0, Math.min(10, Number(data.progress_count) || 0));
             bar.style.width = `${current * 10}%`;
             track.setAttribute("aria-valuenow", String(current));
+            showReward(Number(data.reward_amount_cents) === 2000 ? 20 : 10);
             if (data.reward_reserved) {
                 count.textContent = "Votre remise est réservée à une commande en cours.";
                 hint.textContent = "La prochaine progression reprendra après livraison.";
@@ -417,7 +425,9 @@
                 count.textContent = "Votre remise fidélité sera appliquée automatiquement à une prochaine commande sans promotion.";
                 hint.textContent = "Une seule promotion peut être utilisée par commande.";
             } else {
-                count.textContent = `${current} / 10 commandes validées`;
+                const score = document.createElement("span");
+                score.textContent = `${current} / 10`;
+                count.replaceChildren("Commandes validées", score);
                 hint.textContent = `Encore ${Number(data.orders_remaining) || 10} commande${Number(data.orders_remaining) === 1 ? "" : "s"} avant votre récompense.`;
             }
         }
