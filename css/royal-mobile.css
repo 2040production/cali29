@@ -1,0 +1,43 @@
+#hero .formats-royal {display:none}
+@media (max-width: 768px) {
+  #hero.hero {
+    display:flex; align-items:flex-end; box-sizing:border-box;
+    height:auto!important; min-height:clamp(490px,65svh,585px)!important;
+    max-height:none!important;
+  }
+  #hero .hero-image {height:100%!important; inset:0!important}
+  #hero .hero-image img {object-position:57% 28%!important}
+  #hero.hero::before {
+    background:linear-gradient(to top,#08051b 0%,rgba(8,5,27,.97) 25%,rgba(8,5,27,.85) 47%,rgba(8,5,27,.08) 80%)!important;
+  }
+  #hero .hero-contenu {
+    position:relative!important; inset:auto!important; transform:none!important;
+    padding:175px clamp(16px,5vw,32px) 32px!important; margin:0 auto!important;
+    width:100%!important; max-width:540px!important; box-sizing:border-box;
+    text-align:left; background:linear-gradient(transparent 100px,rgba(8,5,27,.65) 170px,#08051bea 100%);
+  }
+  #hero .hero-surtitre {
+    animation:none!important; color:#f5ceff; opacity:1; font:800 .78rem/1.5 Manrope,sans-serif;
+    letter-spacing:.12em; margin:0 0 12px; text-shadow:none;
+  }
+  #hero .hero-titre-produit {margin:0 0 22px; font-size:clamp(25px,8vw,42px);color:white}
+  #hero .hero-titre-creamy {font-size:1em;line-height:1.15;letter-spacing:.015em}
+  #hero .hero-description {display:none}
+  #hero .formats-royal {
+    display:grid; grid-template-columns:1.35fr 1fr 1fr; align-items:center;
+    padding:15px 0; margin:0 0 24px; color:white; font:700 1rem/1.4 Manrope,sans-serif;
+    border-block:1px solid #ffffff36; font-variant-numeric:tabular-nums;
+  }
+  #hero .formats-royal div {display:grid;gap:6px; min-width:0}
+  #hero .formats-royal div+div {border-left:1px solid #ffffff36;padding-left:clamp(10px,4vw,24px)}
+  #hero .formats-royal dt {color:#e0d9ef;font-size:.94rem}
+  #hero .formats-royal dd {margin:0;font-size:clamp(18px,5vw,23px);font-weight:800}
+  #hero .formats-royal strong {color:#ff95e3}
+  #hero .formats-royal del {font-size:.875rem;color:#d4cbdf;font-weight:500}
+  #hero .bouton-principal {
+    display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+    width:100%!important;max-width:none!important; min-height:54px;padding:14px 12px;
+    background:linear-gradient(105deg,#8123bf,#bd006e)!important;color:white;
+    font:800 .94rem/1.4 Manrope,sans-serif!important;letter-spacing:.025em;box-shadow:none;
+  }
+}
