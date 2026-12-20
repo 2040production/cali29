@@ -5,20 +5,18 @@
 const produits = [
 
 {
-    id: "fleur-001",
-    nom: "Diamond OG",
+    id: "fleur-royal-purple-ice",
+    nom: "Royal Purple Ice",
     categorie: "fleurs",
-    prix: 15.00,
+    prix: 12.00,
     tarifs: [
-        { grammage: 2, prix: 30.00 },
-        { grammage: 5, prix: 50.00 },
-        { grammage: 10, prix: 80.00 },
-        { grammage: 20, prix: 150.00 },
-        { grammage: 50, prix: 350.00 }
+        { grammage: 5, prix: 50.00, prixNormal: 60.00, prixPromo: 50.00, enPromo: true, villesPromo: [] },
+        { grammage: 10, prix: 90.00 },
+        { grammage: 20, prix: 160.00 }
     ],
-    image: "assets/images/diamond.png",
-    video: "assets/videos/diamondVid.mp4",
-    description: "Profil aromatique boisé et terreux, relevé de notes citronnées.",
+    image: "assets/images/cali29-app-icon-512.png",
+    video: "",
+    description: "Fleur CBD disponible en 5 g, 10 g et 20 g, en quantité limitée.",
     popularite: 10
 },
 
