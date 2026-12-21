@@ -293,7 +293,7 @@
 
         espace.appendChild(dashboard);
         const snakeScript=document.createElement("script");
-        snakeScript.src="js/neon-snake.js?v=5";
+        snakeScript.src="js/neon-snake.js?v=6";
         document.body.appendChild(snakeScript);
         function installerClocheClient(context){
             if(!context?.user?.id)return;

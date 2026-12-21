@@ -1,12 +1,12 @@
-const CACHE_NAME = 'cali29-pwa-v26-loyalty';
+const CACHE_NAME = 'cali29-pwa-v27-snake';
 const APP_SHELL = [
   './index.html',
-  './js/compte-dashboard.js?v=20261220-gloss',
+  './js/compte-dashboard.js?v=20261221-snake6',
   './css/compte-dashboard.css?v=20261220-gloss-2',
   './assets/images/cali29-loyalty-satin.png',
   './js/web-push-config.js?v=1',
   './js/web-push.js?v=3',
-  './js/neon-snake.js?v=5',
+  './js/neon-snake.js?v=6',
   './js/role-bell.js?v=20261216-app-badge-1',
   './css/role-bell.css?v=1',
   './manifest.webmanifest',

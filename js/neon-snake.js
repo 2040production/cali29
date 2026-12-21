@@ -5,8 +5,8 @@
   const panel=$('#snakeGame'),status=$('#snakeStatus'),start=$('#snakeStart');
   const W=24,H=18,S=24;
   canvas.width=W*S;canvas.height=H*S;
-  let state=null,run=null,body=[],dir=[1,0],next=[1,0],food=null,score=0,level=1;
-  let playing=false,paused=false,timer=null,tick=0,obstacles=[],queued=false,busy=false;
+  let state=null,run=null,body=[],dir=[1,0],turns=[],food=null,score=0,level=1;
+  let playing=false,paused=false,pausedAt=0,tick=0,obstacles=[],busy=false;
   let previous=[],motionStart=0,frame=0;
   const speed=()=>Math.max(125,245-(level-1)*12);
   const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
@@ -58,8 +58,11 @@
     ctx.font='800 30px system-ui, sans-serif';ctx.fillText('NEON SNAKE',24,45);
     ctx.shadowBlur=0;ctx.fillStyle='#d3b8f5';ctx.font='500 15px system-ui, sans-serif';ctx.fillText('ARCADE  /  CALI29',25,69);ctx.restore();
   }
-  function draw(){
-    if(!playing){drawAttract();$('#snakeScore').textContent=String(score);$('#snakeLevel').textContent=String(level);return;}
+  let board=null,cornerLead=0;
+  function createBoard(){
+    const layer=document.createElement('canvas');
+    layer.width=canvas.width;layer.height=canvas.height;
+    const ctx=layer.getContext('2d',{alpha:false});
     const w=canvas.width,h=canvas.height;
     const bg=ctx.createRadialGradient(w*.48,h*.38,10,w*.5,h*.5,w*.65);
     bg.addColorStop(0,'#251346');bg.addColorStop(.6,'#110e2a');bg.addColorStop(1,'#080c1d');
@@ -71,6 +74,12 @@
     for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*S,0);ctx.lineTo(x*S,h);ctx.stroke();}
     for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*S);ctx.lineTo(w,y*S);ctx.stroke();}
     ctx.save();ctx.strokeStyle='#a566fa';ctx.shadowColor='#9b4cff';ctx.shadowBlur=12;ctx.lineWidth=2;ctx.strokeRect(2,2,w-4,h-4);ctx.restore();
+    return layer;
+  }
+  function draw(){
+    if(!playing){drawAttract();$('#snakeScore').textContent=String(score);$('#snakeLevel').textContent=String(level);return;}
+    if(!board)board=createBoard();
+    ctx.drawImage(board,0,0);
     for(const o of obstacles){
       const x=o.x*S,y=o.y*S,age=tick-o.born;
       ctx.save();ctx.globalAlpha=age<6?.35+age*.1:1;
@@ -86,12 +95,24 @@
       ctx.fillStyle='#ff86ed';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(8,0);ctx.lineTo(0,9);ctx.lineTo(-8,0);ctx.closePath();ctx.fill();
       ctx.shadowBlur=0;ctx.fillStyle='#fff0ff';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();ctx.restore();
     }
-    const progress=paused?1:Math.min(1,Math.max(0,(performance.now()-motionStart)/speed()));
+    const progress=Math.min(1,Math.max(0,((paused?pausedAt:performance.now())-motionStart)/speed()));
     const points=body.map(([x,y],i)=>{
       const old=previous[i]||previous[i-1]||[x,y];
       return [(old[0]+(x-old[0])*progress+.5)*S,(old[1]+(y-old[1])*progress+.5)*S];
     });
     if(points.length){
+      // Ease into a queued corner while keeping collisions on the fixed grid.
+      // Keep the visual lead below a fifth of a cell and fade it into the next step.
+      if(cornerLead){
+        const carry=cornerLead*(1-progress)*(1-progress);
+        points[0][0]+=dir[0]*carry;
+        points[0][1]+=dir[1]*carry;
+      }
+      if(turns.length && tick>0){
+        const lead=4*progress*progress;
+        points[0][0]+=turns[0][0]*lead;
+        points[0][1]+=turns[0][1]*lead;
+      }
       const trace=()=>{ctx.beginPath();ctx.moveTo(...points[0]);for(const p of points.slice(1))ctx.lineTo(...p);};
       ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
       ctx.shadowColor='#bd4cff';ctx.shadowBlur=18;ctx.strokeStyle='#942cff';ctx.lineWidth=19;
@@ -101,24 +122,31 @@
       shine.addColorStop(0,'#722fc1');shine.addColorStop(.6,'#bb5dff');shine.addColorStop(1,'#f3b5ff');
       ctx.strokeStyle=shine;ctx.lineWidth=14;trace();ctx.stroke();
       ctx.strokeStyle='rgba(255,222,255,.55)';ctx.lineWidth=3;trace();ctx.stroke();
-      ctx.translate(...head);ctx.rotate(Math.atan2(dir[1],dir[0]));
+      const facing=turns[0]||dir;
+      ctx.translate(...head);ctx.rotate(Math.atan2(facing[1],facing[0]));
       ctx.shadowColor='#e889ff';ctx.shadowBlur=12;ctx.fillStyle='#f0afff';
       ctx.beginPath();ctx.roundRect(-10,-10,21,20,7);ctx.fill();ctx.shadowBlur=0;
       ctx.fillStyle='#31134d';for(const y of [-5,5]){ctx.beginPath();ctx.arc(5,y,2.4,0,Math.PI*2);ctx.fill();}
       ctx.restore();
     }
-    $('#snakeScore').textContent=String(score);$('#snakeLevel').textContent=String(level);
   }
   function animate(){
-    cancelAnimationFrame(frame);
-    if(!playing||paused)return;
-    draw();frame=requestAnimationFrame(animate);
-  }
-  function schedule(){clearTimeout(timer);if(playing&&!paused)timer=setTimeout(step,speed());}
-  function step(){
     if(!playing||paused||introActive)return;
-    previous=body.map(p=>[...p]);motionStart=performance.now();
-    tick++;dir=next;queued=false;
+    const now=performance.now(), interval=speed();
+    if(now-motionStart>=interval){
+      // Keep fractional time between frames, never replay a burst after a stall.
+      motionStart=now-motionStart>=2*interval?now:motionStart+interval;
+      step();
+      if(!playing)return;
+    }
+    draw();
+    frame=requestAnimationFrame(animate);
+  }
+  function step(){
+    previous=body.slice();
+    cornerLead=turns.length && tick>0 ? 4 : 0;
+    tick++;
+    dir=turns.shift()||dir;
     const head=[body[0][0]+dir[0],body[0][1]+dir[1]],eat=food&&same(head,food);
     // Collapsing tiles disappear after a warning; barriers remain until their cycle ends.
     obstacles=obstacles.filter(o=>tick-o.born<(o.kind==='collapse'?18:35));
@@ -128,9 +156,17 @@
     if(eat){score+=10;const newLevel=1+Math.floor(score/50);if(newLevel>level){level=newLevel;addObstacle();if(level>=3)addObstacle();status.textContent='Niveau '+level+' !';}
       placeFood();if(!food){void finish();return;}}
     else body.pop();
-    draw();schedule();
+    if(eat){
+      $('#snakeScore').textContent=String(score);
+      $('#snakeLevel').textContent=String(level);
+    }
   }
-  function turn(x,y){if(!playing||paused||queued||x===-dir[0]&&y===-dir[1])return;next=[x,y];queued=true;}
+  function turn(x,y){
+    if(!playing||paused||introActive||turns.length>=2)return;
+    const last=turns[turns.length-1]||dir;
+    if(x*last[0]+y*last[1]!==0)return;
+    turns.push([x,y]);
+  }
   function updateState(s){
     state=s;if(!s)return;
     $('#snakeLives').textContent='♥ '.repeat(s.lives)+'· '.repeat(5-s.lives);
@@ -167,6 +203,7 @@
   overlayClose.onclick=()=>{overlay.hidden=true;start.focus();};
   async function intro(){
     introActive=true;
+    if(!board)board=createBoard();
     for(const word of ['3','2','1','GO !']){
       showOverlay('intro','NEON SNAKE',word,'Prépare-toi !');
       await wait(word==='GO !'?380:530);
@@ -190,17 +227,17 @@
     if(busy||playing)return;busy=true;start.disabled=true;
     try{
       const result=await rpc('snake_start');run=result.run_id;updateState(result.state);
-      body=[[7,9],[6,9],[5,9]];dir=[1,0];next=[1,0];score=0;level=1;tick=0;obstacles=[];queued=false;
+      body=[[7,9],[6,9],[5,9]];dir=[1,0];turns=[];cornerLead=0;score=0;level=1;tick=0;obstacles=[];touch=null;
       playing=true;paused=false;placeFood();status.textContent='Partie en cours';$('#snakePause').disabled=true;
       await intro();
       $('#snakePause').disabled=false;
       previous=body.map(p=>[...p]);motionStart=performance.now();
-      $('#snakePause').textContent='Pause';draw();schedule();animate();
+      $('#snakePause').textContent='Pause';$('#snakeScore').textContent='0';$('#snakeLevel').textContent='1';animate();
     }catch{status.textContent='Impossible de démarrer. Vérifie tes vies et ta connexion.';await refresh();}
     finally{busy=false;start.disabled=playing||!state?.lives;}
   }
   async function finish(){
-    if(!playing)return;clearTimeout(timer);busy=true;$('#snakePause').disabled=true;
+    if(!playing)return;busy=true;$('#snakePause').disabled=true;
     cancelAnimationFrame(frame);draw();playing=false;crashEffect();
     const id=run;run=null;status.textContent='Fin de partie · '+score+' points';
     try{const before=state?.best_score;updateState(await rpc('snake_finish',{p_run:id,p_food:score/10}));
@@ -208,19 +245,47 @@
     catch{status.textContent+=' · Score non enregistré.';}
     finally{busy=false;start.disabled=!state?.lives;}
   }
-  function pause(){if(!playing||introActive)return;paused=!paused;clearTimeout(timer);cancelAnimationFrame(frame);$('#snakePause').textContent=paused?'Reprendre':'Pause';if(!paused){motionStart=performance.now();schedule();animate();}else draw();}
+  function pause(){
+    if(!playing||introActive)return;
+    paused=!paused;touch=null;
+    $('#snakePause').textContent=paused?'Reprendre':'Pause';
+    if(paused){pausedAt=performance.now();cancelAnimationFrame(frame);draw();}
+    else{motionStart+=performance.now()-pausedAt;animate();}
+  }
   start.onclick=begin;$('#snakePause').onclick=pause;
-  document.querySelectorAll('[data-snake-dir]').forEach(b=>b.onclick=()=>turn(...b.dataset.snakeDir.split(',').map(Number)));
+  document.querySelectorAll('[data-snake-dir]').forEach(b=>{
+    const press=()=>turn(...b.dataset.snakeDir.split(',').map(Number));
+    b.style.touchAction='manipulation';
+    b.addEventListener('pointerdown',e=>{if(e.isPrimary&&e.button===0)press();});
+    b.onclick=e=>{if(!window.PointerEvent||e.detail===0)press();};
+  });
   document.addEventListener('keydown',e=>{
     if(panel.hidden||!playing||introActive)return;
     const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
-    if(d){e.preventDefault();turn(...d);}
+    if(d){e.preventDefault();if(!e.repeat)turn(...d);}
   });
   let touch=null;
-  canvas.addEventListener('touchstart',e=>{touch=[e.touches[0].clientX,e.touches[0].clientY];},{passive:true});
-  canvas.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;
-    if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
-    if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);else turn(0,Math.sign(dy));},{passive:true});
+  canvas.addEventListener('pointerdown',e=>{
+    if(!playing||paused||introActive||!e.isPrimary||e.button!==0)return;
+    touch={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(canvas.hasPointerCapture(e.pointerId)===false&&e.isTrusted)canvas.setPointerCapture(e.pointerId);
+  });
+  function swipe(e){
+    if(!touch||e.pointerId!==touch.id)return;
+    const dx=e.clientX-touch.x,dy=e.clientY-touch.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
+    if(Math.abs(dx)>Math.abs(dy))turn(Math.sign(dx),0);
+    else turn(0,Math.sign(dy));
+    touch.x=e.clientX;touch.y=e.clientY;
+  }
+  // Use the earliest available movement event without processing a swipe twice.
+  const moveEvent=window.isSecureContext && 'onpointerrawupdate' in window
+    ? 'pointerrawupdate' : 'pointermove';
+  canvas.addEventListener(moveEvent,swipe,{passive:true});
+  const release=e=>{if(touch?.id===e.pointerId)touch=null;};
+  canvas.addEventListener('pointerup',e=>{swipe(e);release(e);});
+  canvas.addEventListener('pointercancel',release);
+  canvas.addEventListener('lostpointercapture',release);
   function suspend(){if(playing&&!paused&&!introActive)pause();}
   window.addEventListener('cali29:snake-hide',suspend);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(!panel.hidden)void refresh();});
