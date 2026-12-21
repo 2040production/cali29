@@ -248,7 +248,7 @@
                     <section class="referral-panel" data-dashboard-view="parrainage" hidden>
                         <div data-invite hidden>
                             <h3>Tu as reçu une invitation</h3>
-                            <p>Un seul parrain par compte. Après ta première livraison, il recevra un point sans voir tes commandes. Tu gardes tes points habituels.</p>
+                            <p>Un seul parrain par compte. Il recevra un point pour chacune de tes commandes livrées sans voir tes commandes. Tu gardes tes points habituels.</p>
                             <button type="button" data-ref="accept">Accepter le parrainage</button>
                             <button type="button" data-ref="decline">Ignorer</button>
                         </div>
@@ -276,7 +276,7 @@
                                 </svg>
                                 <span class="ref-tag">BONUS FIDÉLITÉ</span>
                                 <h3>Invite tes amis</h3>
-                                <p>Gagne <b>1 point</b> sur ta carte à la première livraison de chaque filleul.</p>
+                                <p>Gagne <b>1 point</b> sur ta carte pour chaque commande livrée de tes filleuls.</p>
                                 <p data-linked hidden>Tu as déjà un parrain.</p>
                                 <button type="button" data-ref="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Générer mon lien</button>
                                 <div data-ref-link hidden>
