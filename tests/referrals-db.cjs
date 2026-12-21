@@ -1,0 +1,43 @@
+const assert=require('node:assert/strict'),fs=require('fs');
+const {PGlite}=require('@electric-sql/pglite');
+(async()=>{
+const db=new PGlite(),q=async(sql,args=[])=> (await db.query(sql,args)).rows[0];
+await db.exec(`create role authenticated;create role anon;create schema auth;
+create table auth.users(id uuid primary key default gen_random_uuid());
+create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
+create table public.orders(id uuid primary key default gen_random_uuid(),customer_id uuid,shop_id uuid default '5a2d6373-8f06-4fb9-ac90-a87d237a8cbc',created_at timestamptz default now(),status text,payment_status text default 'pending',subtotal numeric default 120,total numeric default 120);
+create table public.cali29_loyalty_accounts(shop_id uuid,user_id uuid,legacy_order_count integer,legacy_cycle_spend_cents bigint);
+create table public.cali29_loyalty_redemptions(shop_id uuid,user_id uuid,status text,milestone int);`);
+await db.exec(fs.readFileSync('supabase/migrations/202612210001_referrals.sql','utf8'));
+const [a,b,c]=(await db.query('insert into auth.users select gen_random_uuid() from generate_series(1,3) returning id')).rows.map(x=>x.id);
+const api=async(id,action='show',code=null)=>{
+ await q("select set_config('test.uid',$1,false)",[id]);
+ return (await q('select public.cali29_referral($1,$2) r',[action,code])).r};
+const code=(await api(a,'create')).code;
+assert.equal((await api(a,'create')).code,code);
+await assert.rejects(api(a,'accept',code),/self_referral/);
+await api(b,'accept',code);
+await assert.rejects(api(b,'accept',code),/already_linked/);
+await assert.rejects(api(a,'accept',(await api(b,'create')).code),/referral_cycle/);
+await api(a,'revoke',code);
+await assert.rejects(api(c,'accept',code),/invalid_link/);
+assert.notEqual((await api(a,'create')).code,code);
+const order=(await q("insert into orders(customer_id,status) values($1,'pending') returning id",[b])).id;
+assert.equal((await api(a)).points,0);
+for(let i=0;i<2;i++)await q("update orders set status='completed' where id=$1",[order]);
+await q("insert into orders(customer_id,status) values($1,'completed')",[b]);
+assert.equal((await api(a)).points,1);
+await q("insert into orders(customer_id,status,subtotal) select $1,'completed',90 from generate_series(1,8)",[a]);
+let s=(await q('select public._cali29_loyalty_snapshot($1) s',[a])).s;
+assert.equal(s.total_order_count,9);assert.equal(s.completed_order_count,8);assert.equal(s.reward_amount_cents,1000);assert(s.eligible_next_order);
+await q("update orders set status='cancelled' where id=$1",[order]);
+assert.equal((await api(a)).points,0);
+await q("update orders set status='completed' where id=$1",[order]);
+assert.equal((await api(a)).points,1);
+await q("update orders set payment_status='refunded' where id=$1",[order]);
+assert.equal((await api(a)).points,0);
+await assert.rejects(api(a,'accept',(await api(c,'create')).code),/existing_customer/);
+await q('set role anon');await assert.rejects(q('select public.cali29_referral()'),/permission denied/);
+await q('set role authenticated');await assert.rejects(q('select * from cali29_referrals.members'),/permission denied/);
+await api(a);await db.close();console.log('SQL OK');
+})().catch(e=>{console.error(e.message,e.position);process.exitCode=1})

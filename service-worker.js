@@ -1,8 +1,8 @@
-const CACHE_NAME = 'cali29-pwa-v27-snake';
+const CACHE_NAME = 'cali29-pwa-v28-ref1';
 const APP_SHELL = [
   './index.html',
-  './js/compte-dashboard.js?v=20261221-snake6',
-  './css/compte-dashboard.css?v=20261220-gloss-2',
+  './js/compte-dashboard.js?v=20261221-ref1',
+  './css/compte-dashboard.css?v=20261221-ref1',
   './assets/images/cali29-loyalty-satin.png',
   './js/web-push-config.js?v=1',
   './js/web-push.js?v=3',

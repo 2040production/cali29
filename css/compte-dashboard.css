@@ -1022,3 +1022,44 @@
   #dashboard-client .dashboard-navigation::-webkit-scrollbar{height:3px}
   #dashboard-client .dashboard-navigation::-webkit-scrollbar-thumb{background:rgba(195,74,255,.55);border-radius:8px}
 }
+
+
+#dashboard-client .referral-panel{max-width:560px;margin:12px auto 30px;color:white;line-height:1.45;overflow-wrap:anywhere;container-type:inline-size}
+#dashboard-client .referral-panel [hidden],#dashboard-client .referral-panel[hidden]{display:none!important}
+.referral-panel h3{margin:0;font-size:17px;letter-spacing:-.3px}
+.referral-panel p{color:#e7dcf6;margin:8px 0 16px;font-size:14px}
+.referral-panel [role=status]:empty{margin:0}
+.referral-panel .ref-card,.referral-panel [data-invite]{position:relative;padding:20px 16px 16px;border:1px solid #874cc6;border-radius:22px;background:radial-gradient(ellipse at 86% 22%,#7532c6aa,transparent 45%),linear-gradient(125deg,#391768,#1d0c35 74%);box-shadow:inset 0 1px #ffffff18}
+.referral-panel .ref-gift{position:absolute;top:11px;right:5px;width:min(32%,123px);filter:drop-shadow(0 8px 12px #9d38ef77);pointer-events:none}
+.ref-tag{display:block;color:#f4c0ff;letter-spacing:1.7px;font-size:10px;font-weight:800;margin-bottom:7px}
+.ref-card h3{font-size:clamp(19px,7cqw,26px);line-height:1.15;letter-spacing:-.7px}
+.ref-card p{max-width:66%;margin:9px 0 17px}
+.ref-card p b{color:#ffc3ea}
+.referral-panel button,.referral-panel input{font:inherit;box-sizing:border-box;min-height:44px;background:transparent;border:0;color:white;cursor:pointer}
+.referral-panel button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:14px;font-size:15px;font-weight:700}
+.referral-panel button svg,.referral-stats svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.referral-panel button:is([data-ref=create],[data-ref=accept],[data-ref=share]){min-height:54px;background:linear-gradient(102deg,#7625f6,#bf0fc5 75%,#c00f93);box-shadow:inset 0 1px #ffffff50,0 6px 15px #8f00ff30;border:1px solid #ed95ff50}
+.referral-panel button:active{transform:scale(.98)}
+.referral-panel button:disabled{opacity:.6}
+.ref-url{display:flex;align-items:center;margin-bottom:12px;background:#11091fc9;border-radius:13px;border:1px solid #764999}
+.ref-url input{padding:0 0 0 12px;min-width:0;flex:1;font-size:16px;cursor:text;text-overflow:ellipsis}
+.ref-url [data-ref=copy]{width:46px;color:#edc6ff}
+.referral-panel [data-ref=revoke]{color:#e4bedc;font-size:13px;margin:3px 0 -12px;font-weight:500}
+.referral-panel :focus-visible{outline:3px solid #e8adff;outline-offset:1px}
+.referral-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 24px}
+.referral-stats div{display:grid;grid-template-columns:34px 1fr;gap:6px 10px;align-items:center;padding:14px;border:1px solid #4f3068;border-radius:17px;background:linear-gradient(120deg,#291a45,#171027);color:#cc9eff}
+.referral-stats div+div{color:#ff95d9;background:linear-gradient(120deg,#351733,#1e102b);border-color:#58264f}
+.referral-stats svg{padding:7px;width:34px;height:34px;box-sizing:border-box;border-radius:11px;background:#bb75ff25}
+.referral-stats div+div svg{background:#ff66b220}
+.referral-stats strong{color:white;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+.referral-stats span{grid-column:1/-1;color:#e3d8f6;font-size:14px}
+.referral-panel ol{padding:0;list-style:none;margin:8px 0}
+.referral-panel li{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#e1d5ed;padding:12px 0;border-bottom:1px solid #ffffff20}
+.referral-panel li b{color:#e5b3ff;background:#a65aff21;padding:5px 10px;border-radius:20px;font-size:13px}
+#dashboard-client .dashboard-navigation [data-section=parrainage]{min-width:84px}
+
+.referral-panel>h3,.referral-panel>[data-ref-details]>h3,.referral-panel ol,.referral-panel [data-no-credit]{padding-inline:10px}
+.ref-card p{text-wrap:pretty}
+@media(max-width:760px){
+  #dashboard-client:has(.referral-panel:not([hidden])) .dashboard-top-actions{margin-right:40px}
+}

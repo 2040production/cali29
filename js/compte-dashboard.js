@@ -63,6 +63,10 @@
                         <svg class="dashboard-nav-icon dashboard-loyalty-nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.8 2.76 5.59 6.17.9-4.46 4.35 1.05 6.14L12 16.88l-5.52 2.9 1.05-6.14L3.07 9.3l6.17-.9L12 2.8Z"/></svg>
                         <span class="dashboard-nav-label">Fidélité</span>
                     </button>
+                    <button type="button" class="dashboard-nav" data-section="parrainage">
+                        <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 6v8M15 10h8"/></svg>
+                        <span class="dashboard-nav-label">Parrainage</span>
+                    </button>
                     <button type="button" class="dashboard-nav" data-section="profil">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
                         <span class="dashboard-nav-label">Mon compte</span>
@@ -233,7 +237,7 @@
                         </article>
                         <aside class="dashboard-loyalty-rules">
                             <details><summary>Comment ça marche ?</summary>
-                                <p>Chaque carte de 10 commandes donne droit à 10 € ou 20 € de remise selon le montant cumulé. La remise s’applique automatiquement sur une commande éligible.</p>
+                                <p>Chaque carte de 10 points donne droit à 10 € ou 20 € de remise selon le montant cumulé. La remise s’applique automatiquement sur une commande éligible.</p>
                             </details>
                             <details><summary>Conditions de la remise</summary>
                                 <p>La remise ne se cumule pas avec une autre promotion. Hors Brest, le minimum de commande reste applicable après remise.</p>
@@ -241,6 +245,58 @@
                         </aside>
                     </section>
 
+                    <section class="referral-panel" data-dashboard-view="parrainage" hidden>
+                        <div data-invite hidden>
+                            <h3>Tu as reçu une invitation</h3>
+                            <p>Un seul parrain par compte. Après ta première livraison, il recevra un point sans voir tes commandes. Tu gardes tes points habituels.</p>
+                            <button type="button" data-ref="accept">Accepter le parrainage</button>
+                            <button type="button" data-ref="decline">Ignorer</button>
+                        </div>
+                        <p role="status" aria-live="polite"></p>
+                        <div data-ref-details hidden>
+                            <div class="ref-card">
+                                <svg class="ref-gift" viewBox="0 0 124 120" aria-hidden="true">
+                                    <defs>
+                                        <linearGradient id="rg-box" x2=".8" y2="1"><stop stop-color="#f8baff"/><stop offset=".35" stop-color="#ac47ff"/><stop offset="1" stop-color="#5320c9"/></linearGradient>
+                                        <linearGradient id="rg-band" x2="1" y2=".2"><stop stop-color="#f82b98"/><stop offset=".46" stop-color="#ffbada"/><stop offset="1" stop-color="#ff409c"/></linearGradient>
+                                    </defs>
+                                    <g transform="rotate(-12 62 60)" stroke-linejoin="round">
+                                        <path d="M22 51h79v43l-29 12-50-12z" fill="url(#rg-box)" stroke="#d88aff"/>
+                                        <path d="M72 106V60l29-9v43z" fill="#481899"/>
+                                        <path d="M16 40l33-10 57 12-34 13z" fill="#efbaff"/>
+                                        <path d="M16 40l56 13 34-11v17L72 71 16 57z" fill="url(#rg-box)" stroke="#efbcff"/>
+                                        <path d="M72 54v16l34-11V42z" fill="#8229cc"/>
+                                        <path d="M41 99V46l32-11 13 3-32 11v53z" fill="url(#rg-band)"/>
+                                        <path d="M86 100V49L32 36l11-3 54 12v51z" fill="#ff53a9"/>
+                                        <path d="M59 39C9 42 36-8 59 39C93-7 108 38 59 39Z" fill="none" stroke="#b1118d" stroke-width="11"/>
+                                        <path d="M59 37C9 40 36-10 59 37C93-9 108 36 59 37Z" fill="none" stroke="url(#rg-band)" stroke-width="8"/>
+                                        <circle cx="60" cy="38" r="8" fill="url(#rg-band)"/>
+                                    </g>
+                                    <path fill="#fff1ff" d="M14 9l2 9 8 2-8 2-2 9-2-9-8-2 8-2zm93 61 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM96 4l1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/>
+                                </svg>
+                                <span class="ref-tag">BONUS FIDÉLITÉ</span>
+                                <h3>Invite tes amis</h3>
+                                <p>Gagne <b>1 point</b> sur ta carte à la première livraison de chaque filleul.</p>
+                                <p data-linked hidden>Tu as déjà un parrain.</p>
+                                <button type="button" data-ref="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Générer mon lien</button>
+                                <div data-ref-link hidden>
+                                    <div class="ref-url">
+                                        <input aria-label="Lien de parrainage" type="text" readonly>
+                                        <button type="button" data-ref="copy" aria-label="Copier le lien"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg></button>
+                                    </div>
+                                    <button type="button" data-ref="share"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-5M8 13l7 5"/></svg>Partager mon lien</button>
+                                    <button type="button" data-ref="revoke">Révoquer le lien</button>
+                                </div>
+                            </div>
+                            <div class="referral-stats">
+                                <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 4a4 4 0 0 1 0 8m2 2q4 1 4 7"/></svg><strong data-ref-members>0</strong><span>Filleuls</span></div>
+                                <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z"/></svg><strong data-ref-points>0</strong><span>Points gagnés</span></div>
+                            </div>
+                            <h3>Derniers points reçus</h3>
+                            <p data-no-credit>Ton premier point apparaîtra ici.</p>
+                            <ol></ol>
+                        </div>
+                    </section>
                     <section class="dashboard-real-account" data-dashboard-view="profil" hidden>
                         <div class="dashboard-profile-slot"></div>
                         <div class="dashboard-section-title">
@@ -369,16 +425,110 @@
             }
         }
 
+        const referral = dashboard.querySelector('[data-dashboard-view="parrainage"]');
+        const findRef = selector => referral.querySelector(selector);
+        const notice = findRef('[role="status"]');
+        const link = findRef('input');
+        const invite = findRef('[data-invite]');
+        const pendingKey = 'cali29-invitation';
+        const match = location.hash.match(/^#parrain=([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i);
+        let pending = match?.[1] || '', owner = null, version = 0, currentCode = null;
+        function clearInvite(){
+            pending = ''; invite.hidden = true;
+            try { sessionStorage.removeItem(pendingKey); } catch {}
+        }
+        try {
+            if(match){
+                sessionStorage.setItem(pendingKey,JSON.stringify({code:pending,expires:Date.now()+86400000}));
+                history.replaceState(history.state,'',location.pathname+location.search);
+            } else {
+                const saved=JSON.parse(sessionStorage.getItem(pendingKey));
+                if(saved?.expires>Date.now()) pending=saved.code;
+            }
+        } catch {}
+        function resetReferral(){
+            ++version; currentCode=null; link.value='';
+            findRef('[data-ref-details]').hidden=true;
+            findRef('ol').replaceChildren(); notice.textContent='';
+            invite.hidden=!pending;
+        }
+        async function referralRequest(action='show'){
+            if(!owner)return;
+            const stamp=++version;
+            const controls=referral.querySelectorAll('button');
+            controls.forEach(b=>b.disabled=true);
+            notice.textContent='Chargement…';
+            try {
+                const {data,error}=await supabaseClient.rpc('cali29_referral',{
+                    p_action:action,p_code:action==='accept'?pending:action==='revoke'?currentCode:null
+                });
+                if(stamp!==version)return;
+                if(error)throw error;
+                if(data.linked || pending===data.code)clearInvite();
+                currentCode=data.code;
+                const url=new URL('index.html',location.href);
+                url.hash='parrain='+currentCode;
+                link.value=currentCode?url.href:'';
+                findRef('[data-ref-details]').hidden=false;
+                findRef('[data-ref-link]').hidden=!currentCode;
+                findRef('[data-ref="create"]').hidden=!!currentCode;
+                findRef('[data-ref="share"]').lastChild.textContent=navigator.share?'Partager mon lien':'Copier mon lien';
+                findRef('[data-ref-members]').textContent=data.members;
+                findRef('[data-ref-points]').textContent=data.points;
+                findRef('[data-linked]').hidden=!data.linked;
+                const historyList=findRef('ol');
+                historyList.replaceChildren();
+                for(const date of data.history){
+                    const item=document.createElement('li');
+                    const bonus=document.createElement('b');
+                    bonus.textContent='+1 point';
+                    item.append(new Date(date).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}),bonus);
+                    historyList.append(item);
+                }
+                findRef('[data-no-credit]').hidden=!!data.history.length;
+                notice.textContent=({accept:'Parrainage accepté.',create:'',revoke:'Lien révoqué.'})[action]||'';
+            } catch(error) {
+                if(stamp!==version)return;
+                const messages={self_referral:'Tu ne peux pas utiliser ton propre lien.',invalid_link:'Ce lien a été révoqué ou est invalide.',already_linked:'Ton compte a déjà un parrain.',existing_customer:'Cette invitation est réservée aux nouveaux clients.',referral_cycle:'Vous ne pouvez pas vous parrainer mutuellement.'};
+                if(Object.hasOwn(messages,error.message))clearInvite();
+                notice.textContent=messages[error.message]||'Parrainage indisponible. Réessaie dans un instant.';
+            } finally { if(stamp===version)controls.forEach(b=>b.disabled=false); }
+        }
+        referral.addEventListener('click',async event=>{
+            const action=event.target.closest('[data-ref]')?.dataset.ref;
+            if(!action)return;
+            if(action==='decline'){clearInvite();notice.textContent='Invitation ignorée.';return;}
+            if(action==='share'||action==='copy'){
+                try {
+                    if(action==='share' && navigator.share)await navigator.share({title:'Invitation CALI29',url:link.value});
+                    else {await navigator.clipboard.writeText(link.value);notice.textContent='Lien copié.';}
+                } catch(error){
+                    if(error.name!=='AbortError'){link.select();notice.textContent='Copie le lien sélectionné.';}
+                }
+                return;
+            }
+            if(action==='revoke'&&!confirm('Désactiver ce lien ? Les parrainages déjà acceptés seront conservés.'))return;
+            await referralRequest(action);
+        });
+        function referralSession(id){
+            if(owner===id)return;
+            owner=id;resetReferral();
+            if(owner && pending)afficherSection('parrainage');
+            else if(owner&&!referral.hidden)void referralRequest();
+        }
+        if(match)setTimeout(()=>document.querySelector('#ouvrir-compte, #ouvrir-compte-mobile')?.click(),0);
         if (typeof supabaseClient !== "undefined") {
             supabaseClient.auth.onAuthStateChange((_event, session) => {
                 const userId = session?.user?.id || null;
                 window.setTimeout(() => {
+                    referralSession(userId);
                     void actualiserAccesAdministration(userId);
                 }, 0);
             });
 
             supabaseClient.auth.getSession().then(({ data, error }) => {
                 if (error) throw error;
+                referralSession(data?.session?.user?.id || null);
                 return actualiserAccesAdministration(data?.session?.user?.id || null);
             }).catch((error) => {
                 console.warn("CALI29 : session admin non vérifiée.", error);
@@ -427,8 +577,8 @@
             } else {
                 const score = document.createElement("span");
                 score.textContent = `${current} / 10`;
-                count.replaceChildren("Commandes validées", score);
-                hint.textContent = `Encore ${Number(data.orders_remaining) || 10} commande${Number(data.orders_remaining) === 1 ? "" : "s"} avant votre récompense.`;
+                count.replaceChildren("Points fidélité", score);
+                hint.textContent = `Encore ${Number(data.orders_remaining) || 10} point${Number(data.orders_remaining) === 1 ? "" : "s"} avant votre récompense.`;
             }
         }
         window.addEventListener("cali29:orders-loaded", event => { void actualiserFidelite(event.detail?.user); });
@@ -473,6 +623,7 @@
                 vue.hidden = vue.dataset.dashboardView !== section;
             });
 
+            if (section === "parrainage") void referralRequest();
             if (section === "fidelite") {
                 void actualiserFidelite(window.cali29AccountChatContext?.user);
             }
@@ -490,6 +641,8 @@
                 accueil: "Tableau de bord",
                 commandes: "Mes commandes",
                 discussions: "Discussions",
+                parrainage: "Parrainage",
+                fidelite: "Fidélité",
                 snake: "Neon Snake",
                 profil: "Mon compte"
             };
