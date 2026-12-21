@@ -134,6 +134,16 @@ Deno.serve(async (request) => {
         .select("id,source_system,external_reference,assigned_driver_id,tour_id,status,order_number")
         .eq("id", id)
         .maybeSingle();
+      if (!error && !data && isAdmin) {
+        const { data: inbox, error: lookup } = await tourneo.from("cali29_confirmed_orders")
+          .select("id,external_reference,workflow_status,archived_at,customer_id")
+          .eq("id", id).maybeSingle();
+        if (lookup || !inbox) throw new Error("order_not_available");
+        const active = !inbox.archived_at && ["pending","validated"].includes(inbox.workflow_status);
+        return { id, order_number: inbox.external_reference, cali29_external_reference: inbox.external_reference,
+          status: active ? "pending" : "cancelled", assigned_driver_id: null, tour_id: null,
+          inbox: true, customer: inbox.customer_id, canOpen: active && inbox.workflow_status === "pending" };
+      }
       if (error || !data) throw new Error("order_not_available");
       if (!isAdmin && (!isDriver || data.assigned_driver_id !== user.id)) {
         throw new Error("order_not_assigned_to_user");
@@ -186,8 +196,30 @@ Deno.serve(async (request) => {
       return chat;
     };
 
+    // Resolve only admin inbox rows. Assignment owns the permanent Tourneo ID.
+    const pendingChats = async (rows: any[]) => {
+      if (!isAdmin) return [];
+      const result: any[] = [];
+      const refs = [...new Set(rows.map(r => r.external_reference).filter(Boolean))];
+      for (let i = 0; i < refs.length; i += 60) {
+        const { data, error } = await cali.from("order_chats")
+          .select("id,order_id,tourneo_order_id,tourneo_order_reference,tourneo_driver_id,driver_last_read_at,admin_last_read_at,customer_last_read_at,status,opened_at,closed_at,close_reason,orders!inner(order_number,customer_name,customer_id)")
+          .is("tourneo_order_id", null).is("deleted_at", null)
+          .in("orders.order_number", refs.slice(i, i + 60));
+        if (error) throw new Error("chat_lookup_failed");
+        for (const chat of data as any[]) {
+          const { customer_id, ...details } = chat.orders;
+          const matches = rows.filter(r => customer_id && r.customer_id === customer_id && r.external_reference === details.order_number);
+          if (matches.length === 1) result.push({ ...chat, orders: details,
+            tourneo_order_id: matches[0].id, tourneo_order_reference: details.order_number });
+        }
+      }
+      return result;
+    };
+
     if (action === "list") {
       let orders: any[] = [];
+      let pending: any[] = [];
       if (isDriver) {
         const { data: importedOrders, error: importedError } = await tourneo.from("orders")
           .select("id,external_reference,assigned_driver_id,status,order_number")
@@ -231,6 +263,14 @@ Deno.serve(async (request) => {
       if (importedResult.error || linkedResult.error) throw new Error("tourneo_orders_unavailable");
         orders = [...(importedResult.data || []), ...(linkedResult.data || [])];
       }
+      if (isAdmin) {
+        const { data: inbox, error } = await tourneo.from("cali29_confirmed_orders")
+          .select("id,external_reference,workflow_status,customer_id").is("archived_at", null)
+          .in("workflow_status", ["pending","validated"]).order("received_at", { ascending: false }).limit(300);
+        if (error) throw new Error("tourneo_orders_unavailable");
+        pending = inbox;
+        orders.push(...inbox.map(row => ({ id: row.id, order_number: row.external_reference, status: "pending" })));
+      }
       const ids = [...new Set(orders.map((order) => order.id))];
       if (!ids.length) return json({ chats: [] });
 
@@ -242,6 +282,11 @@ Deno.serve(async (request) => {
         .order("opened_at", { ascending: false });
       if (chatsError) throw new Error("chats_unavailable");
 
+      const extra = await pendingChats(pending);
+      if (extra.length) {
+        chats.push(...extra);
+        chats.sort((a,b) => Date.parse(b.opened_at) - Date.parse(a.opened_at));
+      }
       const byId = new Map((orders || []).map((order) => [order.id, order]));
       const updatedChats = await Promise.all((chats || []).map(async (chat) => {
         const order = byId.get(chat.tourneo_order_id);
@@ -272,7 +317,7 @@ Deno.serve(async (request) => {
     if (action === "open") {
       if (!isAdmin) return json({ error: "admin_required" }, 403);
       const order = await loadTourneoOrder(orderId);
-      if (!order.tour_id || !["assigned", "in_delivery", "not_delivered"].includes(order.status)) {
+      if ("inbox" in order ? !order.canOpen : !order.tour_id || !["assigned", "in_delivery", "not_delivered"].includes(order.status)) {
         return json({ error: "order_not_assigned_yet" }, 409);
       }
       if (["delivered", "cancelled"].includes(order.status)) return json({ error: "order_already_closed" }, 409);
@@ -285,18 +330,23 @@ Deno.serve(async (request) => {
         .eq("order_number", caliOrderReference)
         .maybeSingle();
       if (caliOrderError || !caliOrder?.customer_id) return json({ error: "connected_customer_required" }, 409);
+      if ("inbox" in order && order.customer !== caliOrder.customer_id)
+        return json({ error: "connected_customer_required" }, 409);
       if (caliOrder.status === "cancelled") return json({ error: "order_cancelled_in_cali29" }, 409);
 
-      const { data: existing, error: existingError } = await cali
-        .from("order_chats")
-        .select("id,status")
-        .eq("tourneo_order_id", order.id)
-        .maybeSingle();
-      if (existingError) throw new Error("chat_lookup_failed");
-      if (existing) {
+      const existingResponse = async () => {
+        const { data: existing, error } = await cali.from("order_chats")
+          .select("id,status,deleted_at,tourneo_order_id").eq("order_id", caliOrder.id).maybeSingle();
+        if (error) throw new Error("chat_lookup_failed");
+        if (!existing) return null;
+        if (existing.deleted_at) return json({ error: "chat_deleted" }, 404);
+        if (existing.tourneo_order_id && existing.tourneo_order_id !== order.id)
+          return json({ error: "chat_assignment_changed" }, 409);
         if (existing.status === "closed") return json({ error: "chat_already_closed", chat_id: existing.id }, 409);
-        return json({ chat: existing, already_open: true });
-      }
+        return json({ chat: { id: existing.id, status: existing.status }, already_open: true });
+      };
+      const prior = await existingResponse();
+      if (prior) return prior;
 
       const { data: chat, error: insertError } = await cali
         .from("order_chats")
@@ -308,17 +358,25 @@ Deno.serve(async (request) => {
         })
         .select("id,status,opened_at,closed_at,close_reason")
         .single();
+      if (insertError?.code === "23505") {
+        const concurrent = await existingResponse();
+        if (concurrent) return concurrent;
+      }
       if (insertError) throw new Error("chat_open_failed");
       return json({ chat, already_open: false });
     }
 
       if (action === "messages" || action === "read" || action === "send" || action === "send_attachment" || action === "close" || action === "delete") {
       const order = await loadTourneoOrder(orderId);
-      const { data: foundChat, error: chatError } = await cali
+      let { data: foundChat, error: chatError } = await cali
         .from("order_chats")
         .select("id,order_id,tourneo_order_id,tourneo_order_reference,tourneo_driver_id,driver_last_read_at,admin_last_read_at,customer_last_read_at,deleted_at,status,opened_at,closed_at,close_reason")
         .eq("tourneo_order_id", order.id)
         .maybeSingle();
+      if (!chatError && !foundChat && isAdmin && "inbox" in order && order.status === "pending") {
+        const matches = await pendingChats([{ id: order.id, customer_id: order.customer, external_reference: order.cali29_external_reference }]);
+        if (matches.length === 1) foundChat = matches[0];
+      }
       if (chatError || !foundChat) return json({ error: "chat_not_found" }, 404);
       if (foundChat.deleted_at) return json({ error: "chat_deleted" }, 404);
       if (action === "delete") {
