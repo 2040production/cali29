@@ -1063,3 +1063,14 @@
 @media(max-width:760px){
   #dashboard-client:has(.referral-panel:not([hidden])) .dashboard-top-actions{margin-right:40px}
 }
+
+#dashboard-client .dashboard-nav[data-section=parrainage]{position:relative}
+#dashboard-client .ref-new:not([hidden]){width:max-content;height:auto;min-width:31px;justify-content:center;display:inline-flex;align-items:center;margin-left:auto;background:#ffca66;color:#341836;border-radius:20px;padding:3px 6px;font-size:10px;font-weight:850;letter-spacing:.04em;line-height:1.15}
+#dashboard-client .ref-new[hidden]{display:none}
+@media(max-width:900px){
+ #dashboard-client .ref-new:not([hidden]){position:absolute;top:1px;left:2px;font-size:9px;padding:2px 4px;box-shadow:0 0 0 2px #18082e}
+}
+
+@media(max-width:415px){
+ #dashboard-client .dashboard-navigation:has(.ref-new:not([hidden])) .dashboard-nav:nth-child(-n+4){flex-basis:calc((100% - 73px)/4);min-width:55px;padding-inline:0}
+}

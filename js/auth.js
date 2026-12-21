@@ -701,7 +701,7 @@
         if (!chat) {
             const note = document.createElement("p");
             note.className = "cali-chat-note";
-            note.textContent = "La discussion s’ouvrira lorsque ta commande sera affectée à une tournée.";
+            note.textContent = "L’équipe peut te contacter ici avant la validation de ta commande.";
             conteneur.appendChild(note);
             return;
         }
@@ -739,7 +739,7 @@
                 .subscribe();
         }
 
-        if (chat.status === "open" && ["preparing", "shipped", "not_delivered"].includes(commande.status)) {
+        if (chat.status === "open" && ["pending", "confirmed", "preparing", "shipped", "not_delivered"].includes(commande.status)) {
             const formulaire = document.createElement("form");
             formulaire.className = "cali-chat-form";
             const saisie = document.createElement("textarea");

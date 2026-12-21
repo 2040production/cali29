@@ -592,6 +592,33 @@ function actualiserGraphiqueVentes() {
     });
 }
 
+function boutonContactClient(commande,host){
+    if(!commande.customer_id || commande.chatStatus==='closed' ||
+       !['pending','confirmed','preparing','shipped','not_delivered'].includes(commande.status))return;
+    const bouton=document.createElement('button');
+    bouton.type='button';
+    bouton.className='admin-contact-client';
+    bouton.textContent=commande.chatStatus==='open'?'Ouvrir la discussion':'Contacter le client';
+    bouton.onclick=async()=>{
+        bouton.disabled=true;
+        try{
+            const {data:id,error}=await supabaseClient.rpc('cali29_admin_contact',{p_order:commande.id});
+            if(error||!id)throw error||new Error();
+            commande.chatStatus='open';
+            bouton.textContent='Ouvrir la discussion';
+            document.querySelector('[data-admin-tab="discussions"]').click();
+            await ouvrirDiscussionAdmin(id);
+            if(chatAdminSelectionne!==id)return;
+            const detail=document.getElementById('admin-chat-detail');
+            detail.scrollIntoView({block:'start'});
+            detail.querySelector('textarea')?.focus({preventScroll:true});
+        }catch(e){
+            window.caliToast(e.message==='chat_closed'?'Cette discussion est clôturée.':'Impossible d’ouvrir la discussion. Actualise les commandes.','error');
+        }finally{bouton.disabled=false;}
+    };
+    host.appendChild(bouton);
+}
+
 function afficherCommandesRecentes() {
     const conteneur = document.getElementById("dashboard-commandes-recentes");
     if (!conteneur) return;
@@ -615,6 +642,7 @@ function afficherCommandesRecentes() {
         const date = document.createElement("small");
         date.textContent = formatDateAdmin(commande.created_at);
         infos.append(numero, client, date);
+        boutonContactClient(commande,infos);
 
         const montant = document.createElement("strong");
         montant.textContent = formatEuroAdmin(commande.total);
@@ -659,6 +687,53 @@ function afficherMeilleuresVentes() {
     });
 }
 
+const champCommande = document.getElementById("admin-order-query");
+const rechercheRapide = document.getElementById("admin-quick-order");
+const effacerCommande = document.getElementById("admin-order-clear");
+const resultatCommande = document.getElementById("admin-order-count");
+const normaliserCommande = valeur => String(valeur ?? "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+let rechercheVersion = 0, rechercheTimer, rechercheInfo = "";
+const pseudosCommandes = new Map();
+
+function filtrerCommandes(){
+    const version = ++rechercheVersion;
+    clearTimeout(rechercheTimer);
+    const texte = champCommande.value.trim().replace(/^@/,"");
+    rechercheRapide.querySelector("input").value = champCommande.value;
+    effacerCommande.hidden = !champCommande.value;
+    pseudosCommandes.clear();
+    const verifier = texte.length >= 2 && (!/\s/.test(texte) || champCommande.value.trim().startsWith("@"));
+    rechercheInfo = verifier ? " · Vérification des pseudos…" : "";
+    afficherListeCommandes();
+    if(!verifier)return;
+    rechercheTimer = setTimeout(async()=>{
+        try {
+            const {data,error} = await supabaseClient.rpc("admin_search_discount_accounts",{p_search:texte});
+            if(version!==rechercheVersion)return;
+            if(error)throw error;
+            for(const compte of data||[])pseudosCommandes.set(compte.id,compte.pseudo);
+            rechercheInfo = data?.length===20 ? " · Précisez le pseudo si nécessaire" : "";
+        } catch {
+            if(version!==rechercheVersion)return;
+            rechercheInfo = " · Recherche des pseudos indisponible";
+        }
+        afficherListeCommandes();
+    },220);
+}
+champCommande.addEventListener("input",filtrerCommandes);
+effacerCommande.addEventListener("click",()=>{
+    champCommande.value="";filtrerCommandes();champCommande.focus();
+});
+rechercheRapide.addEventListener("submit",event=>{
+    event.preventDefault();
+    champCommande.value=rechercheRapide.querySelector("input").value;
+    document.querySelector('.commandes-recentes [data-admin-tab="commandes"]').click();
+    filtrerCommandes();
+    champCommande.focus({preventScroll:true});
+    document.getElementById("commandes").scrollIntoView({block:"start"});
+});
+
 function afficherListeCommandes() {
     const conteneur = document.getElementById("liste-commandes");
     if (!conteneur) return;
@@ -666,11 +741,23 @@ function afficherListeCommandes() {
     conteneur.innerHTML = "";
 
     const seuil30Jours = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const recherche = normaliserCommande(champCommande.value);
+    const mots = recherche.split(" ");
     const commandes30Jours = commandesSupabase.filter(commande => {
         const dateCommande = Date.parse(commande.created_at);
-        return Number.isFinite(dateCommande) && dateCommande >= seuil30Jours;
+        if(!Number.isFinite(dateCommande)||dateCommande<seuil30Jours)return false;
+        if(!recherche||pseudosCommandes.has(commande.customer_id))return true;
+        const a = commande.delivery_address || {};
+        const texte = normaliserCommande([commande.customer_name,typeof a==="string"?a:a.adresse,a.codePostal,a.ville].join(" "));
+        return mots.every(mot=>texte.includes(mot));
     });
 
+    const nb = commandes30Jours.length;
+    resultatCommande.textContent = recherche ? String(nb)+" résultat"+(nb>1?"s":"")+" sur 30 jours"+rechercheInfo : "";
+    if (!nb && recherche) {
+        if(!rechercheInfo)afficherMessageAdmin(conteneur,"Aucune correspondance. Essaie une ville, une rue ou un pseudo.");
+        return;
+    }
     if (!commandes30Jours.length) {
         afficherMessageAdmin(conteneur, "Aucune commande enregistrée sur les 30 derniers jours.");
         return;
@@ -722,9 +809,12 @@ function afficherListeCommandes() {
             clientName.textContent = commande.customer_name || "Client";
             const clientStatus = document.createElement("small");
             clientStatus.textContent = commande.customer_id ? "Compte connecté" : "Commande invitée";
+            const pseudo = pseudosCommandes.get(commande.customer_id);
+            if(pseudo && pseudo!==commande.customer_name)clientStatus.textContent="@"+pseudo;
             clientInfo.append(clientName, clientStatus);
             if (commande.customer_phone) { const phone=document.createElement("small"); phone.textContent=commande.customer_phone; clientInfo.appendChild(phone); }
             tdClient.appendChild(clientInfo);
+            boutonContactClient(commande,tdClient);
 
             const tdDate = document.createElement("td");
             tdDate.textContent = formatDateAdmin(commande.created_at);
@@ -736,7 +826,7 @@ function afficherListeCommandes() {
             tdStatut.appendChild(statutLecture);
 
             const tdPaiement = document.createElement("td");
-            tdPaiement.textContent = commande.payment_status || "—";
+            tdPaiement.textContent = ({pending:"En attente",paid:"Payé",refunded:"Remboursé",failed:"Échec"})[commande.payment_status] || commande.payment_status || "—";
 
             const tdTotal = document.createElement("td");
             tdTotal.textContent = formatEuroAdmin(commande.total);
@@ -764,7 +854,7 @@ function afficherListeCommandes() {
             const delivery = document.createElement("small");
             delivery.className = "cali-order-delivery-info";
             delivery.textContent = [
-                [adresse.adresse, adresse.codePostal, adresse.ville].filter(Boolean).join(", ") || "Adresse de livraison indisponible",
+                [typeof adresse==="string"?adresse:adresse.adresse, adresse.codePostal, adresse.ville].filter(Boolean).join(", ") || "Adresse de livraison indisponible",
                 adresse.heureSouhaitee ? `Heure souhaitée : ${adresse.heureSouhaitee}` : ""
             ].filter(Boolean).join(" · ");
             tdRecap.appendChild(delivery);
@@ -773,8 +863,6 @@ function afficherListeCommandes() {
                 chat.className = "cali-order-chat-info";
                 chat.textContent = `Discussion ${commande.chatStatus === "open" ? "ouverte" : "clôturée"}${commande.chatUnread ? ` · ${commande.chatUnread} non lu${commande.chatUnread > 1 ? "s" : ""}` : ""}`;
                 tdRecap.appendChild(chat);
-            } else if (commande.customer_id) {
-                const noChat = document.createElement("small"); noChat.className="cali-order-chat-info"; noChat.textContent="Discussion après affectation à un livreur"; tdRecap.appendChild(noChat);
             }
 
             const tdAction = document.createElement("td");
@@ -789,6 +877,10 @@ function afficherListeCommandes() {
         return wrapper;
     }
 
+    if(recherche){
+        conteneur.appendChild(creerTableCommandes(commandes30Jours));
+        return;
+    }
     const commandesRecentes = commandes30Jours.slice(0, 5);
     const commandesPlusAnciennes = commandes30Jours.slice(5);
     conteneur.appendChild(creerTableCommandes(commandesRecentes));
@@ -1653,7 +1745,7 @@ async function chargerDiscussionsAdmin() {
     if (error) { host.textContent = "Impossible de charger les discussions."; console.error("Discussions CALI29", error); return; }
     const chats = data || [];
     host.replaceChildren();
-    if (!chats.length) { host.textContent = "Aucune discussion. Elles s’ouvrent après validation d’une commande client authentifié."; return; }
+    if (!chats.length) { host.textContent = "Ouvre une discussion depuis la commande du client."; return; }
     const messageResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat => chat.id));
     const messages = messageResult.data || [];
     let totalUnread = 0;
@@ -1749,12 +1841,14 @@ async function ouvrirDiscussionAdmin(chatId) {
 }
 
 async function afficherDiscussionAdmin(chat) {
+    const chatIdAttendu = chatAdminSelectionne;
     const host = document.getElementById("admin-chat-detail");
     if (!host || !chatAdminSelectionne) return;
     if (!chat) {
         const { data, error } = await supabaseClient.from("order_chats")
             .select("id,order_id,status,close_reason,orders!inner(order_number,customer_name,status,shop_id)")
             .eq("id", chatAdminSelectionne).eq("orders.shop_id", CALI29_SHOP_ID).maybeSingle();
+        if (chatAdminSelectionne !== chatIdAttendu) return;
         if (error || !data) { host.textContent = "Discussion inaccessible."; return; }
         chat = data;
     }
@@ -1762,6 +1856,7 @@ async function afficherDiscussionAdmin(chat) {
     const { data: messages, error } = await supabaseClient.from("order_chat_messages")
         .select("id,sender_role,sender_id,sender_name,body,created_at,attachment_path").eq("chat_id", chat.id)
         .order("created_at", { ascending: true }).limit(500);
+    if (chatAdminSelectionne !== chat.id) return;
     host.replaceChildren();
     if (error) { host.textContent = "Impossible de charger les messages."; return; }
     const header = document.createElement("header"); header.className = "cali-chat-admin-header";

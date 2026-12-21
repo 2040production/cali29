@@ -1869,3 +1869,65 @@ tbody tr:last-child td {
 
 .promo-accounts{width:100%;display:grid;gap:10px;padding:12px;border-top:1px solid var(--bordure)}.promo-accounts>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.promo-accounts button{flex:0 1 auto}
 .cali-loyalty-admin{margin-top:12px}.cali-loyalty-search-label{display:grid;gap:7px;margin:12px 0;color:var(--texte-secondaire);font-weight:700}.cali-loyalty-search-label input{min-height:44px;padding:11px 12px;color:var(--blanc);background:#100d1d;border:1px solid var(--bordure);border-radius:11px;font:500 14px Manrope,sans-serif}.cali-loyalty-admin #cali-loyalty-customer-results:empty{display:none}.cali-loyalty-admin #cali-loyalty-customer-results button{justify-self:start}.cali-loyalty-admin #cali-loyalty-credit-form{padding:14px;border:1px solid rgba(177,72,255,.25);border-radius:13px;background:linear-gradient(125deg,rgba(86,35,119,.18),rgba(16,13,29,.7))}.cali-loyalty-admin #cali-loyalty-credit-form[hidden]{display:none}
+
+/* Recherche et lecture des commandes dans le dashboard admin */
+.order-finder{display:flex;align-items:center;gap:6px;max-width:560px;padding:4px 5px 4px 14px;background:#100c20;border:1px solid #554268;border-radius:15px}
+#admin-quick-order{margin:0 0 20px}
+.order-finder:focus-within{border-color:#c995ff;box-shadow:0 0 0 3px #a855f721}
+.order-finder input{flex:1;min-width:0;height:44px;background:transparent;color:#fff;font:inherit;font-size:16px;border:0;outline:none}
+.order-finder input::placeholder{color:#c3b9d1}
+.order-finder button{width:44px;height:44px;display:grid;place-items:center;cursor:pointer;background:#7133b6;color:white;border:0;border-radius:11px;font-size:24px}
+.order-finder button[hidden]{display:none}
+.order-finder svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+#admin-order-query::-webkit-search-cancel-button{display:none}
+#admin-order-clear{background:#332343}
+#admin-order-count{margin:10px 0 14px;color:#d4c6e7;font-size:14px;line-height:1.5}
+@media(max-width:700px){
+ .admin-main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+ .admin-page:is(.dashboard,.admin-commandes) .admin-header{margin-bottom:14px;gap:8px}
+ .admin-page.dashboard .dashboard-header-actions{display:none}
+ .admin-page.dashboard .dashboard-card-header h3,.admin-page.dashboard [data-dashboard-disclosure]>.dashboard-disclosure-summary h3{font-size:15px;line-height:1.3}
+ .admin-page.dashboard .dashboard-card-header p,.admin-page.dashboard .admin-header p,.admin-commandes .dashboard-card-header p{font-size:13px;line-height:1.45}
+ .admin-page.dashboard .dashboard-card{min-width:0}
+ .admin-page.dashboard .dashboard-total{font-size:clamp(18px,5.4vw,25px);overflow-wrap:anywhere}
+ .admin-page.dashboard .dashboard-filtres select,.admin-page.dashboard .dashboard-link{min-height:44px;font-size:16px}
+ .admin-page.dashboard .dashboard-link{display:inline-flex;align-items:center}
+ .admin-page.dashboard .admin-commande-recente{gap:8px;overflow-wrap:anywhere}
+ .admin-page.dashboard .admin-commande-recente>strong{flex-shrink:0}
+ .admin-commandes>.dashboard-card{padding:12px}
+ #liste-commandes :is(.table-responsive,table,tbody){display:block;width:100%;min-width:0;max-width:100%;overflow:visible}
+ #liste-commandes thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #liste-commandes tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px 8px;padding:14px;margin:12px 0;background:#100d1d;border:1px solid #443452;border-radius:15px}
+ #liste-commandes tbody td{display:block;min-width:0;grid-column:1/-1;padding:0;border:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere;white-space:normal;color:#e3ddf0;text-align:left}
+ #liste-commandes tbody td:first-child{grid-area:1/1;font-weight:700;color:#d7acff}
+ #liste-commandes tbody td:nth-child(6){grid-area:1/2;font-size:16px;font-weight:750;color:white}
+ #liste-commandes tbody td:nth-child(2) strong{font-size:17px;color:white}
+ #liste-commandes tbody td:nth-child(5)::before{content:'Paiement · '}
+ #liste-commandes tbody td:nth-child(7){border-top:1px solid #392e4a;padding-top:10px}
+ #liste-commandes .admin-recapitulatif-articles{min-width:0;white-space:normal;padding-left:16px;font-size:14px}
+ #liste-commandes tbody td small,#liste-commandes tbody td:last-child{display:block;min-width:0;font-size:13px;line-height:1.5;color:#c5bcd4;white-space:normal}
+ #liste-commandes .admin-order-status{min-width:0;max-width:100%;font-size:13px;white-space:normal}
+ #liste-commandes tbody td .cali-order-delivery-info{color:#f5eaff;font-size:15px;margin-top:10px}
+ #liste-commandes summary{min-height:48px;line-height:1.45;font-size:14px}
+}
+
+@media(max-width:700px){
+ .admin-sidebar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:12px 64px 12px 14px}
+ .admin-logo,.admin-sidebar-footer{margin:0;padding:0;border:none}
+ .admin-logo h1{font-size:23px}
+ .admin-logo p{font-size:9px;letter-spacing:1.6px}
+ .admin-sidebar-footer a{display:flex;align-items:center;min-height:44px;font-size:13px}
+ .admin-page.dashboard .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-page.dashboard .dashboard-grid .dashboard-card{padding:12px}
+ .admin-page.dashboard .dashboard-grid .dashboard-card-header{font-size:13px;gap:5px;margin-bottom:8px;min-height:32px}
+ .admin-page.dashboard .dashboard-grid .dashboard-card-header>span:first-child{font-size:13px;line-height:1.3}
+ .admin-page.dashboard .dashboard-grid .dashboard-card-icon{height:27px;width:27px;flex-shrink:0;font-size:14px}
+ .admin-page.dashboard .dashboard-grid .dashboard-card p{font-size:12px;line-height:1.4}
+ .admin-page.dashboard .dashboard-grid .dashboard-total{white-space:normal;line-height:1.25}
+ .admin-bottom-link,.admin-bottom-more-toggle{font-size:clamp(8px,2.45vw,11px);padding-inline:0;letter-spacing:-.15px}
+ #liste-commandes tbody td:nth-child(5){color:#c5bcd4;font-size:13px}
+}
+
+.admin-contact-client{display:block;width:fit-content;max-width:100%;margin-top:10px;padding:10px 14px;min-height:44px;background:#7133b6;color:white;border:1px solid #ac75ef;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;line-height:1.35;white-space:normal}
+.admin-contact-client:disabled{opacity:.6}
+#admin-chat-detail{scroll-margin:12px;padding-bottom:90px}

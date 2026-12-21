@@ -66,6 +66,7 @@
                     <button type="button" class="dashboard-nav" data-section="parrainage">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 6v8M15 10h8"/></svg>
                         <span class="dashboard-nav-label">Parrainage</span>
+                        <span class="ref-new" hidden>NEW</span>
                     </button>
                     <button type="button" class="dashboard-nav" data-section="profil">
                         <svg class="dashboard-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
@@ -510,9 +511,25 @@
             if(action==='revoke'&&!confirm('Désactiver ce lien ? Les parrainages déjà acceptés seront conservés.'))return;
             await referralRequest(action);
         });
+        const badgeParrainage = dashboard.querySelector('.ref-new');
+        const ouvertures = new Set();
+        function actualiserBadgeParrainage(){
+            badgeParrainage.hidden=true;
+            if(!owner)return;
+            const key='cali29.parrainage.vu.'+owner;
+            const ouvert=!referral.hidden && !modal.hidden && !espace.hidden;
+            if(ouvert)ouvertures.add(owner);
+            try {
+                if(ouvert)localStorage.setItem(key,'1');
+                if(localStorage.getItem(key)==='1')ouvertures.add(owner);
+            } catch {}
+            badgeParrainage.hidden=ouvertures.has(owner);
+        }
+        const visibiliteParrainage=new MutationObserver(actualiserBadgeParrainage);
+        for(const node of [modal,espace,referral])visibiliteParrainage.observe(node,{attributes:true,attributeFilter:['hidden']});
         function referralSession(id){
             if(owner===id)return;
-            owner=id;resetReferral();
+            owner=id;resetReferral();actualiserBadgeParrainage();
             if(owner && pending)afficherSection('parrainage');
             else if(owner&&!referral.hidden)void referralRequest();
         }
@@ -749,7 +766,7 @@
             }
             if (!chats?.length) {
                 setUnreadBadge(0);
-                const note=document.createElement("p"); note.className="dashboard-discussions-empty"; note.textContent="Aucune discussion pour le moment. Une discussion privée apparaîtra après validation d’une commande."; discussionsSlot.appendChild(note); return;
+                const note=document.createElement("p"); note.className="dashboard-discussions-empty"; note.textContent="Aucune discussion pour le moment. L’équipe peut te contacter ici dès ta commande."; discussionsSlot.appendChild(note); return;
             }
             const messagesResult = await supabaseClient.from("order_chat_messages").select("chat_id,sender_role,created_at").in("chat_id", chats.map(chat=>chat.id));
             const messages = messagesResult.data || [];
