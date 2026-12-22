@@ -323,11 +323,9 @@ async function ouvrirOrderPopup() {
     }
 
     const session = await recupererSessionClient();
-    if (!session?.user) {
-        window.caliToast("Connecte-toi à ton compte client pour continuer.", "info");
-        document.getElementById("ouvrir-compte")?.click();
-        return;
-    }
+    caliGuest.reset();
+    if (!session?.user && !(await caliGuest.choose())) return;
+    if (session?.user) sessionStorage.removeItem("cali29.pendingGuest");
 
     coordonneesLivraison = null;
     commandeEnregistree = null;
@@ -353,7 +351,7 @@ async function ouvrirOrderPopup() {
 
     document.body.style.overflow = "hidden";
 
-    await chargerAdresseClientConnecte();
+    if(session?.user) await chargerAdresseClientConnecte();
 }
 
 
@@ -653,7 +651,11 @@ async function enregistrerEtConfirmerCommande() {
         if (orderSuccessMessage) orderSuccessMessage.textContent =
             "Votre commande a été enregistrée et transmise à notre équipe.";
         const chatInfo = document.getElementById("order-chat-followup");
-        if (chatInfo) chatInfo.hidden = !session?.user;
+        if (session?.user && chatInfo) {
+            chatInfo.hidden=false;
+            chatInfo.textContent="Après validation par l’équipe, une discussion sera disponible dans votre espace client.";
+        }
+        if (!session?.user) caliGuest.saved();
         if (orderSuccessCopyFeedback) orderSuccessCopyFeedback.textContent = "";
         if (deliveryForm) deliveryForm.hidden = true;
         if (orderSummary) orderSummary.hidden = true;
@@ -718,6 +720,11 @@ async function enregistrerCommandeServeur(session) {
         codePromo: typeof codePromoActif !== "undefined" ? codePromoActif : ""
         ,loyaltyMilestone: palierFideliteCheckout
     };
+    if (caliGuest.confirmed === Boolean(session?.user)) throw new Error("Ta session a changé. Rouvre le panier pour continuer.");
+    if (!session?.user) {
+        body.guestToken=caliGuest.key();
+        body.loyaltyMilestone=null;
+    }
     const options = { body };
     if (session?.access_token) options.headers = { Authorization: `Bearer ${session.access_token}` };
     const { data, error } = await supabaseClient.functions.invoke(ORDER_FUNCTION, options);
@@ -779,3 +786,149 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+
+// Le suivi invité reste indépendant de la session Supabase du compte.
+const caliGuest=(()=>{
+ const prefix='cali29.guest.v1.',pending='cali29.pendingGuest';
+ let confirmed=false;
+ function dialog(title){
+  const d=document.createElement('dialog');
+  d.className='cg-sheet';d.setAttribute('aria-labelledby',title);
+  d.innerHTML='<button class="cg-x" type="button" aria-label="Fermer">×</button><div class="cg-inner"></div>';
+  d.querySelector('button').onclick=()=>d.close();
+  d.onclick=ev=>{if(ev.target===d)d.close();};
+  document.body.append(d);
+  d.addEventListener('close',()=>d.remove(),{once:true});
+  return d;
+ }
+ function choose(){
+  confirmed=false;
+  return new Promise(resolve=>{
+   const d=dialog('cg-title'),box=d.querySelector('.cg-inner');
+   const account=view=>{
+    d.close();
+    (document.getElementById('ouvrir-compte')||document.getElementById('ouvrir-compte-mobile'))?.click();
+    setTimeout(()=>document.querySelector('.compte-onglet[data-vue="'+view+'"]')?.click(),0);
+   };
+   d.addEventListener('close',()=>resolve(confirmed),{once:true});
+   const start=()=>{
+    box.innerHTML=`<span class="cg-kicker">CALI29 · MON PANIER</span>
+    <h2 id="cg-title">Comment continuer ?</h2>
+    <p>Connecte-toi pour profiter de tes avantages ou passe commande en invité.</p>
+    <button class="cg-main" data-login>Me connecter</button>
+    <button class="cg-alt" data-join>Créer mon compte</button>
+    <button class="cg-link" data-next>Continuer en tant qu’invité →</button>`;
+    box.querySelector('[data-login]').onclick=()=>account('connexion');
+    box.querySelector('[data-join]').onclick=()=>account('inscription');
+    box.querySelector('[data-next]').onclick=warning;
+   };
+   function warning(){
+    box.innerHTML=`<span class="cg-kicker">MODE INVITÉ</span>
+    <h2 id="cg-title" tabindex="-1">Continuer sans compte ?</h2>
+    <p>Tu peux commander, copier ton récapitulatif et discuter avec l’équipe.</p>
+    <div class="cg-perks"><strong>Sans compte, tu ne bénéficies pas de ces avantages</strong>
+    <ul><li>Points et récompenses fidélité</li><li>Participation aux concours</li><li>Parrainage et historique des commandes</li></ul></div>
+    <p id="cg-info">Retrouve la discussion dans <b>Mon panier</b> sur ce navigateur jusqu’à la livraison ou l’annulation. Aucun point ne sera ajouté après coup.</p>
+    <button class="cg-main" data-join>Créer mon compte</button>
+    <button class="cg-alt" data-confirm aria-describedby="cg-info">Je confirme, continuer en invité</button>
+    <button class="cg-link" data-back>Retour</button>`;
+    box.querySelector('h2').focus();
+    box.querySelector('[data-join]').onclick=()=>account('inscription');
+    box.querySelector('[data-confirm]').onclick=()=>{
+     try{localStorage.setItem(prefix+'test','1');localStorage.removeItem(prefix+'test');}
+     catch{window.caliToast('Autorise le stockage sur cet appareil pour retrouver ta discussion.');return;}
+     confirmed=true;d.close();
+    };
+    box.querySelector('[data-back]').onclick=()=>{start();box.querySelector('[data-next]').focus();};
+   }
+   start();d.showModal();
+  });
+ }
+ function key(){
+  if(!confirmed)throw Error('Confirme le mode invité pour continuer.');
+  let value=sessionStorage.getItem(pending);
+  if(!value){value=crypto.randomUUID()+crypto.randomUUID();sessionStorage.setItem(pending,value);}
+  return value;
+ }
+ const status={pending:'En attente',confirmed:'Confirmée',preparing:'En préparation',shipped:'En livraison',not_delivered:'Livraison à reprendre'};
+ const tracked=new Map();
+ function track(token){
+  if(tracked.has(token))return tracked.get(token);
+  const btn=document.createElement('button');
+  btn.className='cg-track';btn.type='button';btn.hidden=true;
+  const root=document.getElementById('panier-vide')||document.querySelector('main');
+  root.before(btn);
+  let popup=null,last='',busy=false,reading=false,expired=false;
+  const query=async(body=null)=>{
+   const {data,error}=await supabaseClient.rpc('cali29_guest_chat',{p_token:token,p_body:body});
+   if(error)throw error;
+   return data;
+  };
+  function expire(){
+   expired=true;clearInterval(timer);tracked.delete(token);localStorage.removeItem(prefix+token);
+   btn.remove();
+   if(popup?.open)popup.querySelector('.cg-inner').innerHTML='<h2 id="cg-chat-title">Suivi terminé</h2><p>La session invitée a expiré.</p>';
+  }
+  async function check(){
+   if(reading||expired||busy)return;
+   reading=true;
+   try{
+    const data=await query();
+    if(!data?.active){expire();return;}
+    btn.hidden=false;btn.textContent=data.reference+' · '+(status[data.status]||'En cours')+' · Discussion';
+    if(!popup?.open)return;
+    const box=popup.querySelector('.cg-inner'),log=box.querySelector('[role=log]');
+    box.querySelector('h2').textContent=data.reference;
+    box.querySelector('small').textContent=(status[data.status]||'En cours')+(data.open?'':' · Discussion fermée');
+    box.querySelector('form').hidden=!data.open;
+    const messages=data.messages||[],marker=messages.at(-1)?.id||'empty';
+    if(last===marker)return;
+    const follow=!last||log.scrollHeight-log.scrollTop-log.clientHeight<60;
+    last=marker;log.replaceChildren();
+    if(!messages.length)log.textContent='Écris ici pour contacter l’équipe.';
+    for(const m of messages){
+     const p=document.createElement('p'),label=document.createElement('strong');
+     label.textContent=({customer:'Moi',driver:'Livreur',admin:'Équipe',system:'CALI29'})[m.role]||'Équipe';
+     p.append(label,document.createElement('br'),document.createTextNode(m.body||'Pièce jointe'));
+     if(m.role==='customer')p.className='cg-mine';
+     log.append(p);
+    }
+    if(follow)log.scrollTop=log.scrollHeight;
+   }catch{
+    if(popup?.open)popup.querySelector('small').textContent='Connexion interrompue · nouvelle tentative automatique';
+   }finally{reading=false;}
+  }
+  btn.onclick=()=>{
+   if(expired||popup?.open)return;
+   popup=dialog('cg-chat-title');last='';
+   popup.querySelector('.cg-inner').innerHTML=`<span class="cg-kicker">SUIVI INVITÉ</span><h2 id="cg-chat-title">Ma commande</h2>
+   <small>Actualisation…</small><div class="cg-log" role="log"></div><form hidden><label>Ton message<textarea maxlength="1000" required rows="2"></textarea></label>
+   <button class="cg-main">Envoyer</button><span role="alert"></span></form>`;
+   const form=popup.querySelector('form'),input=form.querySelector('textarea');
+   form.onsubmit=async ev=>{
+    ev.preventDefault();const body=input.value.trim();if(!body||busy||expired)return;
+    busy=true;input.disabled=true;form.querySelector('button').disabled=true;form.querySelector('span').textContent='';
+    try{const data=await query(body);if(!data?.active)return expire();if(data.sent)input.value='';else form.querySelector('span').textContent='Message non envoyé.';}
+    catch{form.querySelector('span').textContent='Envoi non confirmé. Vérifie la discussion avant de réessayer.';}
+    finally{busy=false;input.disabled=false;form.querySelector('button').disabled=false;void check();}
+   };
+   popup.showModal();void check();
+  };
+  const timer=setInterval(()=>{if(!document.hidden)void check();},7000);
+  tracked.set(token,btn);void check();return btn;
+ }
+ function saved(){
+  const token=key();
+  localStorage.setItem(prefix+token,'active');sessionStorage.removeItem(pending);confirmed=false;
+  const btn=track(token),info=document.getElementById('order-chat-followup');
+  if(info){
+   info.hidden=false;info.textContent='Suivi disponible dans Mon panier sur ce navigateur, jusqu’à la fin de la commande.';
+   const open=document.createElement('button');open.type='button';open.className='cg-alt';open.textContent='Ouvrir la discussion';
+   open.onclick=()=>{fermerOrderPopup();btn.click();};info.append(open);
+  }
+ }
+ document.addEventListener('DOMContentLoaded',()=>{
+  try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix)&&k.length===prefix.length+72)track(k.slice(prefix.length));}catch{}
+ });
+ return {choose,key,saved,reset(){confirmed=false;},get confirmed(){return confirmed;}};
+})();

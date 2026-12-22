@@ -593,7 +593,7 @@ function actualiserGraphiqueVentes() {
 }
 
 function boutonContactClient(commande,host){
-    if(!commande.customer_id || commande.chatStatus==='closed' ||
+    if((!commande.customer_id && !commande.guestChatId) || commande.chatStatus==='closed' ||
        !['pending','confirmed','preparing','shipped','not_delivered'].includes(commande.status))return;
     const bouton=document.createElement('button');
     bouton.type='button';
@@ -602,7 +602,7 @@ function boutonContactClient(commande,host){
     bouton.onclick=async()=>{
         bouton.disabled=true;
         try{
-            const {data:id,error}=await supabaseClient.rpc('cali29_admin_contact',{p_order:commande.id});
+            const {data:id,error}=commande.guestChatId?{data:commande.guestChatId}:await supabaseClient.rpc('cali29_admin_contact',{p_order:commande.id});
             if(error||!id)throw error||new Error();
             commande.chatStatus='open';
             bouton.textContent='Ouvrir la discussion';
@@ -1096,6 +1096,7 @@ async function chargerCommandesSupabase() {
                     const chat = chats.find(item => item.order_id === order.id);
                     if (!chat) return;
                     order.chatStatus = chat.status;
+                    if(!order.customer_id && chat.status==='open') order.guestChatId=chat.id;
                     order.chatUnread = (chatMessages || []).filter(message => message.chat_id === chat.id && message.sender_role === "customer" && (!chat.admin_last_read_at || message.created_at > chat.admin_last_read_at)).length;
                 });
             }

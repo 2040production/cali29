@@ -82,9 +82,12 @@ Deno.serve(async (req) => {
       }
       user = authData.user;
     }
-    if (!user) {
-      return response({ success: false, error: "Connecte-toi à ton compte client pour passer commande." }, 401);
+    const body = await req.json();
+    const guestToken = typeof body.guestToken === 'string' ? body.guestToken : '';
+    if (!user && !/^[a-f0-9-]{72}$/.test(guestToken)) {
+      return response({success:false,error:'Confirme le mode invité pour continuer.'},401);
     }
+    if (user && guestToken) return response({success:false,error:'Session modifiée. Rouvre le panier.'},409);
 
     let profil: any = null;
     if (user) {
@@ -95,8 +98,7 @@ Deno.serve(async (req) => {
       profil = data;
     }
 
-    // 3. Lire les données envoyées par le panier
-    const body = await req.json();
+    // 3. Vérifier les données du panier
 
     const items = body.items;
     const livraison = body.livraison;
@@ -146,8 +148,13 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (existingOrderError) throw new Error(`Impossible de vérifier une commande déjà enregistrée : ${existingOrderError.message}`);
     if (existingOrder) {
-      if (existingOrder.customer_id && existingOrder.customer_id !== user?.id) {
+      if (existingOrder.customer_id !== (user?.id || null)) {
         return response({ success: false, error: "Cette commande appartient à un autre compte." }, 403);
+      }
+      if (!user) {
+        const {data:session,error:sessionError}=await supabase.rpc('cali29_guest_chat',{p_token:guestToken,p_body:null});
+        if(sessionError||!session?.active||session.reference!==existingOrder.order_number)
+          return response({success:false,error:'Accès invité terminé.'},403);
       }
       const { data: existingItems, error: existingItemsError } = await supabase
         .from("order_items")
@@ -170,7 +177,7 @@ Deno.serve(async (req) => {
     const nomClient = [profil?.first_name, profil?.last_name].filter(Boolean).join(" ").trim()
       || profil?.pseudo
       || user?.email?.split("@")[0]
-      || "Client";
+      || (user ? "Client" : "Invité");
     const telephoneClient = String(profil?.phone || "").trim() || null;
     if (nomClient.length > 160 || (telephoneClient && telephoneClient.length > 40)) {
       return response({ success: false, error: "Les informations du profil client sont invalides." }, 400);
@@ -345,6 +352,7 @@ Deno.serve(async (req) => {
         return response({ success: false, error: "Code promo invalide ou expiré." }, 400);
       }
       if (promo.restricted_to_accounts) {
+        if(!user)return response({success:false,error:'Ce code nécessite un compte.'},403);
         const { data: assignment, error: assignmentError } = await supabase.from("cali29_discount_accounts")
           .select("user_id").eq("code_id", promo.id).eq("user_id", user.id).maybeSingle();
         if (assignmentError || !assignment) return response({ success: false, error: "Ce code n’est pas attribué à ton compte." }, 403);
@@ -388,9 +396,7 @@ Deno.serve(async (req) => {
     };
 
     // 9. Enregistrer la commande et ses lignes en une transaction SQL
-    const { data: resultat, error: insertionError } = await supabase.rpc(
-      "enregistrer_commande_cali29_v2",
-      {
+    const params = {
         p_idempotency_key: idempotencyKey,
         p_customer_id: user?.id || null,
         p_customer_name: nomClient,
@@ -405,8 +411,10 @@ Deno.serve(async (req) => {
         p_total: total,
         p_items: lignesCommande,
         p_loyalty_milestone: loyaltyMilestone,
-      }
-    );
+    };
+    const {data:resultat,error:insertionError}=user
+      ? await supabase.rpc("enregistrer_commande_cali29_v2",params)
+      : await supabase.rpc("cali_guest_create",{p_token:guestToken,p_args:params});
 
     if (insertionError) {
       console.error("ERREUR ENREGISTREMENT COMMANDE :", insertionError);
