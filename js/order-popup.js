@@ -38,6 +38,7 @@ let commandeEnCours = false;
 let commandeEnregistree = null;
 let cleIdempotenceCheckout = sessionStorage.getItem("cali29CheckoutKey") || "";
 let recapitulatifEnregistre = "";
+let snakeCredit = 0;
 let remiseFideliteCheckout = 0;
 let palierFideliteCheckout = null;
 
@@ -229,6 +230,7 @@ function afficherRecapitulatifPopup() {
         }
     }
 
+    if (snakeCredit) ajouterLigneRecapitulatif("Crédit Neon Snake", "-" + formatOrderPrice(snakeCredit), "order-popup-promo");
     if (remiseFideliteCheckout > 0) ajouterLigneRecapitulatif("Récompense fidélité", "-" + formatOrderPrice(remiseFideliteCheckout), "order-popup-promo");
 
     const texteLivraison =
@@ -238,7 +240,7 @@ function afficherRecapitulatifPopup() {
 
     ajouterLigneRecapitulatif("Livraison", texteLivraison);
 
-    orderTotal.textContent = formatOrderPrice(Math.max(0, details.total - remiseFideliteCheckout));
+    orderTotal.textContent = formatOrderPrice(Math.max(0, details.total - remiseFideliteCheckout - snakeCredit));
 
     if (coordonneesLivraison) {
         ajouterTitreRecapitulatif("COORDONNÉES DE LIVRAISON");
@@ -500,7 +502,18 @@ async function validerLivraison(event) {
         return !villes.length || villes.some(v => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() === ville);
     });
     const sessionFidelite = await recupererSessionClient().catch(() => null);
-    if (sessionFidelite?.user && !promoVariante && !detailsFidelite?.codePromo && !(Number(detailsFidelite?.montantReductionOffres) > 0)) {
+    snakeCredit = 0;
+    if (sessionFidelite?.user && detailsFidelite) {
+        const {data,error} = await supabaseClient.rpc('snake_dec26_credit', {
+            p_subtotal: Number((detailsFidelite.total-detailsFidelite.fraisLivraison).toFixed(2))
+        });
+        if (error && Date.now() >= Date.parse('2026-12-31T23:00:00Z')) {
+            window.caliToast('Crédit Neon Snake indisponible. Réessaie dans un instant.', 'error');
+            return;
+        }
+        snakeCredit = Number(data || 0);
+    }
+    if (!snakeCredit && sessionFidelite?.user && !promoVariante && !detailsFidelite?.codePromo && !(Number(detailsFidelite?.montantReductionOffres) > 0)) {
         const {data:fid,error:fidError}=await supabaseClient.rpc("customer_loyalty_quote", {p_subtotal: detailsFidelite.sousTotal});
         if (!fidError && fid?.eligible_next_order && fid.available_reward_milestone) {
             const montantFidelite = Number(fid.reward_amount_cents) / 100;
@@ -718,7 +731,7 @@ async function enregistrerCommandeServeur(session) {
         livraison: coordonneesLivraison,
         idempotencyKey: obtenirCleIdempotenceCheckout(),
         codePromo: typeof codePromoActif !== "undefined" ? codePromoActif : ""
-        ,loyaltyMilestone: palierFideliteCheckout
+        ,loyaltyMilestone: palierFideliteCheckout, snakeCredit
     };
     if (caliGuest.confirmed === Boolean(session?.user)) throw new Error("Ta session a changé. Rouvre le panier pour continuer.");
     if (!session?.user) {

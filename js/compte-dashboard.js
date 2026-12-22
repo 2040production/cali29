@@ -337,7 +337,7 @@
                           </div>
                         </div>
                         <div id="snakeRankPanel" class="snake-board-panel" role="tabpanel" aria-labelledby="snakeRankTab" hidden>
-                          <h4>Classement général</h4><ol id="snakeRanking"><li>Chargement…</li></ol>
+                          <a href="apercu-podium-snake.html" style="display:block;text-align:center;padding:14px;border:1px solid #c99af6;border-radius:16px;background:#32134e;color:#ffe4a3;font-weight:800;margin:12px 0">Podium et récompenses · Neon Snake</a><h4>Classement général</h4><ol id="snakeRanking"><li>Chargement…</li></ol>
                         </div>
                     </section>
 

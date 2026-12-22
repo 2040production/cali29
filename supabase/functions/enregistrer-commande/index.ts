@@ -365,11 +365,21 @@ Deno.serve(async (req) => {
         : arrondir(Math.min(sousTotal, Number(promo.discount_value)));
     }
 
+    let snakeCredit = 0;
+    if (user && Date.now() >= Date.parse("2026-12-31T23:00:00Z")) {
+      const quote = await supabase.rpc("snake_dec26_check", {
+        p_uid: user.id, p_subtotal: arrondir(sousTotal - reduction)
+      });
+      if (quote.error) throw new Error("Vérification du crédit Neon Snake indisponible.");
+      snakeCredit = Number(quote.data);
+      if (body.snakeCredit != null && Number(body.snakeCredit) !== snakeCredit)
+        return response({success:false,error:"Crédit Neon Snake modifié. Rouvre le récapitulatif."},409);
+    }
     // A loyalty reward is automatic on every tenth validated order, but never
     // stacks with a code or a product promotion. The SQL wrapper reserves it
     // in the same transaction as the order.
     let loyaltyMilestone: number | null = null;
-    if (!codePromo && !promoProduitAppliquee && user) {
+    if (!snakeCredit && !codePromo && !promoProduitAppliquee && user) {
       const { data: loyalty, error: loyaltyError } = await supabase.rpc("_cali29_loyalty_quote", { p_user_id: user.id, p_subtotal: sousTotal });
       if (loyaltyError) throw new Error(`Impossible de vérifier la fidélité : ${loyaltyError.message}`);
       if (loyalty?.eligible_next_order && loyalty.available_reward_milestone) {
@@ -381,6 +391,7 @@ Deno.serve(async (req) => {
       return response({ success: false, error: `Après remise, le minimum de commande à ${livraison.ville} n’est plus atteint (${minimum} €).` }, 400);
     }
 
+    reduction = arrondir(reduction + snakeCredit);
     const total = Math.max(
       0,
       arrondir(sousTotal - reduction + fraisLivraison)
@@ -412,7 +423,9 @@ Deno.serve(async (req) => {
         p_items: lignesCommande,
         p_loyalty_milestone: loyaltyMilestone,
     };
-    const {data:resultat,error:insertionError}=user
+    const {data:resultat,error:insertionError}=snakeCredit
+      ? await supabase.rpc("snake_dec26_checkout",{p_args:params,p_credit:snakeCredit})
+      : user
       ? await supabase.rpc("enregistrer_commande_cali29_v2",params)
       : await supabase.rpc("cali_guest_create",{p_token:guestToken,p_args:params});
 
