@@ -48,7 +48,7 @@
   function schedule() {
     clearTimeout(timer);
     if (!gate?.getClientRects().length && !document.hidden)
-      timer=setTimeout(()=>show(1-active),3500);
+      timer=setTimeout(()=>show(1-active),7000);
   }
   function show(index) {
     active=index;
