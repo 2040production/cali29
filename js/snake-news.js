@@ -37,38 +37,27 @@
           <a href="${url}">Voir le podium et les lots <span aria-hidden="true">→</span></a>
         </div>
       </section>
-    </div>
-    <div class="news-controls">
-      <button type="button" aria-pressed="true">Neon Snake</button>
-      <button type="button" aria-pressed="false">Royal Purple Ice</button>
-      <button type="button" class="news-pause"></button>
     </div>`;
   hero.before(wrap);
   const stage = wrap.firstElementChild, snake = stage.firstElementChild;
   stage.append(hero);
-  const buttons = [...wrap.querySelectorAll('button')], pause = buttons[2];
-  let active=0, timer, start, paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let active=0, timer, start;
   const gate = document.getElementById('ecran-acces');
   const observer = new MutationObserver(schedule);
   if (gate) observer.observe(gate,{attributes:true,attributeFilter:['style','class','hidden']});
   function schedule() {
     clearTimeout(timer);
-    pause.textContent = paused ? '▶' : 'Ⅱ';
-    pause.setAttribute('aria-label',paused?'Reprendre le défilement':'Mettre en pause');
-    if (!paused && !gate?.getClientRects().length && !document.hidden && !stage.contains(document.activeElement))
-      timer=setTimeout(()=>show(1-active),7500);
+    if (!gate?.getClientRects().length && !document.hidden)
+      timer=setTimeout(()=>show(1-active),3500);
   }
   function show(index) {
     active=index;
-    [snake,hero].forEach((el,i)=>{
+    [hero,snake].forEach((el,i)=>{
       el.inert=i!==index;
       el.setAttribute('aria-hidden',String(i!==index));
-      buttons[i].setAttribute('aria-pressed',String(i===index));
     });
     schedule();
   }
-  buttons.slice(0,2).forEach((b,i)=>b.onclick=()=>show(i));
-  pause.onclick=()=>{paused=!paused;schedule()};
   stage.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null;clearTimeout(timer)}, {passive:true});
   stage.addEventListener('touchend',e=>{
     const p=e.changedTouches[0];
@@ -77,8 +66,6 @@
     start=null;
   },{passive:true});
   stage.addEventListener('touchcancel',schedule);
-  stage.addEventListener('focusin',()=>clearTimeout(timer));
-  stage.addEventListener('focusout',()=>queueMicrotask(schedule));
   document.addEventListener('visibilitychange',schedule);
   show(0);
   stop=()=>{

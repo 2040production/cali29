@@ -14,12 +14,8 @@
 .news-copy em{color:#ffda87}
 .news-copy p{max-width:415px;margin:16px 0 24px;color:#f1e9fa;font-size:clamp(16px,1.5vw,21px);line-height:1.55}
 .news-copy strong{color:#ffe09f}
-.news-copy a,.news-controls button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;text-decoration:none}
+.news-copy a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;cursor:pointer;text-decoration:none}
 .news-copy a{gap:12px;background:linear-gradient(110deg,#ffdf94,#ffa960);border-radius:28px;min-height:54px;padding:12px 26px;color:#260927;font:bold 16px Manrope,sans-serif}
-.news-controls{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 4px 12px;border-bottom:1px solid #4f2369}
-.news-controls button{min-height:44px;padding:8px clamp(8px,2.4vw,20px);border:1px solid transparent;border-radius:24px;color:#d9cce6;background:transparent;font:700 clamp(12px,3.3vw,15px) Manrope,sans-serif}
-.news-controls button[aria-pressed=true]{color:white;border-color:#945ab4;background:#32184b}
-.news-controls .news-pause{width:44px;padding:0;border-color:#523560}
 .news-rotator :focus-visible{outline:3px solid #ffdc97;outline-offset:2px}
 @media(min-width:769px) and (max-width:1100px){
 .header{padding-inline:2%;gap:10px}.header .navigation-desktop{gap:10px}.header .lien-navigation{font-size:13px}.header .header-actions{gap:6px}.header .logo{font-size:20px}
