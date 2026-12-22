@@ -805,6 +805,7 @@ const caliGuest=(()=>{
   confirmed=false;
   return new Promise(resolve=>{
    const d=dialog('cg-title'),box=d.querySelector('.cg-inner');
+   d.classList.add('cg-choice');
    const account=view=>{
     d.close();
     (document.getElementById('ouvrir-compte')||document.getElementById('ouvrir-compte-mobile'))?.click();
@@ -825,14 +826,13 @@ const caliGuest=(()=>{
    function warning(){
     box.innerHTML=`<span class="cg-kicker">MODE INVITÉ</span>
     <h2 id="cg-title" tabindex="-1">Continuer sans compte ?</h2>
-    <p>Tu peux commander, copier ton récapitulatif et discuter avec l’équipe.</p>
-    <div class="cg-perks"><strong>Sans compte, tu ne bénéficies pas de ces avantages</strong>
-    <ul><li>Points et récompenses fidélité</li><li>Participation aux concours</li><li>Parrainage et historique des commandes</li></ul></div>
-    <p id="cg-info">Retrouve la discussion dans <b>Mon panier</b> sur ce navigateur jusqu’à la livraison ou l’annulation. Aucun point ne sera ajouté après coup.</p>
+    <div class="cg-perks" id="cg-benefits"><strong>Avantages réservés aux membres</strong>
+    <ul><li>Points et récompenses fidélité</li><li>Concours et parrainage</li><li>Historique des commandes</li></ul></div>
+    <p id="cg-info">Aucun point ne pourra être ajouté plus tard. La discussion reste dans <b>Mon panier</b> sur ce navigateur jusqu’à la livraison, au refus ou à l’annulation.</p>
     <button class="cg-main" data-join>Créer mon compte</button>
-    <button class="cg-alt" data-confirm aria-describedby="cg-info">Je confirme, continuer en invité</button>
+    <button class="cg-alt" data-confirm aria-describedby="cg-benefits cg-info">Je confirme le mode invité</button>
     <button class="cg-link" data-back>Retour</button>`;
-    box.querySelector('h2').focus();
+    box.scrollTop=0;box.querySelector('h2').focus({preventScroll:true});
     box.querySelector('[data-join]').onclick=()=>account('inscription');
     box.querySelector('[data-confirm]').onclick=()=>{
      try{localStorage.setItem(prefix+'test','1');localStorage.removeItem(prefix+'test');}
