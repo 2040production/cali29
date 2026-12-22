@@ -58,9 +58,8 @@
     if (!paused && !gate?.getClientRects().length && !document.hidden && !stage.contains(document.activeElement))
       timer=setTimeout(()=>show(1-active),7500);
   }
-  function show(index,manual=false) {
+  function show(index) {
     active=index;
-    if(manual) paused=true;
     [snake,hero].forEach((el,i)=>{
       el.inert=i!==index;
       el.setAttribute('aria-hidden',String(i!==index));
@@ -68,12 +67,12 @@
     });
     schedule();
   }
-  buttons.slice(0,2).forEach((b,i)=>b.onclick=()=>show(i,true));
+  buttons.slice(0,2).forEach((b,i)=>b.onclick=()=>show(i));
   pause.onclick=()=>{paused=!paused;schedule()};
   stage.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null;clearTimeout(timer)}, {passive:true});
   stage.addEventListener('touchend',e=>{
     const p=e.changedTouches[0];
-    if(start && Math.abs(start.clientX-p.clientX)>45 && Math.abs(start.clientY-p.clientY)<40) show(1-active,true);
+    if(start && Math.abs(start.clientX-p.clientX)>45 && Math.abs(start.clientY-p.clientY)<40) show(1-active);
     else schedule();
     start=null;
   },{passive:true});
