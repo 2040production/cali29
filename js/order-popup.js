@@ -738,6 +738,12 @@ async function enregistrerCommandeServeur(session) {
         body.guestToken=caliGuest.key();
         body.loyaltyMilestone=null;
     }
+    const access=await supabaseClient.rpc('cali_checkout_access',{
+        p_street:body.livraison.adresse,p_zip:body.livraison.codePostal
+    });
+    if(access.error?.message==='cali_account_disabled'||access.data===false)
+        throw new Error('Commande indisponible pour non-respect des règles du service. Contactez l’équipe si vous pensez qu’il s’agit d’une erreur.');
+    if(access.error)throw new Error('Vérification de la livraison indisponible. Réessayez dans un instant.');
     const options = { body };
     if (session?.access_token) options.headers = { Authorization: `Bearer ${session.access_token}` };
     const { data, error } = await supabaseClient.functions.invoke(ORDER_FUNCTION, options);

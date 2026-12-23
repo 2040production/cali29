@@ -1931,3 +1931,13 @@ tbody tr:last-child td {
 .admin-contact-client{display:block;width:fit-content;max-width:100%;margin-top:10px;padding:10px 14px;min-height:44px;background:#7133b6;color:white;border:1px solid #ac75ef;border-radius:12px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;line-height:1.35;white-space:normal}
 .admin-contact-client:disabled{opacity:.6}
 #admin-chat-detail{scroll-margin:12px;padding-bottom:90px}
+
+#access-panel{margin-bottom:16px}
+#access-panel summary{cursor:pointer;font-weight:700;line-height:1.55;padding-block:10px}
+#access-panel label,#access-panel form,#access-results,#access-list{display:grid;gap:8px;min-width:0;margin-block:12px}
+#access-panel input,.access-button{box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid #66517a;border-radius:12px;color:#fff;background:#191327;font-size:16px;width:100%;min-width:0}
+#access-panel form{border-block:1px solid #483958;padding-bottom:16px}
+#access-panel .access-button,#liste-commandes .access-button{display:block;color:#ffcedc;background:#361831;border:1px solid #9a5276;font-size:14px;font-weight:650;cursor:pointer;white-space:normal;overflow-wrap:anywhere;margin-top:6px}
+#access-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #483958;overflow-wrap:anywhere}
+#access-list>div .access-button{width:auto;flex-shrink:0;color:#ccfff1;background:#12342d;border-color:#417e6e}
+#access-panel:not([open])>:not(summary){display:none}

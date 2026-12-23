@@ -858,6 +858,14 @@ function afficherListeCommandes() {
                 adresse.heureSouhaitee ? `Heure souhaitée : ${adresse.heureSouhaitee}` : ""
             ].filter(Boolean).join(" · ");
             tdRecap.appendChild(delivery);
+            const controls=document.createElement('details');
+            const title=document.createElement('summary');
+            title.textContent='Gérer les accès';
+            title.style.cssText='cursor:pointer;padding:12px 0';
+            controls.append(title);
+            if(commande.customer_id)controls.append(accessButton('Désactiver le compte',()=>disableCustomer(commande.customer_id,pseudo||commande.customer_name)));
+            if(adresse.adresse&&adresse.codePostal)controls.append(accessButton('Bloquer cette adresse',()=>blockAddress(adresse.adresse,adresse.codePostal)));
+            if(controls.children.length>1)tdRecap.append(controls);
             if (commande.chatStatus) {
                 const chat = document.createElement("small");
                 chat.className = "cali-order-chat-info";
@@ -2324,3 +2332,69 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 });
+
+
+// Restrictions are enforced by Supabase, including guest checkout.
+const accessPanel=document.getElementById('access-panel');
+const accessList=document.getElementById('access-list');
+const accessStatus=document.getElementById('access-status');
+function accessButton(label,action){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='access-button';
+    button.textContent=label;
+    button.onclick=action;
+    return button;
+}
+let accessBusy=false;
+async function manageAccess(args={}){
+    if(accessBusy)return;
+    accessBusy=true;
+    accessStatus.textContent='Vérification…';
+    try{
+        const {data,error}=await supabaseClient.rpc('cali_admin_restrictions',args);
+        if(error)throw error;
+        accessList.replaceChildren();
+        for(const row of data){
+            const item=document.createElement('div');
+            const name=document.createElement('span');
+            name.textContent=(row.account?'Compte · @':'Adresse · ')+row.label;
+            const action=row.account?'Réactiver':'Débloquer';
+            item.append(name,accessButton(action,()=>{
+                if(confirm(action+' '+row.label+' ?'))manageAccess({p_action:'remove',p_id:row.id});
+            }));
+            accessList.append(item);
+        }
+        accessStatus.textContent=data.length?data.length+' restriction(s) active(s)':'Aucune restriction active';
+        if(args.p_action)window.caliToast?.('Restrictions mises à jour.','success');
+    }catch(error){
+        accessStatus.textContent=error.message==='protected_account'?'Compte protégé.':'Vérification impossible. Actualise la liste.';
+        window.caliToast?.(accessStatus.textContent,'error');
+    }finally{accessBusy=false;}
+}
+function disableCustomer(id,name){
+    if(confirm('Désactiver le compte de '+name+' ? Son accès à CALI29 sera suspendu jusqu’à réactivation.'))manageAccess({p_action:'account',p_id:id});
+}
+function blockAddress(street,zip){
+    if(confirm('Bloquer les commandes au '+street+', '+zip+' pour tous les clients, y compris les invités ?'))manageAccess({p_action:'address',p_street:street,p_zip:zip});
+}
+accessPanel.addEventListener('toggle',()=>{if(accessPanel.open)manageAccess();});
+document.getElementById('access-address').onsubmit=event=>{
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget);
+    blockAddress(fields.get('street').trim(),fields.get('zip').trim());
+};
+let accessQuery=0,accessTimer;
+document.getElementById('access-search').oninput=event=>{
+    const term=event.target.value.trim(),query=++accessQuery;
+    const results=document.getElementById('access-results');
+    results.replaceChildren();
+    clearTimeout(accessTimer);
+    if(term.length<2)return;
+    accessTimer=setTimeout(async()=>{
+        const {data,error}=await supabaseClient.rpc('admin_search_discount_accounts',{p_search:term});
+        if(query!==accessQuery)return;
+        if(error||!data?.length){results.textContent=error?'Recherche indisponible.':'Aucun compte trouvé.';return;}
+        for(const user of data)results.append(accessButton('Désactiver @'+user.pseudo,()=>disableCustomer(user.id,'@'+user.pseudo)));
+    },300);
+};

@@ -10,7 +10,7 @@
 
     <link rel="icon" type="image/x-icon" href="../assets/images/cali29-favicon.ico?v=1">
 
-    <link rel="stylesheet" href="admin.css?v=20261221-contact">
+    <link rel="stylesheet" href="admin.css?v=20261222-access">
     <link rel="stylesheet" href="../css/ui-feedback.css?v=20261211-1">
 <link rel="stylesheet" href="../css/role-bell.css?v=1"><script src="../js/role-bell.js?v=20261216-app-badge-1" defer></script><script src="bell-admin.js?v=20261216-receipts-1" defer></script><link rel="stylesheet" href="../css/chat-receipts.css?v=2"><script src="../js/chat-receipts.js?v=2" defer></script><script src="../js/web-push-config.js?v=1" defer></script><script src="../js/web-push.js?v=3" defer></script></head>
 
@@ -435,6 +435,18 @@
 
                 </header>
 
+                <details class="dashboard-card" id="access-panel">
+                    <summary>Comptes et adresses bloqués</summary>
+                    <label>Rechercher un compte<input type="search" id="access-search" placeholder="Pseudo du client" autocomplete="off"></label>
+                    <div id="access-results"></div>
+                    <form id="access-address">
+                        <label>Adresse de livraison<input required name="street" placeholder="Numéro et rue" maxlength="240" minlength="3"></label>
+                        <label>Code postal<input required name="zip" placeholder="29200" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"></label>
+                        <button class="access-button" type="submit">Bloquer cette adresse</button>
+                    </form>
+                    <p id="access-status" role="status"></p>
+                    <div id="access-list"></div>
+                </details>
                 <section class="dashboard-card">
 
                     <div class="dashboard-card-header">
@@ -769,7 +781,7 @@
     <script src="../js/Supabase/client.js?v=20261211-case-fix-1"></script>
 
     <script src="../js/chat-media.js?v=20261212-chat-media-1"></script>
-    <script src="admin.js?v=20261222-guest"></script>
+    <script src="admin.js?v=20261222-access"></script>
 
 
     <!-- NAVIGATION ENTRE LES ONGLETS -->

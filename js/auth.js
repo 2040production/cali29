@@ -11,6 +11,7 @@
     window.__caliAuthInitialized = true;
 
     const INSCRIPTION_FUNCTION = "auth-pseudo";
+    const suspension='Votre accès à CALI29 a été suspendu pour non-respect des règles du service. Si vous pensez qu’il s’agit d’une erreur, contactez l’équipe.';
     const CONNEXION_FUNCTION = "connexion-pseudo";
 
     const $ = (selector) => document.querySelector(selector);
@@ -119,6 +120,13 @@
             .maybeSingle();
 
         if (error) {
+            if(error.message==='cali_account_disabled'){
+                await supabaseClient.auth.signOut({scope:'local'});
+                ouvrirModal();
+                changerVue('connexion');
+                afficherMessage(suspension);
+                return null;
+            }
             console.error("CALI29 Auth - lecture profil :", error);
 
             afficherMessage(
@@ -941,7 +949,12 @@
 
         const profil = await chargerProfil(user);
 
+        if(!profil)return;
         afficherProfil(profil, user);
+        if(profil.delivery_address&&profil.postal_code){
+            const check=await supabaseClient.rpc('cali_checkout_access',{p_street:profil.delivery_address,p_zip:profil.postal_code});
+            if(check.data===false)window.caliToast?.('Les livraisons à votre adresse enregistrée sont suspendues pour non-respect des règles du service.','error');
+        }
         await chargerHistorique(user);
     }
 
@@ -1016,6 +1029,15 @@
             throw new Error("La session reçue est incomplète.");
         }
 
+        // Check the issued token before storing it or displaying customer data.
+        const check=await fetch(SUPABASE_URL+'/rest/v1/rpc/cali_access_guard',{
+            method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+access_token,'Content-Type':'application/json'},body:'{}'
+        });
+        if(!check.ok){
+            const problem=await check.json().catch(()=>({}));
+            if(problem.message==='cali_account_disabled')throw new Error(suspension);
+            throw new Error('Vérification du compte indisponible. Réessayez dans un instant.');
+        }
         const { error } = await supabaseClient.auth.setSession({
             access_token,
             refresh_token
