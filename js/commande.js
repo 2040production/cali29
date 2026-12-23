@@ -131,7 +131,7 @@ function chargerConfigurationCommande() {
       try {
         if (typeof supabaseClient === "undefined") throw new Error("Client Supabase indisponible.");
         const [settingsResult, methodsResult, zonesResult] = await Promise.all([
-            supabaseClient.from("shop_settings").select("settings").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").maybeSingle(),
+            supabaseClient.rpc("cali_delivery_minimums"),
             supabaseClient.from("delivery_methods").select("name,fee,free_from").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").eq("active", true),
             supabaseClient.from("delivery_zones").select("city,surcharge").eq("shop_id", "5a2d6373-8f06-4fb9-ac90-a87d237a8cbc").eq("active", true)
         ]);
