@@ -231,7 +231,7 @@
                             <div><span class="dashboard-eyebrow">VOTRE COMPTE</span><h3>Ma fidélité</h3></div>
                         </div>
                         <article class="dashboard-loyalty-card" aria-live="polite">
-                            <div class="loyalty-pass" role="img" aria-label="CALI29 fidélité, 10 € de remise après 10 commandes"></div>
+                            <div class="loyalty-pass" role="img" aria-label="CALI29 fidélité, 10 € de remise après 10 commandes"><span class="loyalty-holder"></span></div>
                             <strong class="dashboard-loyalty-count" data-loyalty-count>Chargement…</strong>
                             <div class="dashboard-loyalty-progress-track" role="progressbar" aria-label="Progression vers la prochaine récompense" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><span data-loyalty-progress-bar></span></div>
                             <small class="dashboard-loyalty-hint" data-loyalty-hint>Les commandes livrées sont prises en compte.</small>
@@ -567,7 +567,7 @@
             const pass = loyaltyView.querySelector(".loyalty-pass");
             function showReward(amount) {
                 pass.dataset.amount = String(amount);
-                pass.setAttribute("aria-label", `CALI29 fidélité, ${amount} € de remise après 10 commandes`);
+                actualiserTitulaire();
             }
             showReward(10);
             if (!user?.id || typeof supabaseClient === "undefined") {
@@ -802,7 +802,21 @@
         window.addEventListener("cali29:orders-loaded", event => { void chargerDiscussionsCompte(event.detail); });
         if (window.cali29AccountChatContext) void chargerDiscussionsCompte(window.cali29AccountChatContext);
 
+        function actualiserTitulaire() {
+            const pass = $(".loyalty-pass", dashboard);
+            const holder = pass?.querySelector(".loyalty-holder");
+            if (!holder) return;
+            const name = $("#compte-pseudo-connecte", dashboard)?.textContent.trim() || "";
+            if (holder.textContent !== name) {
+                holder.textContent = name;
+                holder.style.fontSize = Math.min(4.5, 96 / Math.max(1, Array.from(name.toUpperCase()).length)) + "cqi";
+            }
+            const label = `CALI29 fidélité, ${name ? name + ", " : ""}${pass.dataset.amount || 10} € de remise après 10 commandes`;
+            if (pass.getAttribute("aria-label") !== label) pass.setAttribute("aria-label", label);
+        }
+
         function actualiserIndicateurs() {
+            actualiserTitulaire();
             // L'observateur porte sur `espace`, qui contient aussi le dashboard.
             // Ne réécrire que les valeurs différentes évite de générer en boucle
             // de nouvelles mutations à chaque passage de l'observateur.

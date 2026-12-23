@@ -1074,3 +1074,20 @@
 @media(max-width:415px){
  #dashboard-client .dashboard-navigation:has(.ref-new:not([hidden])) .dashboard-nav:nth-child(-n+4){flex-basis:calc((100% - 73px)/4);min-width:55px;padding-inline:0}
 }
+
+#dashboard-client .loyalty-holder {
+    position:absolute; left:6%; top:18.8%; transform:translateY(-50%);
+    max-width:76%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    font:700 4.5cqi/1.2 Consolas,"Courier New",monospace;
+    text-transform:uppercase; letter-spacing:.14em; color:#664080;
+    filter:drop-shadow(-.45px -.65px .2px #fff) drop-shadow(.6px .9px .3px #35124e) drop-shadow(.8px 1.3px 1px #42165766);
+}
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+    #dashboard-client .loyalty-holder {
+        background:linear-gradient(175deg,#fff 6%,#ecdafa 24%,#9775af 48%,#694484 56%,#e0c3f6 84%,#fff);
+        -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    }
+}
+@media (forced-colors:active) {
+    #dashboard-client .loyalty-holder { -webkit-text-fill-color:CanvasText; filter:none }
+}
