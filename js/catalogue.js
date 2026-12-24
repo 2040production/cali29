@@ -84,6 +84,7 @@ async function obtenirCatalogue() {
             .select(`
                 id,
                 legacy_id,
+                sold_out,
                 name,
                 slug,
                 description,
@@ -140,6 +141,7 @@ async function obtenirCatalogue() {
             id: produit.legacy_id || produit.id,
 
             uuid: produit.id,
+            epuise: produit.sold_out === true,
 
             nom: produit.name,
 
@@ -200,7 +202,7 @@ window.cataloguePret = obtenirCatalogue()
 ========================================== */
 
 function creerCarteProduit(produit) {
-    const promotions = (produit.tarifs || []).filter(tarif => tarif.enPromo);
+    const promotions = produit.epuise ? [] : (produit.tarifs || []).filter(tarif => tarif.enPromo);
     const offres = promotions.map(tarif =>
         `${echapperHTML(tarif.grammage)} g à ${formaterPrixCatalogue(tarif.prix)}`
     ).join(" · ");
@@ -230,7 +232,7 @@ function creerCarteProduit(produit) {
                 ${offres ? `<p class="catalogue-promo-badge">PROMO · ${offres}</p>` : ""}
 
                 <div class="prix-produit">
-                    ${obtenirPrixAfficheCatalogue(produit)}
+                    ${produit.epuise ? '<strong class="catalogue-promo-badge">Épuisé</strong>' : obtenirPrixAfficheCatalogue(produit)}
                 </div>
 
             </a>
@@ -263,7 +265,7 @@ async function afficherCatalogue() {
 
         const produitsAffiches = categorie === "promotions"
             ? catalogue.filter(produit =>
-                (produit.tarifs || []).some(tarif => tarif.enPromo)
+                !produit.epuise && (produit.tarifs || []).some(tarif => tarif.enPromo)
             )
             : categorie
                 ? catalogue.filter(produit => produit.categorie === categorie)

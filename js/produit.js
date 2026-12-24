@@ -118,6 +118,15 @@ document.addEventListener("DOMContentLoaded", async () => {
            PRIX DÉGRESSIFS
         ====================================== */
 
+        if (produitSelectionne.epuise) {
+            if (prixProduit) prixProduit.textContent = "Épuisé";
+            const bouton = document.getElementById("ajouter-produit-panier");
+            bouton.disabled = true;
+            bouton.textContent = "Épuisé · temporairement indisponible";
+            bouton.style.cssText = "background:#382941;color:#fff;cursor:not-allowed;white-space:normal;opacity:1";
+            for (const element of document.querySelectorAll('#bloc-grammage,#infos-tarifs,.fiche-produit-quantite')) element.hidden = true;
+            return;
+        }
         const tarifs = Array.isArray(produitSelectionne.tarifs)
             ? [...produitSelectionne.tarifs].sort(
                 (a, b) => a.grammage - b.grammage

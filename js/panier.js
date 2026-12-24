@@ -99,6 +99,14 @@ function synchroniserPrixPanier() {
             // Si le produit a des volumes définis, une ligne sans volume valide
             // ne doit pas rester dans le panier (anciens ajouts incorrects).
             if (!produit) return article;
+            if (produit.epuise) {
+                const zone = document.querySelector('main') || document.body;
+                const note = document.createElement('p');
+                note.setAttribute('role','status');
+                note.textContent = produit.nom + ' est épuisé et a été retiré du panier.';
+                zone.prepend(note);
+                return null;
+            }
 
             const tarifs = Array.isArray(produit.tarifs)
                 ? produit.tarifs
@@ -153,7 +161,7 @@ function ajouterAuPanier(
 ) {
     const produit = obtenirProduitPanier(idProduit);
 
-    if (!produit) {
+    if (!produit || produit.epuise) {
         console.error("Produit introuvable :", idProduit);
         return false;
     }
@@ -574,7 +582,7 @@ async function recommanderCommande(anciensArticles) {
     anciensArticles.forEach(article => {
         const produit = trouverProduitAncienneCommande(article);
 
-        if (!produit) {
+        if (!produit || produit.epuise) {
             indisponibles.push(article.product_name || "Produit inconnu");
             return;
         }
