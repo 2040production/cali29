@@ -262,3 +262,13 @@
         height: calc(var(--cali-visual-height, 100dvh) - 188px - env(safe-area-inset-top));
     }
 }
+
+.cali-faq-log > * {flex-shrink:0}
+.cali-faq-message p {font-size:15px; overflow-wrap:anywhere}
+.cali-faq-suggestions button {min-height:44px;font-size:14px;white-space:normal;max-width:100%}
+.cali-faq-form input {font-size:16px;min-width:0}
+.cali-faq-log {min-height:0;overscroll-behavior:contain}
+@media(max-width:600px){
+ .cali-faq-widget .cali-faq-panel {bottom:max(8px,env(safe-area-inset-bottom));height:min(640px,calc(var(--cali-visual-height,100dvh) - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:0}
+ .cali-faq-panel .cali-faq-close {min-width:44px;min-height:44px}
+}

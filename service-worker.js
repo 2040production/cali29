@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cali29-pwa-v32-dispo';
+const CACHE_NAME = 'cali29-pwa-v33-guide55';
 const APP_SHELL = [
   './index.html',
   './js/compte-dashboard.js?v=20261221-contact',

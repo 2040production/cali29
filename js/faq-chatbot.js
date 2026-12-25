@@ -29,30 +29,47 @@
     };
   }
 
+  const topics = [
+    ["Modifier ou annuler", /annul|modifi|rectifi|corrig|tromp|erreur.*(adresse|commande)|chang.*(adresse|heure|commande)/, "Ouvre Mon compte → Commandes et retrouve la référence. Écris à l’équipe dans la discussion de la commande si elle est ouverte, sinon sur Telegram. Indique la correction souhaitée et attends la confirmation avant de refaire une commande. La FAQ ne modifie rien."],
+    ["Suivre ma commande", /suiv|ou (est|en est)|statut|discuss|messag|contact|photo|livreur|retard|joindre|chat\b/, "Avec un compte, ouvre Commandes et sélectionne ta commande. Tu peux aussi retrouver les échanges dans Discussions. Si le chat est ouvert, utilise Ajouter une photo puis Envoyer.\n\nEn invité, retourne dans Mon panier sur le même navigateur. Si la discussion est indisponible, contacte l’équipe sur Telegram avec ta référence."],
+    ["Commander en invité", /invite\b|invitee\b|sans compte|sans (me )?(connecter|inscri)/, "Dans le panier, choisis Continuer en tant qu’invité puis confirme le mode invité. Renseigne ton adresse et l’heure souhaitée. À la fin, copie le récapitulatif pour Telegram.\n\nLe suivi reste dans Mon panier sur ce navigateur jusqu’à la livraison, au refus ou à l’annulation. Pas d’historique, de concours, de parrainage ni de points, même après création d’un compte."],
+    ["Parrainage", /parrain|filleul|filleule|inviter un ami/, "Ouvre Mon compte → Parrainage. Crée ton lien puis copie-le et partage-le. Ton filleul doit accepter l’invitation sur son compte. Il ne peut avoir qu’un parrain.\n\nChaque commande livrée de ton filleul te rapporte 1 point. Il conserve ses propres points et tu ne vois pas ses commandes."],
+    ["Points et remises", /fidel|point|tampon|remise|recompens/, "Consulte Mon compte → Fidélité. Les points sont crédités après livraison. Une carte de 10 points donne une remise de 10 € ou 20 € selon le montant cumulé.\n\nLa remise s’applique automatiquement sur une commande éligible. Elle ne se cumule pas avec une autre promotion. Hors Brest, le minimum doit encore être atteint après remise."],
+    ["Finaliser une commande", /recap|telegram|copi|passer (une |ma )?commande|comment commander|finalis/, "Dans Mon panier, vérifie les quantités, puis saisis ton adresse, le code postal, la ville et l’heure souhaitée. Vérifie le total avant de confirmer.\n\nÀ la fin, appuie sur Copier mon récapitulatif, ouvre Telegram et colle le texte dans la conversation avec l’équipe. Copier le texte ne l’envoie pas."],
+    ["Produits épuisés", /rupture|epuise|disponibilite|en stock/, "Vérifie la fiche du produit et les quantités proposées. Si le produit est épuisé, retire-le du panier. La FAQ ne réserve pas de stock et ne peut pas annoncer une date de retour."],
+    ["Promotions", /promo|reduction/, "Consulte la rubrique Promotions, puis vérifie la quantité concernée et le total dans Mon panier. Une promotion ne se cumule pas avec une remise fidélité."],
+    ["Concours", /concours|snake|podium/, "Connecte-toi puis ouvre Neon Snake dans ton compte. Consulte les règles et les dates de l’événement affiché avant de participer. Le mode invité ne donne pas accès aux concours."]
+  ];
   function answerFor(question) {
     const q = normaliser(question);
-    if (/frais|prix.*livraison|livraison.*combien|tarif.*livraison/.test(q)) {
-      if (delivery.rulesUnavailable || !delivery.methods.length || !delivery.zones.length) return "Je ne peux pas lire les frais de livraison configurés en ce moment. Réessaie plus tard ou contacte l’équipe.";
-      const method = delivery.methods.find(item => /domicile|livraison/i.test(item.name || "")) || delivery.methods[0];
-      const labels = delivery.zones.map(zone => `${zone.city || "Autres zones"} : ${Number(method.fee || 0) + Number(zone.surcharge || 0)} €${method.free_from ? ` (offerts dès ${method.free_from} €)` : ""}`);
-      return `Les frais actuellement configurés sont : ${labels.join(" · ")}.`;
+    if (/impossible de verifier|frais.*(erreur|bloqu)|bloqu.*livraison/.test(q)) return "Vérifie la ville et le code postal, puis réessaie. Si le blocage persiste, contacte l’équipe avec le message affiché. Ne partage pas ton adresse dans la FAQ.";
+    if (/minimum|minimale|montant mini/.test(q)) {
+      if(delivery.minimumsUnavailable||!delivery.minimums)return "Minimum indisponible. Vérifie le montant dans Mon panier après avoir saisi la ville et le code postal.";
+      const rules=Object.entries(delivery.minimums).filter(([,v])=>v!=null&&Number.isFinite(Number(v)));
+      const match=rules.filter(([city])=>city!=='default'&&(' '+q+' ').includes(' '+normaliser(city)+' '));
+      return rules.length?"Minimum de commande\n"+(match.length?match:rules).map(([city,v])=>(city==='default'?'Autres villes':city)+' · '+v+' €').join('\n'):"Vérifie le minimum dans Mon panier.";
     }
-    if (/minimum|commande minimale|montant minimum/.test(q)) {
-      if (delivery.minimumsUnavailable || !delivery.minimums) return "Je ne peux pas lire le minimum de commande configuré en ce moment. Réessaie plus tard ou contacte l’équipe.";
-      const rules = delivery.minimums;
-      const labels = Object.entries(rules).map(([city, amount]) => `${city === "default" ? "Autres villes" : city} : ${amount} €`);
-      return labels.length ? `Les minimums configurés sont : ${labels.join(" · ")}.` : "Aucun minimum de commande n’est actuellement indiqué dans les paramètres consultables.";
+    if (/frais|prix.*livraison|tarif.*livraison|combien.*livraison|livraison.*combien.*euro/.test(q)) {
+      const method=delivery.methods.find(m=>/domicile|livraison/i.test(m.name||""))||delivery.methods[0];
+      const hint="Saisis ta ville et ton code postal dans Mon panier pour vérifier le total avant validation.";
+      if(!method||delivery.rulesUnavailable||!delivery.zones.length)return hint;
+      const match=delivery.zones.filter(z=>z.city&&(' '+q+' ').includes(' '+normaliser(z.city)+' '));
+      return "Frais indicatifs hors remises\n"+(match.length?match:delivery.zones).map(z=>(z.city||"Autres zones")+" · "+(Number(method.fee||0)+Number(z.surcharge||0))+" €").join("\n")+"\n"+(method.free_from?"Seuil de gratuité du mode de livraison · "+method.free_from+" €\n":"")+hint;
     }
-    const terms = q.split(" ").filter(word => word.length > 2);
-    let best = null; let bestScore = 0;
-    entries.forEach(entry => {
-      const corpus = normaliser([entry.question, ...(entry.keywords || [])].join(" "));
-      const score = terms.reduce((sum, term) => sum + (corpus.includes(term) ? 1 : 0), 0);
-      if (score > bestScore) { best = entry; bestScore = score; }
-    });
-    return best && bestScore ? best.answer : "Je ne connais pas encore la réponse à cette question. Tu peux contacter l’équipe sur Telegram ou suivre ta commande depuis ton compte CALI29.";
+    const topic=topics.find(([label,pattern])=>normaliser(label)===q||pattern.test(q));
+    if(topic)return topic[2];
+    const terms=s=>new Set(normaliser(s).split(' ').filter(w=>w.length>2&&!/^(les|une|des|est|sur|dans|mon|mes|avec|pour|comment|que|qui|peux|quoi|commande|livraison|vous|votre|pas|faire|cali29|puis|elle|avoir|veux)$/.test(w)));
+    const words=terms(q);
+    let best=null,score=0;
+    for(const entry of entries){
+      if(!entry.answer)continue;
+      if(q&&normaliser(entry.question)===q)return entry.answer;
+      const corpus=terms([entry.question,...(Array.isArray(entry.keywords)?entry.keywords:[])].join(' '));
+      const hits=[...words].filter(w=>corpus.has(w)).length;
+      if(hits&&hits>=words.size/2&&hits>score){best=entry;score=hits}
+    }
+    return best?.answer||"Je n’ai pas identifié ta question. Essaie « suivi », « points » ou « frais » avec ta ville. Pour une commande précise, utilise Discussions ou Telegram.";
   }
-
   async function init() {
     if (document.getElementById("cali-faq-widget")) return;
     const widget = document.createElement("section"); widget.id = "cali-faq-widget"; widget.className = "cali-faq-widget";
@@ -65,18 +82,45 @@
         <header>
           <div class="cali-faq-header-brand">
             <span class="cali-faq-header-avatar"><img src="assets/images/persoFooter.png" alt=""></span>
-            <span><strong>Assistant CALI29</strong><small>FAQ automatique · sans messagerie humaine</small></span>
+            <span><strong>Assistant CALI29</strong><small>Réponses automatiques</small></span>
           </div>
           <button type="button" class="cali-faq-close" aria-label="Fermer">×</button>
         </header>
         <div class="cali-faq-log" aria-live="polite"></div>
-        <form class="cali-faq-form"><input name="question" maxlength="300" autocomplete="off" placeholder="Pose ta question…" required><button type="submit" aria-label="Envoyer">➤</button></form>
+        <form class="cali-faq-form"><input name="question" aria-label="Ta question" maxlength="300" autocomplete="off" placeholder="Pose ta question…" required><button type="submit" aria-label="Envoyer">➤</button></form>
       </div>`;
     document.body.appendChild(widget);
     const launcher = widget.querySelector(".cali-faq-launch"); const panel = widget.querySelector(".cali-faq-panel"); const log = widget.querySelector(".cali-faq-log");
-    const open = async () => { panel.hidden = false; launcher.setAttribute("aria-expanded", "true"); launcher.hidden = true; if (!log.childElementCount) { addMessage(log, "Bonjour ! Je peux répondre aux questions fréquentes sur les commandes, les livraisons, les promotions et ton compte.", "bot"); await loadKnowledge(); const suggestions=entries.slice(0,4); if(suggestions.length){const box=document.createElement("div");box.className="cali-faq-suggestions";suggestions.forEach(entry=>{const b=document.createElement("button");b.type="button";b.textContent=entry.question;b.addEventListener("click",()=>ask(entry.question));box.appendChild(b);});log.appendChild(box);} } panel.querySelector("input")?.focus(); };
-    const close = () => { panel.hidden = true; launcher.hidden = false; launcher.setAttribute("aria-expanded", "false"); launcher.focus(); };
-    async function ask(question) { const clean=String(question||"").trim(); if(!clean)return; addMessage(log,clean,"user"); const answer=answerFor(clean); window.setTimeout(()=>addMessage(log,answer,"bot"),130); }
+    let ready;
+    const open=()=>{
+      panel.hidden=false;launcher.setAttribute("aria-expanded","true");launcher.hidden=true;
+      if(!log.childElementCount){
+        addMessage(log,"Choisis un sujet ou écris ta question. Pour les frais ou le minimum, indique seulement ta ville. Je n’ai pas accès à ta commande.","bot");
+        const box=document.createElement("div");box.className="cali-faq-suggestions";
+        for(const label of [...topics.map(t=>t[0]),"Frais de livraison","Minimum de commande"]){
+          const button=document.createElement("button");button.type="button";button.textContent=label;
+          button.onclick=()=>ask(label);box.append(button);
+        }
+        log.append(box);
+      }
+      delivery.rulesUnavailable=delivery.minimumsUnavailable=true;
+      ready=loadKnowledge().catch(()=>{delivery.rulesUnavailable=delivery.minimumsUnavailable=true});
+      widget.querySelector(".cali-faq-close").focus({preventScroll:true});
+    };
+    const close=()=>{panel.hidden=true;launcher.hidden=false;launcher.setAttribute("aria-expanded","false");launcher.focus()};
+    async function ask(question){
+      const clean=String(question||"").trim();if(!clean)return;
+      addMessage(log,clean,"user");
+      const reply=addMessage(log,"Recherche…","bot");
+      if(!topics.some(([label,pattern])=>normaliser(label)===normaliser(clean)||pattern.test(normaliser(clean)))||/frais|minimum|tarif/.test(normaliser(clean))){
+        await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,3500))]);
+      }
+      reply.firstChild.textContent=answerFor(clean);
+      if(log.lastElementChild===reply){
+        log.scrollTop=log.scrollHeight;
+        log.scrollTop+=Math.min(0,reply.getBoundingClientRect().top-log.getBoundingClientRect().top-6);
+      }
+    }
     let scrollFadeTimer;
     window.addEventListener("scroll", () => {
       widget.classList.add("is-scrolling");
